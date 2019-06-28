@@ -1,0 +1,36 @@
+#!/usr/bin/env groovy
+pipeline {
+    agent {
+        node {
+            label "raven-windows"
+        }
+    }
+    stages {
+        stage('start') {
+            steps {
+                dir("osquery_trunc") {
+                    bat "build.bat cleanup"
+                    bat "build.bat"
+                }
+            }
+        }
+        stage('running tests') {
+            steps {
+                dir("osquery_trunc\\osquery_trunc") {
+                    bat "buck test --xml test.xml @mode/windows-x86_64/release //... || exit 0"
+                }
+            }
+        }
+        stage('catching tests') {
+            steps {
+                xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(unstableThreshold: '3')],
+                    tools: [GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery_trunc/osquery_trunc/buck-out/release/gen/**/results', skipNoTestFiles: false, stopProcessingIfError: true)]
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'osquery_trunc/osquery_trunc/buck-out/release/gen/osquery/osqueryd.exe', onlyIfSuccessful: true
+        }
+    }
+}
