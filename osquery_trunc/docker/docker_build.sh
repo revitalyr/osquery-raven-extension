@@ -1,9 +1,10 @@
 #!/bin/bash
-docker build . -t osquery-trunc
-rm -rf build osquery_trunc
+docker build . -t osquery_trunc
+rm -rf build
 mkdir build && chmod a+w build
-docker run --rm=true -v ${PWD}/build:/build osquery-trunc bash -c "bash << COMMANDS
+docker run --rm=true -v ${PWD}/..:/osquery_trunc -v ${PWD}/build:/build osquery_trunc bash -c "bash << COMMANDS
     pushd osquery_trunc
+    cp -rf /osquery_trunc/* .
     ./build.sh
     pushd osquery_trunc
     buck test --xml test.xml @mode/linux-x86_64/release //... | exit 0

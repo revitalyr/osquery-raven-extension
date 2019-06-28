@@ -45,4 +45,3 @@ USER dev
 ENV HOME /home/dev
 WORKDIR $HOME
 RUN mkdir $HOME/osquery_trunc
-COPY . osquery_trunc/
