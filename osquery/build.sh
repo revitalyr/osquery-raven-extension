@@ -80,6 +80,7 @@ add_tsk() {
 
 build_osquery() {
     pushd osquery
+    git checkout $COMMIT
     make sysprep
     add_tsk
     make deps

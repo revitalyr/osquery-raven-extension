@@ -37,4 +37,3 @@ USER dev
 ENV HOME /home/dev
 WORKDIR $HOME
 RUN mkdir $HOME/osquery-tsk
-COPY . osquery-tsk/
