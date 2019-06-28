@@ -1,0 +1,66 @@
+diff --git a/tools/provision.sh b/tools/provision.sh
+index e197bf0b..0b204d23 100755
+--- a/tools/provision.sh
++++ b/tools/provision.sh
+@@ -56,6 +56,9 @@ function platform_linux_main() {
+ 
+   brew_tool osquery/osquery-local/gcc
+   brew_tool osquery/osquery-local/llvm
++  brew_tool flex
++  brew_tool bison
++  brew_tool m4
+   brew_dependency osquery/osquery-local/libcpp
+ 
+   if [ ! -d "$DEPS_DIR/Cellar/xz" ]; then
+diff --git a/tools/provision/chocolatey/boost-msvc14.ps1 b/tools/provision/chocolatey/boost-msvc14.ps1
+index ca954634..c539dde5 100644
+--- a/tools/provision/chocolatey/boost-msvc14.ps1
++++ b/tools/provision/chocolatey/boost-msvc14.ps1
+@@ -100,12 +98,6 @@ $b2x64args = @(
+   'threading=multi',
+   'runtime-link=static',
+   'optimization=space',
+-  '--with-filesystem',
+-  '--with-regex',
+-  '--with-system',
+-  '--with-thread',
+-  '--with-coroutine',
+-  '--with-context',
+   '--layout=tagged',
+   '--ignore-site-config',
+   '--disable-icu'
+diff --git a/tools/provision/formula/boost.rb b/tools/provision/formula/boost.rb
+index 78e4f107..7e8a037e 100644
+--- a/tools/provision/formula/boost.rb
++++ b/tools/provision/formula/boost.rb
+@@ -7,14 +7,7 @@ class Boost < AbstractOsqueryFormula
+   url "https://downloads.sourceforge.net/project/boost/boost/1.66.0/boost_1_66_0.tar.bz2"
+   sha256 "5721818253e6a0989583192f96782c4a98eb6204965316df9f5ad75819225ca9"
+   head "https://github.com/boostorg/boost.git"
+-  revision 200
+-
+-  bottle do
+-    root_url "https://osquery-packages.s3.amazonaws.com/bottles"
+-    cellar :any_skip_relocation
+-    sha256 "260f6810e5d1276f1866aff5bf0e997c12ed8ab46617ce16f5e985230ca8f062" => :sierra
+-    sha256 "2807ae0b29f9aae8a6eccd36e297f7ff902742bef8d7b9fb0dadbeb99341c6ca" => :x86_64_linux
+-  end
++  revision 300
+ 
+   depends_on "bzip2" unless OS.mac?
+
+@@ -37,13 +30,7 @@ class Boost < AbstractOsqueryFormula
+       "-j#{ENV.make_jobs}",
+       "--layout=tagged",
+       "--ignore-site-config",
+-      "--disable-icu",
+-      "--with-filesystem",
+-      "--with-regex",
+-      "--with-system",
+-      "--with-thread",
+-      "--with-coroutine",
+-      "--with-context",
++      "boost.locale.icu=off",
+       "threading=multi",
+       "link=static",
+       "optimization=space",

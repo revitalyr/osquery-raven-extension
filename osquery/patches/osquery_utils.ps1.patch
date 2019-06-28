@@ -1,0 +1,38 @@
+diff --git a/tools/provision/chocolatey/osquery_utils.ps1 b/tools/provision/chocolatey/osquery_utils.ps1
+index f727729a..42f32ccb 100644
+--- a/tools/provision/chocolatey/osquery_utils.ps1
++++ b/tools/provision/chocolatey/osquery_utils.ps1
+@@ -258,30 +258,13 @@ function Get-VSInfo {
+ 
+ # A helper function to derive the latest VS install and call vcvarsall.bat
+ function Invoke-VcVarsAll {
+-  $vsinfo = Get-VSInfo
+-  $vsLoc = $vsinfo.location
+-  $vsVersion = $vsinfo.version
+-
+-  if ($vsLoc -ne '') {
+-    $vcvarsall = Join-Path $vsLoc 'VC'
+-    if ($vsVersion -eq '15') {
+-      $vcvarsall = Join-Path $vcvarsall '\Auxiliary\Build\vcvarsall.bat'
+-    } else {
+-      $vcvarsall = Join-Path $vcvarsall 'vcvarsall.bat'
+-    }
+-  
+-    # Lastly invoke the environment provisioning script
+-    $null = Invoke-BatchFile "$vcvarsall" "amd64"
+-    return $true
+-  }
+-
+-  # As a last ditch effort, attempt to find the env variables set by VS2015
++  # As a last ditch effort, attempt to find the env variables set by VS2017
+   # in order to derive the location of vcvarsall
+-  $vsComnTools = [environment]::GetEnvironmentVariable("VS140COMNTOOLS")
++  $vsComnTools = [environment]::GetEnvironmentVariable("VS150COMNTOOLS")
+   if ($vsComnTools -eq '') {
+     return $false
+   }
+-  $vcvarsall = Resolve-Path $(Join-Path "$vsComnTools" "..\..\VC")
++  $vcvarsall = Resolve-Path $(Join-Path "$vsComnTools" "..\..\VC\Auxiliary\Build")
+   $vcvarsall = Join-Path $vcvarsall 'vcvarsall.bat'
+   $null = Invoke-BatchFile "$vcvarsall" "amd64"
+   return $true

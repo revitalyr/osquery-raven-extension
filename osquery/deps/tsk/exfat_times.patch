@@ -1,0 +1,211 @@
+diff -aurw b/src/tsk/fs/exfatfs_meta.c a/src/tsk/fs/exfatfs_meta.c
+--- b/src/tsk/fs/exfatfs_meta.c	2017-10-15 21:26:10.000000000 +0300
++++ a/src/tsk/fs/exfatfs_meta.c	2018-05-14 23:40:04.872643000 +0300
+@@ -1165,7 +1165,8 @@
+         fs_meta->mtime =
+             fatfs_dos_2_unix_time(tsk_getu16(fs->endian, file_dentry->modified_date),
+                 tsk_getu16(fs->endian, file_dentry->modified_time), 
+-                file_dentry->modified_time_tenths_of_sec);
++                file_dentry->modified_time_tenths_of_sec,
++                file_dentry->modified_time_time_zone_offset);
+         fs_meta->mtime_nano = fatfs_dos_2_nanosec(file_dentry->modified_time_tenths_of_sec);
+     }
+     else {
+@@ -1177,7 +1178,8 @@
+     if (FATFS_ISDATE(tsk_getu16(fs->endian, file_dentry->accessed_date))) {
+         fs_meta->atime =
+             fatfs_dos_2_unix_time(tsk_getu16(fs->endian, file_dentry->accessed_date), 
+-                tsk_getu16(fs->endian, file_dentry->accessed_time), 0);
++                tsk_getu16(fs->endian, file_dentry->accessed_time), 0,
++                file_dentry->accessed_time_time_zone_offset);
+     }
+     else {
+         fs_meta->atime = 0;
+@@ -1193,7 +1195,8 @@
+         fs_meta->crtime =
+             fatfs_dos_2_unix_time(tsk_getu16(fs->endian, file_dentry->created_date),
+                 tsk_getu16(fs->endian, file_dentry->created_time), 
+-                file_dentry->created_time_tenths_of_sec);
++                file_dentry->created_time_tenths_of_sec,
++                file_dentry->created_time_time_zone_offset);
+         fs_meta->crtime_nano = fatfs_dos_2_nanosec(file_dentry->created_time_tenths_of_sec);
+     }
+     else {
+diff -aurw b/src/tsk/fs/fatfs_utils.c a/src/tsk/fs/fatfs_utils.c
+--- b/src/tsk/fs/fatfs_utils.c	2017-10-15 21:26:10.000000000 +0300
++++ a/src/tsk/fs/fatfs_utils.c	2018-05-14 23:46:23.196413500 +0300
+@@ -122,19 +122,55 @@
+     return 1;
+ }
+
++#ifdef TSK_WIN32
++
++#define TICKSPERSEC        10000000
++#define SECSPERDAY         86400
++#define SECS_1601_TO_1970  ((369 * 365 + 89) * (ULONGLONG)SECSPERDAY)
++#define TICKS_1601_TO_1970 (SECS_1601_TO_1970 * TICKSPERSEC)
++
++static time_t mkgmtime_(struct tm *time)
++{
++	SYSTEMTIME st;
++	FILETIME ft;
++	time_t ret;
++
++	st.wMilliseconds = 0;
++	st.wSecond = time->tm_sec;
++	st.wMinute = time->tm_min;
++	st.wHour = time->tm_hour;
++	st.wDay = time->tm_mday;
++	st.wMonth = time->tm_mon + 1;
++	st.wYear = time->tm_year + 1900;
++
++	if (!SystemTimeToFileTime(&st, &ft))
++		return -1;
++
++	ret = ((time_t)ft.dwHighDateTime << 32) + ft.dwLowDateTime;
++	ret = (ret - TICKS_1601_TO_1970) / TICKSPERSEC;
++	return ret;
++}
++
++#define timegm mkgmtime_
++
++#endif
++
+ /**
+  * \internal
+  * Convert a DOS time stamp into a UNIX time stamp. A DOS time stamp consists
+  * of a date with the year specified as an offset from 1980. A UNIX time stamp
+  * is seconds since January 1, 1970 in UTC.
+  *
++ * Timestamp is recorded in local time.
++ * Time zone offset is expressed in 15 minutes increments.
++ *
+  * @param date Date part of a DOS time stamp.
+  * @param time Time part of a DOS time stamp. 
+  * @param timetens Tenths of seconds part of a DOS time stamp, range is 0-199.
+  * @return A UNIX time stamp.
+  */
+ time_t
+-fatfs_dos_2_unix_time(uint16_t date, uint16_t time, uint8_t timetens)
++fatfs_dos_2_unix_time(uint16_t date, uint16_t time, uint8_t timetens, uint8_t tzoff)
+ {
+     struct tm tm1;
+     time_t ret;
+@@ -175,10 +211,13 @@
+     if ((tm1.tm_year < 0) || (tm1.tm_year > 137))
+         tm1.tm_year = 0;
+ 
++	if (!tzoff) {
++
+     /* set the daylight savings variable to -1 so that mktime() figures
+      * it out */
+     tm1.tm_isdst = -1;
+ 
++		/* Converts a local time represented by a tm struct to a UTC time represented by a time_t type. */
+     ret = mktime(&tm1);
+ 
+     if (ret < 0) {
+@@ -193,6 +232,35 @@
+                 ((date & FATFS_YEAR_MASK) >> FATFS_YEAR_SHIFT) + 80);
+         return 0;
+     }
++	} else {
++
++		tm1.tm_isdst = 0;
++
++		/* Converts a UTC time represented by a tm struct to a UTC time represented by a time_t type. */
++		ret = timegm(&tm1);
++
++		if (ret < 0) {
++			if (tsk_verbose)
++				tsk_fprintf(stderr,
++					"fatfs_dos_2_unix_time: Error running timegm() on: %d:%d:%d %d/%d/%d\n",
++					((time & FATFS_HOUR_MASK) >> FATFS_HOUR_SHIFT),
++					((time & FATFS_MIN_MASK) >> FATFS_MIN_SHIFT),
++					((time & FATFS_SEC_MASK) >> FATFS_SEC_SHIFT) * 2,
++					((date & FATFS_MON_MASK) >> FATFS_MON_SHIFT) - 1,
++					((date & FATFS_DAY_MASK) >> FATFS_DAY_SHIFT),
++					((date & FATFS_YEAR_MASK) >> FATFS_YEAR_SHIFT) + 80);
++			return 0;
++		}
++
++		/* and apply time zone offset */
++
++		if (tzoff >= 128 && tzoff < 208) {
++			ret -= (tzoff - 128) * 15 * 60;
++		}
++		else if (tzoff >= 208) {
++			ret += (256 - tzoff) * 15 * 60;
++		}
++	}
+ 
+     return ret;
+ }
+diff -aurw b/src/tsk/fs/fatxxfs_meta.c a/src/tsk/fs/fatxxfs_meta.c
+--- b/src/tsk/fs/fatxxfs_meta.c	2017-10-15 21:26:10.000000000 +0300
++++ a/src/tsk/fs/fatxxfs_meta.c	2018-05-14 23:40:04.876654800 +0300
+@@ -222,7 +222,7 @@
+                 ((FATFS_ISDATE(tsk_getu16(fs->endian, dentry->cdate)) == 0) ||
+                     (fatfs_dos_2_unix_time(tsk_getu16(fs->endian, dentry->cdate),
+                             tsk_getu16(fs->endian, dentry->ctime),
+-                            dentry->ctimeten) == 0))) {
++                            dentry->ctimeten, 0) == 0))) {
+                 if (tsk_verbose)
+                     fprintf(stderr, "%s: cdate\n", func_name);
+                 return 0;
+@@ -235,7 +235,7 @@
+             else if ((tsk_getu16(fs->endian, dentry->adate) != 0) &&
+                 ((FATFS_ISDATE(tsk_getu16(fs->endian, dentry->adate)) == 0) ||
+                     (fatfs_dos_2_unix_time(tsk_getu16(fs->endian, dentry->adate),
+-                            0, 0) == 0))) {
++                            0, 0, 0) == 0))) {
+                 if (tsk_verbose)
+                     fprintf(stderr, "%s: adate\n", func_name);
+                 return 0;
+@@ -243,7 +243,7 @@
+             else if ((tsk_getu16(fs->endian, dentry->wdate) != 0) &&
+                 ((FATFS_ISDATE(tsk_getu16(fs->endian, dentry->wdate)) == 0) ||
+                     (fatfs_dos_2_unix_time(tsk_getu16(fs->endian, dentry->wdate),
+-                            tsk_getu16(fs->endian, dentry->wtime), 0) == 0))) {
++                            tsk_getu16(fs->endian, dentry->wtime), 0, 0) == 0))) {
+                 if (tsk_verbose)
+                     fprintf(stderr, "%s: wdate\n", func_name);
+                 return 0;
+@@ -402,14 +402,14 @@
+         if (FATFS_ISDATE(tsk_getu16(fs->endian, dentry->wdate)))
+             fs_meta->mtime =
+                 fatfs_dos_2_unix_time(tsk_getu16(fs->endian, dentry->wdate),
+-                tsk_getu16(fs->endian, dentry->wtime), 0);
++                tsk_getu16(fs->endian, dentry->wtime), 0, 0);
+         else
+             fs_meta->mtime = 0;
+         fs_meta->mtime_nano = 0;
+ 
+         if (FATFS_ISDATE(tsk_getu16(fs->endian, dentry->adate)))
+             fs_meta->atime =
+-                fatfs_dos_2_unix_time(tsk_getu16(fs->endian, dentry->adate), 0, 0);
++                fatfs_dos_2_unix_time(tsk_getu16(fs->endian, dentry->adate), 0, 0, 0);
+         else
+             fs_meta->atime = 0;
+         fs_meta->atime_nano = 0;
+@@ -422,7 +422,7 @@
+         if (FATFS_ISDATE(tsk_getu16(fs->endian, dentry->cdate))) {
+             fs_meta->crtime =
+                 fatfs_dos_2_unix_time(tsk_getu16(fs->endian, dentry->cdate),
+-                tsk_getu16(fs->endian, dentry->ctime), dentry->ctimeten);
++                tsk_getu16(fs->endian, dentry->ctime), dentry->ctimeten, 0);
+             fs_meta->crtime_nano = fatfs_dos_2_nanosec(dentry->ctimeten);
+         }
+         else {
+diff -aurw b/src/tsk/fs/tsk_fatfs.h a/src/tsk/fs/tsk_fatfs.h
+--- b/src/tsk/fs/tsk_fatfs.h	2017-10-15 21:26:10.000000000 +0300
++++ a/src/tsk/fs/tsk_fatfs.h	2018-05-14 23:40:04.878659300 +0300
+@@ -286,7 +286,7 @@
+     extern uint8_t
+     fatfs_inum_arg_is_in_range(FATFS_INFO *a_fatfs, TSK_INUM_T a_inum, const char *func_name);
+ 
+-    extern time_t fatfs_dos_2_unix_time(uint16_t date, uint16_t time, uint8_t timetens);
++    extern time_t fatfs_dos_2_unix_time(uint16_t date, uint16_t time, uint8_t timetens, uint8_t time_zone_offset);
+ 
+     extern uint32_t
+     fatfs_dos_2_nanosec(uint8_t timetens);

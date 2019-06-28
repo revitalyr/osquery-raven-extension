@@ -1,0 +1,17 @@
+diff --git a/tools/build.ps1 b/tools/build.ps1
+index ebdde830..a6211eee 100644
+--- a/tools/build.ps1
++++ b/tools/build.ps1
+@@ -95,6 +95,12 @@ function Invoke-OsqueryMsbuild {
+     }
+   }
+ 
++  # skipping tests run?
++  $skipTestsRun = [environment]::GetEnvironmentVariable("SKIP_TESTS_RUN")
++  if ($skipTestsRun -ne $null) {
++    return $ret
++  }
++
+   # And finally, run the tests
+   $ctest = (Get-Command 'ctest').Source
+   $ctestArgs = @(
