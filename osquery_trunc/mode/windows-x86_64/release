@@ -1,5 +1,5 @@
 --config-file
-//tools/buckconfigs/windows-x86_64/toolchain/vsToolchainFlags.bcfg
+//tools/buckconfigs/windows-x86_64/toolchain/vs2017_15.5.bcfg
 --config-file
 //tools/buckconfigs/windows-x86_64/type/release.bcfg
 --config-file

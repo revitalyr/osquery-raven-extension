@@ -10,11 +10,12 @@ if "%CMD%"=="build" (goto build)
 if "%CMD%"=="cleanup" (goto cleanup)
 
 :build
-git clone https://github.com/facebook/osquery.git -b experimental osquery_trunc
+git clone https://github.com/facebook/osquery.git -b master osquery_trunc
 
 pushd osquery_trunc
+git checkout b264944050918e31ccc8c1c1a238090d46c6491e
 
-xcopy /Y /S ..\tools       tools
+rem xcopy /Y /S ..\tools       tools
 xcopy /Y /S ..\mode        mode
 xcopy /Y /S ..\osquery     osquery
 xcopy /Y /S ..\third-party third-party
@@ -29,13 +30,8 @@ cmd /c build.bat
 if %ERRORLEVEL% neq 0 (exit 1)
 popd
 
-pushd tools
-if defined VS160COMNTOOLS (
-   set "VS_INSTALL_LOCATION=%VS160COMNTOOLS%\..\..\"
-)
-rem else use vswhere
-powershell.exe -NoProfile -ExecutionPolicy Bypass .\generate_buck_config.ps1
-popd
+mkdir tools\buckconfigs\windows-x86_64\toolchain
+powershell.exe -NoProfile -ExecutionPolicy Bypass tools\generate_buck_config.ps1 -VsInstall '%VS160COMNTOOLS%\..\..\' -VcToolsVersion '14.21.27702' -Python3Path 'C:\Python36\python.exe' -BuckConfigRoot .\tools\buckconfigs\
 
 buck build @mode/windows-x86_64/release //osquery:osqueryd
 if %ERRORLEVEL% neq 0 (exit 1)
