@@ -13,7 +13,7 @@ if "%CMD%"=="cleanup" (goto cleanup)
 git clone https://github.com/facebook/osquery.git -b master osquery_trunc
 
 pushd osquery_trunc
-git checkout b264944050918e31ccc8c1c1a238090d46c6491e
+git checkout 2addb876023e670a732701408ebe4afd04956eda
 
 rem xcopy /Y /S ..\tools       tools
 xcopy /Y /S ..\mode        mode
