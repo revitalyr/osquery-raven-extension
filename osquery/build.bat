@@ -35,7 +35,7 @@ IF %ERRORLEVEL% neq 0 (exit -1)
 
 pushd osquery
 git checkout %COMMIT%
-dos2unix *.patch
+dos2unix ..\patches\*.patch
 patch -p1 < ..\patches\provision.ps1.patch
 patch -p1 < ..\patches\osquery_utils.ps1.patch
 set SKIP_TESTS_RUN=1
