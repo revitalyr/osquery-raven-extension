@@ -15,7 +15,7 @@ git clone https://github.com/facebook/osquery.git -b master osquery_trunc
 pushd osquery_trunc
 git checkout 2addb876023e670a732701408ebe4afd04956eda
 
-rem xcopy /Y /S ..\tools       tools
+xcopy /Y /S ..\tools       tools
 xcopy /Y /S ..\mode        mode
 xcopy /Y /S ..\osquery     osquery
 xcopy /Y /S ..\third-party third-party
