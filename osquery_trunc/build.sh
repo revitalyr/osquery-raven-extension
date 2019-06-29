@@ -1,6 +1,8 @@
 #!/bin/bash
 
 URL=https://github.com/facebook/osquery.git
+# 4.0.0
+REV=2addb876023e670a732701408ebe4afd04956eda
 
 WGET=
 CWD=$(pwd)
@@ -32,8 +34,9 @@ usage() {
 
 build_osquery() {
     rm -rf osquery_trunc
-    git clone $URL -b experimental osquery_trunc
+    git clone $URL -b master osquery_trunc
     pushd osquery_trunc
+    git checkout $REV
     cp -rf ../tools/*       tools
     cp -rf ../mode/*        mode
     cp -rf ../osquery/*     osquery

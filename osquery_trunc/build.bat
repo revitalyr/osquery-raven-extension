@@ -1,6 +1,9 @@
 @echo off
 setlocal EnableDelayedExpansion
 
+set URL=https://github.com/facebook/osquery.git
+set REV=2addb876023e670a732701408ebe4afd04956eda
+
 set CMD=%1
 if "%CMD%"=="" (goto build)
 if not "%CMD%"=="build" (
@@ -10,10 +13,10 @@ if "%CMD%"=="build" (goto build)
 if "%CMD%"=="cleanup" (goto cleanup)
 
 :build
-git clone https://github.com/facebook/osquery.git -b master osquery_trunc
+git clone %URL% -b master osquery_trunc
 
 pushd osquery_trunc
-git checkout 2addb876023e670a732701408ebe4afd04956eda
+git checkout %REV%
 
 xcopy /Y /S ..\tools       tools
 xcopy /Y /S ..\mode        mode
