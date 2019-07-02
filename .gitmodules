@@ -1,0 +1,6 @@
+[submodule "osquery/deps/liblightgrep"]
+	path = osquery/deps/liblightgrep
+	url = https://github.com/strozfriedberg/liblightgrep.git
+[submodule "osquery/liblightgrep"]
+	path = osquery/liblightgrep
+	url = https://github.com/strozfriedberg/liblightgrep.git
