@@ -1,14 +1,10 @@
 #!/bin/bash
 
-#ICU=icu4c-58_2-src.tgz
 ICU=icu4c-64_2-src.tgz
-#ICU_URL=http://download.icu-project.org/files/icu4c/58.2/$ICU
 ICU_URL=http://download.icu-project.org/files/icu4c/64.2/$ICU
 
-LIGHTGREP=liblightgrep-1.4
-LIGHTGREP_URL=https://github.com/jonstewart/liblightgrep/archive/v1.4.tar.gz
-#LIGHTGREP=strozfriedberg-liblightgrep-3eed03a
-#LIGHTGREP_URL=https://codeload.github.com/strozfriedberg/liblightgrep/legacy.tar.gz/master
+LIGHTGREP=strozfriedberg-liblightgrep-3eed03a
+LIGHTGREP_URL=https://codeload.github.com/strozfriedberg/liblightgrep/legacy.tar.gz/master
 
 CWD=$(pwd)
 WGET='wget -q -O'
@@ -158,9 +154,9 @@ if (! [[ -f bins/$OS/x64/liblightgrep.a ]]); then
      ICU_LIBS="$CWD/bins/$OS/x64/$ICUUC $CWD/bins/$OS/x64/$ICUDATA" \
      CPPFLAGS="-fPIC -I$CWD/../boost $CFLAGS64" \
     ./configure --enable-static --disable-shared $HOST64 \
-      --with-boost-libdir=$CWD/../boost/lib/$OS/x64 && \
-    make src/lib/liblightgrep.la
-    mv src/lib/.libs/liblightgrepint.a ../bins/$OS/x64/liblightgrep.a
+     --with-boost-libdir=$CWD/../boost/lib/$OS/x64 && \
+    make
+    mv src/lib/.libs/liblightgrep.a ../bins/$OS/x64/
     make clean
     popd
 fi
