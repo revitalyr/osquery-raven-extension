@@ -1,42 +1,42 @@
 
 prebuilt_cxx_library(
     name = "chrono",
-    static_lib = "lib/libboost_chrono.a"
+    static_lib = "lib/lin/x64/libboost_chrono.a"
 )
 
 prebuilt_cxx_library(
     name = "context",
-    static_lib = "lib/libboost_context.a"
+    static_lib = "lib/lin/x64/libboost_context.a"
 )
 
 prebuilt_cxx_library(
     name = "coroutine",
-    static_lib = "lib/libboost_coroutine.a"
+    static_lib = "lib/lin/x64/libboost_coroutine.a"
 )
 
 prebuilt_cxx_library(
     name = "filesystem",
-    static_lib = "lib/libboost_filesystem.a"
+    static_lib = "lib/lin/x64/libboost_filesystem.a"
 )
 
 prebuilt_cxx_library(
     name = "locale",
-    static_lib = "lib/libboost_locale.a"
+    static_lib = "lib/lin/x64/libboost_locale.a"
 )
 
 prebuilt_cxx_library(
     name = "regex",
-    static_lib = "lib/libboost_regex.a"
+    static_lib = "lib/lin/x64/libboost_regex.a"
 )
 
 prebuilt_cxx_library(
     name = "system",
-    static_lib = "lib/libboost_system.a"
+    static_lib = "lib/lin/x64/libboost_system.a"
 )
 
 prebuilt_cxx_library(
     name = "thread",
-    static_lib = "lib/libboost_thread.a"
+    static_lib = "lib/lin/x64/libboost_thread.a"
 )
 
 cxx_library(

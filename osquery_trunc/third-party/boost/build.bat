@@ -41,8 +41,8 @@ set SETTINGS=--layout=tagged --ignore-site-config boost.locale.icu=off threading
 set USE_SETTINGS=%SETTINGS%
 call :compile x64 release
 move /Y boost %~dp0
-mkdir %~dp0\lib
-move /Y stage\lib\*.* %~dp0\lib
+mkdir %~dp0\lib\win\x64
+move /Y stage\lib\*.* %~dp0\lib\win\x64\
 
 popd
 
