@@ -68,6 +68,12 @@ if [[ "$CMD" != "build" ]]; then
 fi
 
 set -e
+
+if ( [[ -d lib/$OS ]] ); then
+    echo "Already builded. Cleanup to rebuild from scratch."
+    exit 0
+fi
+
 $WGET $URL
 tar -xjf $BOOST.tar.bz2
 
@@ -96,7 +102,6 @@ build_boost() {
 
     mkdir -p lib/$OS/x$2
     mv $BOOST/stage/lib/lib* lib/$OS/x$2
-    cp -f BUCK.nix BUCK
 }
 
 BUILD_ARGS="$BUILD_ARGS_STATIC $BUILD_ARGS_GENERIC"
@@ -104,6 +109,10 @@ echo Building boost: $BUILD_ARGS
 
 #build_boost debug 64 static_debug
 build_boost release 64 static_release
+
+if ( [[ "$OS" == "lin" || "$OS" == "mac"]] ); then
+	cp -f BUCK.nix BUCK
+fi
 
 mv $BOOST/boost .
 
