@@ -34,7 +34,7 @@ elif [[ "$OS" == "Darwin" ]]; then
     WGET='curl -k -L -o'
     EXT="dylib"
     SED='sed -i ""'
-elif [[ "$OS" =~ "MINGW" ]]; then
+elif [[ "$OS" =~ "MINGW" ]] || [[ "$OS" =~ "MSYS" ]]; then
     OS="mingw"
     if [[ `uname -s` == "Linux" ]]; then
         CROSS_BUILD=1
@@ -44,6 +44,7 @@ elif [[ "$OS" =~ "MINGW" ]]; then
     fi
     ICU_CPPFLAGS="-DU_PLATFORM_USES_ONLY_WIN32_API=1 -D__MINGW_USE_VC2005_COMPAT"
     EXT="dll"
+    PATH=../../../bin-utils:$PATH
 else
     echo "Can't detect OS. uname reported $OS."
     exit 1
@@ -96,7 +97,7 @@ mkdir -p bins/$OS/x64
 
 if (! [[ -d boost/lib/$OS/x64 ]] ); then
     pushd ../boost
-    env -u OS `where sh` ./build.sh
+    env -u OS "`where sh`" ./build.sh
     popd
 fi
 
@@ -106,7 +107,7 @@ if (! [[ -f bins/$OS/x64/$ICUUC ]] ||
 
     rm -rf $ICU icu
     download $ICU_URL
-    tar -xzf $ICU
+    gzip -dc $ICU | tar -xf -
     rm $ICU
     pushd icu/source
 
@@ -148,7 +149,7 @@ if (! [[ -f bins/$OS/x64/liblightgrep.a ]]); then
 
     rm -rf $LIGHTGREP.tar.gz liblightgrep
     download $LIGHTGREP_URL $LIGHTGREP.tar.gz
-    tar -xzf $LIGHTGREP.tar.gz
+    gzip -dc $LIGHTGREP.tar.gz | tar -xf -
     rm $LIGHTGREP.tar.gz
     mv $LIGHTGREP liblightgrep
     pushd liblightgrep
