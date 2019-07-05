@@ -161,7 +161,7 @@ if (! [[ -f bins/$OS/x64/liblightgrep.a ]]); then
     popd
 fi
 
-pushd libsample
+pushd ../libraven
 ./build.sh
 popd
 
