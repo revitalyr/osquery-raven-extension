@@ -31,8 +31,8 @@ fi
 CMD=${1-build}
 
 if [[ "$OS" == "Linux" || "$OS" == "Darwin" ]]; then
-    BUILD_ARGS_STATIC+='toolset=clang cxxflags="-stdlib=libc++"'
-    BOOTSTRAP+='--with-toolset=clang'
+    BUILD_ARGS_STATIC+=' toolset=clang cxxflags="-stdlib=libc++"'
+    BOOTSTRAP+=' --with-toolset=clang'
 fi
 
 if [[ "$OS" == "Linux" ]]; then
@@ -42,10 +42,9 @@ elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -O'
     BUILD_ARGS_GENERIC+=' boost.locale.icu=off cxxstd=14'
-elif [[ "$OS" =~ "MINGW" ]]; then
+elif [[ "$OS" =~ "MINGW" ]] || [[ "$OS" =~ "MSYS" ]]; then
     OS="mingw"
     WGET='wget -q'
-    BUILD_ARGS_GENERIC+=' --layout=system'
     if [[ `uname` = "Linux" ]]; then
         CROSS_BUILD=1
         BUILD_ARGS_GENERIC+=' define=BOOST_LOG_WITHOUT_EVENT_LOG threadapi=win32'
@@ -110,7 +109,7 @@ echo Building boost: $BUILD_ARGS
 #build_boost debug 64 static_debug
 build_boost release 64 static_release
 
-if ( [[ "$OS" == "lin" || "$OS" == "mac"]] ); then
+if [[ "$OS" == "lin" || "$OS" == "mac"]]; then
 	cp -f BUCK.nix BUCK
 fi
 
