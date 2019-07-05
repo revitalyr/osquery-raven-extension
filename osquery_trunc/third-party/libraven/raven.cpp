@@ -21,6 +21,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <iostream>
+
+#include "raven.h"
+
 // declarations for functions below, to avoid warnings, although not necessary
 void getHit(void*, const LG_SearchHit* const);
 void searchText(const char**, unsigned int, LG_HCONTEXT);
@@ -49,7 +53,7 @@ void searchText(const char** textArray, unsigned int numStrings, LG_HCONTEXT sea
   lg_closeout_search(searcher, (void*)17, getHit);
 }
 
-int main() {
+int sample() {
   const char* keys[] = {"mary", "lamb", "[a-z]+"};
   const unsigned int kcount = sizeof(keys)/sizeof(keys[0]);
 

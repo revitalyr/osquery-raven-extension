@@ -1,0 +1,9 @@
+table_name("memlightgrep")
+description("Search for strings in live memory.")
+schema([
+    Column("offest", BIGINT, "Memory offset"),
+    Column("matched_index", INTEGER, "Matched index"),
+    Column("text", TEXT, "Matched text"),
+    Column("context", TEXT, "Matched context"),
+])
+implementation("raven/memlightgrep@genMemlightgrep")
