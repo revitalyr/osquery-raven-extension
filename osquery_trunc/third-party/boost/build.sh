@@ -109,7 +109,7 @@ echo Building boost: $BUILD_ARGS
 #build_boost debug 64 static_debug
 build_boost release 64 static_release
 
-if [[ "$OS" == "lin" || "$OS" == "mac"]]; then
+if [[ "$OS" == "lin" ]] || [[ "$OS" == "mac" ]]; then
 	cp -f BUCK.nix BUCK
 fi
 
