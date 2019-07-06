@@ -65,6 +65,7 @@ CMD=${1-build}
 if [ "$CMD" == "cleanup" ]; then
     rm -rf icu liblightgrep
     rm -rf bins/$OS
+    rm -rf ../libraven/lib/$OS
     echo "cleaned."
     exit 0
 fi
