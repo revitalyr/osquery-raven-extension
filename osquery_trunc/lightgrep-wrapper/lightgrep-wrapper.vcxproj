@@ -58,7 +58,7 @@
       <PreprocessorDefinitions>_DEBUG;LIGHTGREPWRAPPER_EXPORTS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>../third-party/liblightgrep/liblightgrep/include;../third-party/boost/boost</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../third-party/liblightgrep/liblightgrep/include;../third-party/boost</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -79,7 +79,8 @@
       <PreprocessorDefinitions>NDEBUG;LIGHTGREPWRAPPER_EXPORTS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>../third-party/liblightgrep/liblightgrep/include;../third-party/boost/boost</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../third-party/liblightgrep/liblightgrep/include;../third-party/boost</AdditionalIncludeDirectories>
+      <AdditionalOptions>/FS %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -97,7 +98,6 @@
     <ClInclude Include="pch.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="dllmain.cpp" />
     <ClCompile Include="LightGrep.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
