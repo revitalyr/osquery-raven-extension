@@ -6,6 +6,13 @@ pipeline {
         }
     }
     stages {
+        stage('preparing') {
+            steps {
+                dir("osquery_trunc\\third-party\\liblightgrep") {
+                    bat "msys2_shell.cmd -mingw64 -c \"./build_lightgrep.sh cleanup && ./build_lightgrep.sh\""
+                }
+            }
+        }
         stage('start') {
             steps {
                 dir("osquery_trunc") {
