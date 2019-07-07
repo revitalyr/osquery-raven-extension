@@ -2,7 +2,6 @@
 #pragma once
 
 #include <memory>
-#include <string>
 
 #include <boost/shared_ptr.hpp>
 
@@ -11,14 +10,14 @@
 class	LightGrep;
 using	LightGrepPtr	= boost::shared_ptr<LightGrep>;
 using	FSMHandlePtr	= std::unique_ptr<FSMHandle, void(*)(FSMHandle*)>;
-using	AnsiString		= std::string;
 
 class LightGrep{
 	FSMHandlePtr		_fsm;
 
 public:
 						LightGrep();
-	AnsiString			name();
+
+	virtual char const*	name() const;
 
 	static LightGrepPtr	create();
 };

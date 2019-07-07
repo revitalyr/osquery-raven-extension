@@ -11,7 +11,7 @@ LightGrep::LightGrep()
 	: _fsm{ lg_create_fsm(0), lg_destroy_fsm }
 { }
 
-AnsiString LightGrep::name() {
+char const * LightGrep::name() const {
 	return "LightGrep";
 }
 
