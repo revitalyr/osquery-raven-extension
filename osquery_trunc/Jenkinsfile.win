@@ -9,7 +9,7 @@ pipeline {
         stage('preparing') {
             steps {
                 dir("osquery_trunc\\third-party\\liblightgrep") {
-                    sh "./build_lightgrep.sh cleanup && ./build_lightgrep.sh"
+                    bat "C:\msys64\usr\bin\sh.exe -c \"./build_lightgrep.sh cleanup && ./build_lightgrep.sh\""
                 }
             }
         }
