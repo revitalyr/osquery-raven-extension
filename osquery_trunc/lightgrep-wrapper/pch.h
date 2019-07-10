@@ -13,6 +13,7 @@
 #include <memory>
 #include <string>
 #include <iostream>
+#include <sstream>
 #include <vector>
 
 #define BOOST_AUTO_LINK_TAGGED
@@ -28,6 +29,7 @@
 #include <boost/shared_ptr.hpp>
 #include <boost/make_shared.hpp>
 #include <boost/algorithm/string.hpp>
+#include <boost/numeric/conversion/converter.hpp>
 #include <boost/range/iterator_range.hpp>
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
