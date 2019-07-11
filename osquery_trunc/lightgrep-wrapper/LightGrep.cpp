@@ -86,7 +86,7 @@ namespace finder {
 			const ArrCharPtrPtr			def_encs{ c_str_arr(enc_tokens) };
 
 			for (auto& pd : *patterns) {
-				LG_Error* local_err{ nullptr };
+				LG_Error			  * local_err{ nullptr };
 				LG_KeyOptions			key_opts{ pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
 
 				lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,

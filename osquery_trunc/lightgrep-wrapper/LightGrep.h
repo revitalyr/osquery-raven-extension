@@ -48,4 +48,6 @@ namespace finder {
 									LG_ProgramOptions const	  *	prog_opts);
 		virtual char const* name() const;
 	};
+
+	LightGrepPtr			create();
 } // namespace finder 
