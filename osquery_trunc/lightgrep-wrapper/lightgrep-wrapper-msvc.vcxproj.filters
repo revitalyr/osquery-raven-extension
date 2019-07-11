@@ -1,0 +1,100 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="LightGrep.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="pch.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="stubs.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\ascii.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\automata.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\c_api_util.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\codegen.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\compiler.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\encoderbase.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\fsmthingy.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\instructions.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\lightgrep_c_api.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\nfabuilder.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\nfaoptimizer.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parser.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\program.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\states.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\utility.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\vm.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\rewriter.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\thread.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="Source.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parsenode.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\byteset.cpp" />
+    <ClCompile Include="lightgrep-wrapper-test-msvc.cpp" />
+    <ClCompile Include="do_tests.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="framework.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="LightGrep.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="pch.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{82961e00-ed7e-427d-9ac5-250d4f9b87c9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\LG">
+      <UniqueIdentifier>{d83ce352-954b-46f9-95de-80470bf0a6b6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\LG\lib">
+      <UniqueIdentifier>{ce1bd1f7-55ad-4f66-a9f2-20ba34037ebb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\LG\re_gen">
+      <UniqueIdentifier>{bf2f2b87-a66e-40ef-8019-88cef91cc84a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
