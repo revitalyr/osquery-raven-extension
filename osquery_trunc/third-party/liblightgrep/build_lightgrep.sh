@@ -63,9 +63,8 @@ fi
 CMD=${1-build}
 
 if [ "$CMD" == "cleanup" ]; then
-    rm -rf icu liblightgrep
+    rm -rf icu liblightgrep lightgrep
     rm -rf bins/$OS
-    rm -rf ../libraven/lib/$OS
     echo "cleaned."
     exit 0
 fi
@@ -91,15 +90,8 @@ fi
 PATH_BACKUP=$PATH
 mkdir -p bins/$OS/x64
 
-if (! [[ -d boost/lib/$OS/x64 ]] ); then
-    pushd ../boost
-    env -u OS `where sh` ./build.sh
-    popd
-fi
-
 # download & compile icu
-if (! [[ -f bins/$OS/x64/$ICUUC ]] ||
-    ! [[ -f bins/$OS/x64/$ICUDATA ]] ); then
+if (! [[ -f bins/$OS/x64/libsicuuc.a ]] ); then
 
     rm -rf $ICU icu
     download $ICU_URL
@@ -107,23 +99,25 @@ if (! [[ -f bins/$OS/x64/$ICUUC ]] ||
     rm $ICU
     pushd icu/source
 
-    if (! [[ -f bins/$OS/x64/$ICUUC ]] ||
-        ! [[ -f bins/$OS/x64/$ICUDATA ]] ); then
-
+    if (! [[ -f bins/$OS/x64/libsicuuc.a ]] ); then
         if [[ $CROSS_BUILD ]]; then
-            mkdir linux_build
-            pushd linux_build
-            ../configure --enable-static --disable-shared --with-data-packaging=static
-            make -j4
-            popd
+	    if (! [[ -d linux_build ]]); then
+	            rm -rf linux_build
+	            mkdir linux_build
+	            pushd linux_build
+	            ../configure --enable-static --disable-shared --with-data-packaging=static
+	            make -j4
+	            popd
+	    fi
+	    rm -rf mingw_build
             mkdir mingw_build
             pushd mingw_build
-            LDFLAGS="-static" CFLAGS="$CFLAGS64" CXXFLAGS="$CFLAGS64 -std=gnu++03" ../configure --enable-static --disable-shared --with-data-packaging=static --with-cross-build=$CWD/icu/source/linux_build --host=x86_64-w64-mingw32 --disable-tools --disable-tests --disable-samples --disable-extras
+            LDFLAGS="-static" CFLAGS="-DUCHAR_TYPE=uint16_t -DU_DISABLE_RENAMING $CFLAGS64" CXXFLAGS="-DUCHAR_TYPE=uint16_t -DU_DISABLE_RENAMING $CFLAGS64" ../configure --enable-static --disable-shared --with-data-packaging=static --with-cross-build=$CWD/icu/source/linux_build --host=x86_64-w64-mingw32 --disable-tools --disable-tests --disable-samples --disable-extras
             set +e
-            make -j4
+            make # -j4
             set -e
-            mv lib/*icuuc.a ../../../bins/$OS/x64/$ICUUC
-            mv lib/*icud*.a ../../../bins/$OS/x64/$ICUDATA
+            mv lib/*.a ../../../bins/$OS/x64/
+	    mv stubdata/libsicudt.a ../../../bins/$OS/x64/
             popd
             rm -rf linux_build mingw_build
         else
@@ -141,7 +135,7 @@ if (! [[ -f bins/$OS/x64/$ICUUC ]] ||
 fi
 
 # download & compile lightgrep
-if (! [[ -f bins/$OS/x64/liblightgrep.a ]]); then
+if (! [[ -f bins/$OS/x64/liblightgrep.dll ]]); then
 
     rm -rf $LIGHTGREP.tar.gz liblightgrep
     download $LIGHTGREP_URL $LIGHTGREP.tar.gz
@@ -151,20 +145,32 @@ if (! [[ -f bins/$OS/x64/liblightgrep.a ]]); then
     pushd liblightgrep
     sh bootstrap.sh
 
-     ICU_CFLAGS="-I$CWD/icu/source/common" \
-     ICU_LIBS="$CWD/bins/$OS/x64/$ICUUC $CWD/bins/$OS/x64/$ICUDATA" \
-     CPPFLAGS="-fPIC -I$CWD/../boost $CFLAGS64" \
-    ./configure --enable-static --disable-shared $HOST64 \
-     --with-boost-libdir=$CWD/../boost/lib/$OS/x64 && \
-    make
-    mv src/lib/.libs/liblightgrep.a ../bins/$OS/x64/
+    set +e
+    cp ../encodings.h include/lightgrep/ &&
+     ICU_CFLAGS="-I$CWD/icu/source/common -DUCHAR_TYPE=uint16_t -DU_DISABLE_RENAMING" \
+     ICU_LIBS="$CWD/bins/$OS/x64/libsicuuc.a $CWD/bins/$OS/x64/libsicudt.a" \
+     LDFLAGS="$CWD/bins/$OS/x64/libsicuuc.a $CWD/bins/$OS/x64/libsicudt.a" \
+     CPPFLAGS="-I$CWD/../boost -DUCHAR_TYPE=uint16_t -DU_DISABLE_RENAMING $CFLAGS64" \
+    ./configure --enable-shared --disable-static $HOST64 && \
+    make src/lib/liblightgrep.la
+    set -e
+    #manually build liblightgrep.dll
+    x86_64-w64-mingw32-g++ -shared -nostdlib /usr/x86_64-w64-mingw32/sys-root/mingw/lib/../lib/dllcrt2.o /usr/lib/gcc/x86_64-w64-mingw32/7.2.0/crtbegin.o  src/lib/.libs/version.o  -Wl,--whole-archive src/lib/.libs/liblightgrepint.a -Wl,--no-whole-archive \
+	-static -L/usr/x86_64-w64-mingw32/sys-root/mingw/lib -lstdc++ -L/usr/lib/gcc/x86_64-w64-mingw32/7.2.0 -L/usr/lib/gcc/x86_64-w64-mingw32/7.2.0/../../../../x86_64-w64-mingw32/lib/../lib -L/usr/x86_64-w64-mingw32/sys-root/mingw/lib/../lib -L/usr/lib/gcc/x86_64-w64-mingw32/7.2.0/../../../../x86_64-w64-mingw32/lib ../bins/mingw/x64/libsicuuc.a ../bins/mingw/x64/libsicudt.a \
+	-lstdc++ -lmingw32 -lgcc_s -lgcc -lmoldname -lmingwex -lmsvcrt -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 \
+	-lmingw32 -lmingwex -lmsvcrt /usr/lib/gcc/x86_64-w64-mingw32/7.2.0/crtend.o  -g -O3 -mthreads -Wl,--output-def -Wl,src/lib/.libs/liblightgrep.def   -mthreads -o src/lib/.libs/liblightgrep.dll -Wl,--enable-auto-image-base -Xlinker --out-implib -Xlinker src/lib/.libs/liblightgrep.dll.a
+    mv src/lib/.libs/liblightgrep.dll ../bins/$OS/x64/
+    rm -f ../bins/$OS/x64/*.a
+    cp -r include/lightgrep ../
+    rm lightgrep/encodings.h
     make clean
     popd
+    rm -rf liblightgrep icu
+    # copy liblightgrep.dll dependencies
+    cp /usr/x86_64-w64-mingw32/sys-root/mingw/bin/libgcc_s_seh-1.dll bins/mingw/x64/
+    # copy libgcc_s_seh-1.dll dependencies
+    cp /usr/x86_64-w64-mingw32/sys-root/mingw/bin/libwinpthread-1.dll bins/mingw/x64/
 fi
-
-pushd ../libraven
-./build.sh
-popd
 
 echo "======================================"
 echo "= liblightgrep successfully builded. ="
