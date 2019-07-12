@@ -11,6 +11,16 @@ cxx_library(
 
     exported_headers = [ "lightgrep" ],
 
+    exported_post_platform_linker_flags = [
+        (
+            WINDOWS,
+            [
+                "/DELAYLOAD:liblightgrep.dll",
+                "Delayimp.lib",
+            ],
+        ),
+    ],
+
     visibility = [
         "PUBLIC",
     ],
