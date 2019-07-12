@@ -2,6 +2,7 @@
 setlocal EnableDelayedExpansion
 
 set URL=https://github.com/facebook/osquery.git
+rem 4.0.0
 set REV=2addb876023e670a732701408ebe4afd04956eda
 
 set CMD=%1
