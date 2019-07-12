@@ -4,7 +4,7 @@ rm -rf build
 mkdir build && chmod a+w build
 docker run --rm=true -v ${PWD}/..:/osquery_trunc -v ${PWD}/build:/build osquery_trunc bash -c "bash << COMMANDS
     pushd osquery_trunc
-    cp -rf /osquery_trunc/* .
+    find /osquery_trunc/ -maxdepth 1 ! -name osquery_trunc -exec cp -rf {} . \;
     ./build.sh
     pushd osquery_trunc
     buck test --xml test.xml @mode/linux-x86_64/release //... | exit 0
