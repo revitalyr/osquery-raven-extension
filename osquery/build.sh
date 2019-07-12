@@ -40,6 +40,7 @@ build_osquery() {
     cp -rf ../tools/*       tools
     cp -rf ../mode/*        mode
     cp -rf ../osquery/*     osquery
+    cp -rf ../specs/*       specs
     cp -rf ../third-party/* third-party
     pushd third-party/boost
     ./build.sh

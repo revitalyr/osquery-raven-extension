@@ -31,8 +31,8 @@ fi
 CMD=${1-build}
 
 if [[ "$OS" == "Linux" || "$OS" == "Darwin" ]]; then
-    BUILD_ARGS_STATIC+='toolset=clang cxxflags="-stdlib=libc++"'
-    BOOTSTRAP+='--with-toolset=clang'
+    BUILD_ARGS_STATIC+=' toolset=clang cxxflags="-stdlib=libc++"'
+    BOOTSTRAP+=' --with-toolset=clang'
 fi
 
 if [[ "$OS" == "Linux" ]]; then
