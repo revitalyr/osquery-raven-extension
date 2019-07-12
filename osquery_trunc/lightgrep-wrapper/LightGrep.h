@@ -1,6 +1,10 @@
 //LightGrep.h
 #pragma once
 
+#include <list>
+#include <string>
+#include <vector>
+
 #include <boost/shared_ptr.hpp>
 
 #include "lightgrep/api.h"
@@ -9,11 +13,8 @@ namespace finder {
 	template<typename T>
 	using	SafePtr			= boost::shared_ptr<T>;
 
-	template<typename T>
-	struct		Sequence {
-		T const			  * _sequence;
-		size_t				_length;
-	};
+	using	AnsiString		= std::string;
+	using	AnsiStringArr	= std::vector<AnsiString>;
 
 	enum class	PatternKind		{ GREP, FixedString };
 	enum class	CaseSensitive	{ Yes, No };
@@ -24,7 +25,8 @@ namespace finder {
 		PatternKind			_kind;
 		CaseSensitive		_case_sensitive;
 	};
-
+	using	Patterns		= std::list<PatternDef>;
+	
 	class	LightGrep;
 	using	LightGrepPtr	= boost::shared_ptr<LightGrep>;
 	using	FSMHandlePtr	= SafePtr<FSMHandle>;
@@ -43,9 +45,9 @@ namespace finder {
 		friend LightGrepPtr	create();
 		LightGrep();
 	public:
-		virtual LG_ErrorPtr	setup(	Sequence<PatternDef> const*	patterns,
-									Sequence<char> const	  *	default_encodings,
-									LG_ProgramOptions const	  *	prog_opts);
+		virtual LG_ErrorPtr	setup(	Patterns const			  &	patterns,
+									AnsiStringArr const		  &	default_encodings,
+									LG_ProgramOptions const   &	prog_opts);
 		virtual char const* name() const;
 	};
 

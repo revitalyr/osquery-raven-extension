@@ -55,51 +55,29 @@ namespace {
 }
 
 namespace finder {
-	template<typename T>
-	inline T const* begin(Sequence<T> const& seq) {
-		return seq._sequence;
-	}
-
-	template<typename T>
-	inline T const* end(Sequence<T> const& seq) {
-		return seq._sequence + seq._length;
-	}
 
 	LightGrep::LightGrep()
 		: _fsm{ lg_create_fsm(0), lg_destroy_fsm }
 		, _pattern_map{ lg_create_pattern_map(0), lg_destroy_pattern_map }
 	{ }
 
-	LG_ErrorPtr LightGrep::setup(Sequence<PatternDef> const* patterns, Sequence<char> const* default_encodings, LG_ProgramOptions const* prog_opts) {
-		using namespace boost;
-		LG_ErrorPtr		err{ nullptr, lg_free_error };
+	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArr const& default_encodings, LG_ProgramOptions const& prog_opts) {
+		using namespace		boost;
+		LG_ErrorPtr			err{ nullptr, lg_free_error };
+		const ArrCharPtrPtr	def_encs{ c_str_arr(default_encodings) };
 
-		if (patterns) {
-			using						CharFindIterator	= find_iterator<char const*>;
-			std::vector<std::string>	enc_tokens;
-			iterator_range<const char*>	rng{ default_encodings->_sequence, default_encodings->_sequence + default_encodings->_length };
+		for (auto const & pd : patterns) {
+			LG_Error	  * local_err{ nullptr };
+			LG_KeyOptions	key_opts{ pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
 
-			for (CharFindIterator it = make_find_iterator(rng, first_finder("\t", is_iequal())), end = CharFindIterator(); it != end; ++it) {
-				enc_tokens.push_back(copy_range<std::string>(*it));
-			}
+			lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,
+				def_encs.get(), size_t2uint::convert(default_encodings.size()), &key_opts, &local_err);
 
-			const ArrCharPtrPtr			def_encs{ c_str_arr(enc_tokens) };
-
-			for (auto& pd : *patterns) {
-				LG_Error			  * local_err{ nullptr };
-				LG_KeyOptions			key_opts{ pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
-
-				lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,
-					def_encs.get(), size_t2uint::convert(enc_tokens.size()), &key_opts, &local_err);
-
-				if (local_err)
-					err = add_error(err, local_err);
-			}
-
-			_program = ProgramHandlePtr(lg_create_program(_fsm.get(), prog_opts), lg_destroy_program);
+			if (local_err)
+				err = add_error(err, local_err);
 		}
-		else
-			err = add_error(err, "no patters", nullptr, nullptr, -1);
+
+		_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
 
 		return err;
 	}
