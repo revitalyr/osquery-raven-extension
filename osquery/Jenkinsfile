@@ -8,7 +8,7 @@ pipeline {
   stages {
     stage('building') {
       steps {
-        dir("osquery_trunc/docker") {
+        dir("osquery/docker") {
           sh './docker_build.sh'
         }
       }
@@ -16,13 +16,13 @@ pipeline {
     stage('catching tests') {
       steps {
         xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(unstableThreshold: '3')],
-          tools: [GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery_trunc/docker/build/buck-out/release/gen/**/results', skipNoTestFiles: false, stopProcessingIfError: true)]
+          tools: [GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery/docker/build/buck-out/release/gen/**/results', skipNoTestFiles: false, stopProcessingIfError: true)]
       }
     }
   }
   post {
     always {
-      archiveArtifacts artifacts: 'osquery_trunc/docker/build/osqueryd', onlyIfSuccessful: true
+      archiveArtifacts artifacts: 'osquery/docker/build/osqueryd', onlyIfSuccessful: true
     }
   }
 }

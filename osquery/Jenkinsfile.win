@@ -8,7 +8,7 @@ pipeline {
     stages {
         stage('start') {
             steps {
-                dir("osquery_trunc") {
+                dir("osquery") {
                     bat "build.bat cleanup"
                     bat "build.bat"
                 }
@@ -16,7 +16,7 @@ pipeline {
         }
         stage('running tests') {
             steps {
-                dir("osquery_trunc\\osquery_trunc") {
+                dir("osquery\\osquery_trunc") {
                     bat "buck test --xml test.xml @mode/windows-x86_64/release //... || exit 0"
                 }
             }
@@ -24,13 +24,13 @@ pipeline {
         stage('catching tests') {
             steps {
                 xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(unstableThreshold: '3')],
-                    tools: [GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery_trunc/osquery_trunc/buck-out/release/gen/**/results', skipNoTestFiles: false, stopProcessingIfError: true)]
+                    tools: [GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery/osquery_trunc/buck-out/release/gen/**/results', skipNoTestFiles: false, stopProcessingIfError: true)]
             }
         }
     }
     post {
         always {
-            archiveArtifacts artifacts: 'osquery_trunc/osquery_trunc/build/*', onlyIfSuccessful: true
+            archiveArtifacts artifacts: 'osquery/osquery_trunc/build/*', onlyIfSuccessful: true
         }
     }
 }
