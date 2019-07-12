@@ -8,44 +8,144 @@
 #include <boost/function.hpp>
 #include <boost/range.hpp>
 
-#include "do_tests.h"
+#include "gtest/gtest.h"
+
+#include "LightGrep.h"
 
 using namespace boost;
-namespace		fs = boost::filesystem;
+using namespace finder;
 
-namespace finder {
-	std::string	to_string(LG_Error const* err) {
-		std::ostringstream	buf;
+size_t	count(LG_Error const* err) {
+	size_t	cnt{ 0 };
 
-		for (; err; err = err->Next) {
-			buf << "pattern '" << err->Index << "': " << err->Message << '\n';
-		}
+	for (; err; err = err->Next) 
+		++cnt;
 
-		return buf.str();
+	return cnt;
+}
+
+AnsiString	to_string(LG_Error const* err) {
+	std::ostringstream	buf;
+
+	for (; err; err = err->Next) 
+		buf << "pattern #" << err->Index << ": " << err->Message << '\n';
+
+	return buf.str();
+}
+
+AnsiString	to_string(PatternKind const& x) {
+	switch (x)	{
+		case PatternKind::FixedString:	return "FixedString";
+		case PatternKind::GREP:			return "GREP";
 	}
 
-	LG_ErrorPtr do_tests(LightGrepPtr plugin) {
-		LG_ErrorPtr						err;
-		PatternDef						patterns[]{
-														{ "abc\tASCII", PatternKind::FixedString, CaseSensitive::No },
-														{ "^123\tUTF-8", PatternKind::GREP, CaseSensitive::Yes },
-		};
-		finder::Sequence<PatternDef>	patterns_seq{ patterns, boost::size(patterns) };
-		char							default_encodings[]{ "UTF-16\tUTF-32" };
-		finder::Sequence<char>			default_encodings_seq{ default_encodings, boost::size(default_encodings) };
-		LG_ProgramOptions				prog_opts{ static_cast<char>(Automaton::NFA) };
+	return "Unknown";
+}
+
+AnsiString	to_string(CaseSensitive const& x) {
+	switch (x) {
+		case CaseSensitive::No:			return "No";
+		case CaseSensitive::Yes:		return "Yes";
+	}
+
+	return "Unknown";
+}
+
+AnsiString	to_string(Automaton const& x) {
+	switch (x) {
+		case Automaton::DFA:			return "DFA";
+		case Automaton::NFA:			return "NFA";
+	}
+
+	return "Unknown";
+}
+
+AnsiString	to_string(PatternDef const & pat_def) {
+	std::ostringstream	buf;
+
+	buf <<	"pattern '" << pat_def._pattern << "'"
+			", Kind: " << to_string(pat_def._kind) 
+		<<	",  CaseSensitive: " << to_string(pat_def._case_sensitive) << '\n';
+
+	return buf.str();
+}
+
+AnsiString	to_string(Patterns const& pats) {
+	std::ostringstream	buf;
+
+	for(auto const & pat : pats)
+		buf << to_string(pat) << '\n';
+
+	return buf.str();
+}
+
+struct LightGrepTest : public ::testing::Test {
+	AnsiStringArr		_default_encodings{ "UTF-16", "UTF-32" };
+	LG_ProgramOptions	_prog_opts{ static_cast<char>(Automaton::NFA) };
+
+	LightGrepPtr		_worker;
+	LG_ErrorPtr			_err;
+
+	void SetUp() override {
+		_worker = finder::create();
+	}
+	void TearDown() override {
+		_worker.reset();
+	}
+};
+
+TEST_F(LightGrepTest, ForbiddenRegexWideHexCharacters) {
+	PatternDef	pattern{ R"(\x{80c3})", PatternKind::GREP, CaseSensitive::Yes };
+
+	EXPECT_TRUE( (_err = _worker->setup(Patterns{ pattern }, _default_encodings, _prog_opts)) ) << "pattern: " << to_string(pattern);
+}
+	
+TEST_F(LightGrepTest, ForbiddenRegexStringLineMatchAnchors) {
+	Patterns	patterns{ 
+							{ R"(^123)", PatternKind::GREP, CaseSensitive::Yes },
+							{ R"(123$)", PatternKind::GREP, CaseSensitive::Yes },
+							{ R"(123\A456)", PatternKind::GREP, CaseSensitive::Yes },
+							{ R"(123\Z456)", PatternKind::GREP, CaseSensitive::Yes },
+							{ R"(123\z456)", PatternKind::GREP, CaseSensitive::Yes },
+							{ R"(123\G456)", PatternKind::GREP, CaseSensitive::Yes },
+				};
+
+	EXPECT_TRUE((_err = _worker->setup(patterns, _default_encodings, _prog_opts))) << "pattern: " << to_string(patterns);
+	EXPECT_EQ(count(_err.get()), patterns.size());
+}
+
+
+/*
+namespace finder {
+bool do_tests(LightGrepPtr plugin) {
+		LightGrepPtr	plugin{ finder::create() };
+
+		if (auto err = finder::do_tests(plugin))
+
+			std::cout << "Done\n";
+
+		LG_ErrorPtr				err;
+		Patterns				patterns{
+											{ "^123\tUTF-8", PatternKind::GREP, CaseSensitive::Yes },
+											{ "abc\tASCII", PatternKind::FixedString, CaseSensitive::No },
+								};
+		AnsiStringArr			default_encodings{ "UTF-16", "UTF-32" };
+		LG_ProgramOptions		prog_opts{ static_cast<char>(Automaton::NFA) };
 
 		try {
 			std::cout << "Loaded '" << plugin->name() << "'" << std::endl;
 
-			if (!(err = plugin->setup(&patterns_seq, &default_encodings_seq, &prog_opts))) {
+			if (!(err = plugin->setup(patterns, default_encodings, prog_opts))) {
+				std::cerr << "test failed: " << finder::to_string(err.get()) << std::endl;
+				return false;
 			}
 		}
 		catch (std::exception const& ex) {
 			std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
 		}
 
-		return err;
+		return !err;
 	}
 
 }//namespace finder
+*/

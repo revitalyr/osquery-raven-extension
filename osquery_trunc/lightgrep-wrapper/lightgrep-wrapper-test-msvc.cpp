@@ -5,27 +5,35 @@
 #include <iostream>
 #include <sstream>
 
-#include "do_tests.h"
-
-namespace		fs = boost::filesystem;
+#include "gtest/gtest.h"
 
 using namespace boost;
-using			finder::LightGrepPtr;
 
-int main() {
-	using				pluginapi_create_t = LightGrepPtr();
-	dll::fs::path		bin_path{ dll::program_location().parent_path() / "lightgrep-wrapper" };
+enum class ExitCode {
+	Ok,
+	Failure,
+	Exception,
+	UnknownException,
+	Unexpected
+};
+
+int main(int argc, char* argv[]) {
+	ExitCode	result{ ExitCode::Unexpected };
 
 	try {
-		LightGrepPtr	plugin { finder::create() };
-
-		if(auto err = finder::do_tests(plugin))
-			std::cerr << "test failed: " << finder::to_string(err.get()) << std::endl;
-
-		std::cout << "Done\n";
+		::testing::GTEST_FLAG(catch_exceptions) = 0;
+		::testing::InitGoogleTest(&argc, argv);
+		result = static_cast<ExitCode>(RUN_ALL_TESTS());
 	}
 	catch (std::exception const& ex) {
+		result = ExitCode::Exception;
 		std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
 	}
+	catch(...) {
+		result = ExitCode::UnknownException;
+		std::cerr << "Unknown exception"<< std::endl;
+	}
+
+	return static_cast<int>(result);
 }
 
