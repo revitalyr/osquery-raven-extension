@@ -43,6 +43,7 @@ build_osquery() {
     cp -rf ../specs/*       specs
     cp -rf ../third-party/* third-party
     pushd third-party/boost
+    ./build.sh cleanup
     ./build.sh
     popd
     pushd third-party/tsk
