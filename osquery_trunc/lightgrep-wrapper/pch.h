@@ -15,6 +15,7 @@
 #include <iostream>
 #include <sstream>
 #include <vector>
+#include <list>
 
 #define BOOST_AUTO_LINK_TAGGED
 
@@ -35,5 +36,7 @@
 #include <boost/range/end.hpp>
 
 #include "lightgrep/api.h"
+
+#include "gtest/gtest.h"
 
 #endif //PCH_H
