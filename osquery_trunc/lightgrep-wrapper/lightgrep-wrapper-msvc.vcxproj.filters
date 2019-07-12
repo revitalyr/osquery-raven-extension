@@ -7,9 +7,6 @@
     <ClCompile Include="pch.cpp">
       <Filter>Source</Filter>
     </ClCompile>
-    <ClCompile Include="stubs.cpp">
-      <Filter>Source</Filter>
-    </ClCompile>
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\ascii.cpp">
       <Filter>Source\LG\lib</Filter>
     </ClCompile>
@@ -64,13 +61,65 @@
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\thread.cpp">
       <Filter>Source\LG\lib</Filter>
     </ClCompile>
-    <ClCompile Include="Source.cpp">
-      <Filter>Source\LG\lib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parsenode.cpp" />
-    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\byteset.cpp" />
     <ClCompile Include="lightgrep-wrapper-test-msvc.cpp" />
     <ClCompile Include="do_tests.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\re_grammar.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parsenode.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\byteset.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parsetree.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\chain.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\encoderfactory.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parseutil.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\icuutil.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\charencoder.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\oceencoder.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\byteencoder.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\utf8.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\lightgrep_c_util.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\decoders\decoderfactory.cpp">
+      <Filter>Source\LG\lib\decoders</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\icuconverter.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\decoders\decoder.cpp">
+      <Filter>Source\LG\lib\decoders</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\decoders\ocedecoder.cpp">
+      <Filter>Source\LG\lib\decoders</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\icuencoder.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\utfbase.cpp">
+      <Filter>Source\LG\lib</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -95,6 +144,9 @@
     </Filter>
     <Filter Include="Source\LG\re_gen">
       <UniqueIdentifier>{bf2f2b87-a66e-40ef-8019-88cef91cc84a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\LG\lib\decoders">
+      <UniqueIdentifier>{9a46acef-4224-48ea-a2c6-aec20a4b536b}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

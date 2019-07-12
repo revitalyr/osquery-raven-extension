@@ -58,7 +58,7 @@
       <PreprocessorDefinitions>LIGHTGREPWRAPPER_EXPORTS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>../third-party/liblightgrep/liblightgrep/include;../third-party/boost</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../third-party/liblightgrep/liblightgrep/include;../third-party/boost;../third-party/liblightgrep/icu/include;../../osquery/osquery/third-party/googletest/googletest/include</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>4996</DisableSpecificWarnings>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -68,8 +68,8 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>../third-party/boost/lib/win/x64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>icuuc.lib;gtest.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>../third-party/boost/lib/win/x64;../third-party/liblightgrep/icu/lib64;../../osquery/osquery/third-party/googletest/googletest/msvc/2010/gtest/x64-Release</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -116,25 +116,42 @@
     <ClCompile Include="..\..\misc\liblightgrep\liblightgrep\src\lib\utility.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\ascii.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\automata.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\byteencoder.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\byteset.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\chain.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\charencoder.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\decoders\decoder.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\decoders\decoderfactory.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\decoders\ocedecoder.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\encoderbase.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\encoderfactory.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\icuconverter.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\icuencoder.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\icuutil.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\lightgrep_c_util.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\oceencoder.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parsenode.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parser.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parsetree.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\parseutil.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\program.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\rewriter.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\re_grammar.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\thread.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\utf8.cpp" />
+    <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\utfbase.cpp" />
     <ClCompile Include="..\third-party\liblightgrep\liblightgrep\src\lib\vm.cpp" />
     <ClCompile Include="do_tests.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Use</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="lightgrep-wrapper-test-msvc.cpp" />
+    <ClCompile Include="lightgrep-wrapper-test-msvc.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Use</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="LightGrep.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="Source.cpp" />
-    <ClCompile Include="stubs.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
