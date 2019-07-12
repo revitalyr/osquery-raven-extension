@@ -40,6 +40,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass tools\generate_buck_config.ps1
 buck build @mode/windows-x86_64/release //osquery:osqueryd
 if %ERRORLEVEL% neq 0 (exit 1)
 
+mkdir build
+copy /Y buck-out\release\gen\osquery\osqueryd.exe build\
+copy /Y third-party\liblightgrep\bins\mingw\x64\*.dll build\
+
 popd
 
 exit /b 0

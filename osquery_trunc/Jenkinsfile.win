@@ -30,7 +30,7 @@ pipeline {
     }
     post {
         always {
-            archiveArtifacts artifacts: 'osquery_trunc/osquery_trunc/buck-out/release/gen/osquery/osqueryd.exe', onlyIfSuccessful: true
+            archiveArtifacts artifacts: 'osquery_trunc/osquery_trunc/build/*', onlyIfSuccessful: true
         }
     }
 }
