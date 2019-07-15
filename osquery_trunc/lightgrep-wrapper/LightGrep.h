@@ -6,6 +6,7 @@
 #include <vector>
 
 #include <boost/shared_ptr.hpp>
+#include <boost/range/iterator_range.hpp>
 
 #include "lightgrep/api.h"
 
@@ -15,6 +16,7 @@ namespace finder {
 
 	using	AnsiString		= std::string;
 	using	AnsiStringArr	= std::vector<AnsiString>;
+	using	MemoryRegion	= boost::iterator_range<const char*>;
 
 	enum class	PatternKind		{ GREP, FixedString };
 	enum class	CaseSensitive	{ Yes, No };
@@ -33,23 +35,33 @@ namespace finder {
 	using	PatternMapPtr	= SafePtr<PatternMapHandle>;
 	using	LG_ErrorPtr		= SafePtr<LG_Error>;
 	using	ProgramHandlePtr= SafePtr<ProgramHandle>;
-	//using	ContextHandlePtr= std::unique_ptr<ContextHandle,void(*)(ContextHandle*)>;
+	using	ContextHandlePtr= SafePtr <ContextHandle>;
 
 	class LightGrep {
 		FSMHandlePtr		_fsm;
 		PatternMapPtr		_pattern_map;
 		ProgramHandlePtr	_program;
-		//ContextHandlePtr	_context;
+		ContextHandlePtr	_context;
 
 	private:
 		friend LightGrepPtr	create();
-		LightGrep();
+							LightGrep();
+		LG_ErrorPtr			search(	MemoryRegion const		  &	region, 
+									uint64_t					start_offset,
+									void					  * user_data,
+									LG_HITCALLBACK_FN			callback_fn);
 	public:
 		virtual LG_ErrorPtr	setup(	Patterns const			  &	patterns,
 									AnsiStringArr const		  &	default_encodings,
 									LG_ProgramOptions const   &	prog_opts);
-		virtual char const* name() const;
+		template<typename Functor>
+		LG_ErrorPtr			search(	MemoryRegion const		  &	region,
+									uint64_t					start_offset,
+									Functor					  &	callback);
+		virtual char const*	name() const;
 	};
 
 	LightGrepPtr			create();
+
+	#include	"LightGrep.impl"
 } // namespace finder 
