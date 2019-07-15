@@ -5,7 +5,7 @@
 #include <iostream>
 #include <sstream>
 
-#include "gtest/gtest.h"
+#include <gtest/gtest.h>
 
 using namespace boost;
 
