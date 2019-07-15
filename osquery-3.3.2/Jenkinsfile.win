@@ -1,0 +1,35 @@
+#!/usr/bin/env groovy
+pipeline {
+    agent {
+        node {
+            label "raven-windows"
+        }
+    }
+    stages {
+        stage('start') {
+            steps {
+                dir("osquery") {
+                    bat "build.bat cleanup"
+                    bat "build.bat"
+                }
+            }
+        }
+        stage('running tests') {
+            steps {
+                dir("osquery\\osquery\\build\\windows10") {
+                    bat "ctest.exe -T test -C Release --output-on-failure --no-compress-output --test-output-size-passed 1048576 --test-output-size-failed 1048576 -E ^service"
+                }
+            }
+        }
+        stage('catching tests') {
+            steps {
+                xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(failureThreshold: '1')], tools: [CTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery/osquery/build/windows10/Testing/**/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)]
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'osquery/osquery/build/windows10/osquery/Release/osqueryd.exe', onlyIfSuccessful: true
+        }
+    }
+}

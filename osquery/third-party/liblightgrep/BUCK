@@ -1,21 +1,22 @@
 load("//tools/build_defs/oss/osquery:platforms.bzl", "WINDOWS")
 
 prebuilt_cxx_library(
-    name = "ravenlib",
-    static_lib = "lib/mingw/x64/libraven.a"
+    name = "lightgreplib",
+    static_lib = "bins/mingw/x64/liblightgrep.lib"
 )
 
 cxx_library(
-    name = "raven_headers",
+    name = "lightgrep_headers",
     header_namespace = "",
 
-    exported_headers = [ "raven.h" ],
+    exported_headers = [ "lightgrep" ],
 
     exported_post_platform_linker_flags = [
         (
             WINDOWS,
             [
-                "/MD",
+                "/DELAYLOAD:liblightgrep.dll",
+                "Delayimp.lib",
             ],
         ),
     ],
@@ -26,11 +27,11 @@ cxx_library(
 )
 
 cxx_library(
-    name = 'libraven',
+    name = 'liblightgrep',
 
     exported_deps = [
-        ":raven_headers",
-        ":ravenlib",
+        ":lightgrep_headers",
+        ":lightgreplib",
     ],
 
     visibility = [

@@ -1,29 +1,28 @@
-/*
-  liblightgrep: not the worst forensics regexp engine
-  Copyright (C) 2013, Lightbox Technologies, Inc
+/**
+ *  Copyright (c) 2014-present, Facebook, Inc.
+ *  All rights reserved.
+ *
+ *  This source code is licensed in accordance with the terms specified in
+ *  the LICENSE file found in the root directory of this source tree.
+ */
 
-  This program is free software: you can redistribute it and/or modify
-  it under the terms of the GNU General Public License as published by
-  the Free Software Foundation, either version 3 of the License, or
-  (at your option) any later version.
+#include <osquery/utils/system/system.h>
 
-  This program is distributed in the hope that it will be useful,
-  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  GNU General Public License for more details.
+#include <osquery/core.h>
+#include <osquery/logger.h>
+#include <osquery/tables.h>
 
-  You should have received a copy of the GNU General Public License
-  along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
+#include <boost/filesystem.hpp>
 
-#include "lightgrep/api.h"
+#include <lightgrep/api.h>
 
 #include <stdio.h>
 #include <string.h>
 
 #include <iostream>
 
-#include "raven.h"
+namespace osquery {
+namespace tables {
 
 // declarations for functions below, to avoid warnings, although not necessary
 void getHit(void*, const LG_SearchHit* const);
@@ -153,3 +152,16 @@ int sample() {
 
   return ret;
 }
+
+
+QueryData genMemlightgrep(QueryContext& context) {
+  Row r;
+
+  r["matched_index"] = sample();
+
+  r["text"] = SQL_TEXT(boost::filesystem::temp_directory_path().string());
+
+  return {r};
+}
+} // namespace tables
+} // namespace osquery

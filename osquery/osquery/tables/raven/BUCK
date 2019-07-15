@@ -7,6 +7,7 @@
 load("//tools/build_defs/oss/osquery:cxx.bzl", "osquery_cxx_library")
 load("//tools/build_defs/oss/osquery:native.bzl", "osquery_target")
 load("//tools/build_defs/oss/osquery:third_party.bzl", "osquery_tp_target")
+load("//tools/build_defs/oss/osquery:platforms.bzl", "WINDOWS")
 
 osquery_cxx_library(
     name = "raven",
@@ -18,6 +19,6 @@ osquery_cxx_library(
         osquery_target("osquery:headers"),
         osquery_target("osquery/logger:logger"),
         osquery_tp_target("boost"),
-        osquery_tp_target("libraven"),
+        osquery_tp_target("liblightgrep"),
     ],
 )
