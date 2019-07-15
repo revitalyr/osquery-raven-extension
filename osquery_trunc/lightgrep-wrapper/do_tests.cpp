@@ -80,7 +80,7 @@ AnsiString	to_string(Patterns const& pats) {
 }
 
 struct LightGrepTest : public ::testing::Test {
-	AnsiStringArr		_default_encodings{ "UTF-16", "UTF-32" };
+	AnsiStringArr		_default_encodings{ "UTF-16LE", "UTF-32BE" };
 	LG_ProgramOptions	_prog_opts{ static_cast<char>(Automaton::NFA) };
 
 	LightGrepPtr		_worker;
@@ -94,10 +94,24 @@ struct LightGrepTest : public ::testing::Test {
 	}
 };
 
-TEST_F(LightGrepTest, ForbiddenRegexWideHexCharacters) {
-	PatternDef	pattern{ R"(\x{80c3})", PatternKind::GREP, CaseSensitive::Yes };
+TEST_F(LightGrepTest, RegexWideHexCharacters) {
+	PatternDef	pattern{ R"(\x{1D11E})", PatternKind::GREP, CaseSensitive::Yes };
+	char16_t	str[]{ u"𝄞" };
+	char const* b = reinterpret_cast<char const*>(begin(str));
+	char const* e = reinterpret_cast<char const*>(end(str));
 
-	EXPECT_TRUE( (_err = _worker->setup(Patterns{ pattern }, _default_encodings, _prog_opts)) ) << "pattern: " << to_string(pattern);
+	struct {
+		size_t	_hit_count = 0;
+
+		void operator()(uint64_t start, uint64_t end, uint32_t keyword_index) {
+			++_hit_count;
+			std::cout << "start: " << start << ", end: " << end << ", keyword_index: " << keyword_index << ", _hit_count: " << _hit_count << "\n";
+		}
+	} cb;
+
+	EXPECT_FALSE( (_err = _worker->setup(Patterns{ pattern }, _default_encodings, _prog_opts)) ) << "pattern: " << to_string(pattern);
+	EXPECT_FALSE( (_err = _worker->search(finder::MemoryRegion(b, e), 0, cb)) ) << "pattern: " << to_string(pattern);
+	EXPECT_EQ(cb._hit_count, 1);
 }
 	
 TEST_F(LightGrepTest, ForbiddenRegexStringLineMatchAnchors) {
