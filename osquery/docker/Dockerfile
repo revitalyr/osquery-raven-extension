@@ -7,10 +7,15 @@ RUN apt-get update && apt-get install -y \
     wget \
     ruby \
     ruby-dev \
-    python \
+    python3 \
     python-dev \
+    python3-distutils \
     build-essential \
-    curl
+    openjdk-8-jre-headless \
+    clang \
+    libc++-dev \
+    libc++abi-dev \
+    liblzma-dev
 # create dev user
 RUN adduser --ingroup sudo --disabled-password --gecos '' dev && \
     mkdir -p /home/dev && \
@@ -33,7 +38,10 @@ RUN \
     LC_ALL=en_US.UTF-8 && \
     echo "en_US.UTF-8 UTF-8" > /etc/locale.gen && \
     locale-gen
+#install buck
+RUN wget https://github.com/facebook/buck/releases/download/v2019.05.22.01/buck.2019.05.22.01_all.deb && \
+    dpkg -i buck.2019.05.22.01_all.deb
 USER dev
 ENV HOME /home/dev
 WORKDIR $HOME
-RUN mkdir $HOME/osquery
+RUN mkdir $HOME/osquery_trunc

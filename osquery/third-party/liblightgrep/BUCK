@@ -1,0 +1,41 @@
+load("//tools/build_defs/oss/osquery:platforms.bzl", "WINDOWS")
+
+prebuilt_cxx_library(
+    name = "lightgreplib",
+    static_lib = "bins/mingw/x64/liblightgrep.lib"
+)
+
+cxx_library(
+    name = "lightgrep_headers",
+    header_namespace = "",
+
+    exported_headers = [ "lightgrep" ],
+
+    exported_post_platform_linker_flags = [
+        (
+            WINDOWS,
+            [
+                "/DELAYLOAD:liblightgrep.dll",
+                "Delayimp.lib",
+            ],
+        ),
+    ],
+
+    visibility = [
+        "PUBLIC",
+    ],
+)
+
+cxx_library(
+    name = 'liblightgrep',
+
+    exported_deps = [
+        ":lightgrep_headers",
+        ":lightgreplib",
+    ],
+
+    visibility = [
+        "PUBLIC",
+    ],
+)
+

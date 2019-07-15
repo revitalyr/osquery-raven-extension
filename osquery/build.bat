@@ -1,4 +1,10 @@
 @echo off
+setlocal EnableDelayedExpansion
+
+set URL=https://github.com/facebook/osquery.git
+rem 4.0.0
+set REV=2addb876023e670a732701408ebe4afd04956eda
+
 set CMD=%1
 if "%CMD%"=="" (goto build)
 if not "%CMD%"=="build" (
@@ -8,58 +14,43 @@ if "%CMD%"=="build" (goto build)
 if "%CMD%"=="cleanup" (goto cleanup)
 
 :build
-set URL=https://github.com/facebook/osquery.git
-rem 3.3.2
-set COMMIT=5188ce5288abe0e323b8e8bd364f452134a62d00
+git clone %URL% -b master osquery_trunc
 
-set mypath=%~dp0
-set path=%mypath%\..\bin-utils;C:\Program Files\Git\cmd;%path%
+pushd osquery_trunc
+git checkout %REV%
 
-for %%X in (git.exe) do (set FOUND=%%~$PATH:X)
-if not defined FOUND (
-   echo ======================================================
-   echo ! You will need Git for Windows. You can download it !
-   echo ! from https://git-scm.com/download/win.             !
-   echo ======================================================
-   exit 1
-)
+xcopy /Y /S ..\tools       tools
+xcopy /Y /S ..\mode        mode
+xcopy /Y /S ..\osquery     osquery
+xcopy /Y /S ..\specs       specs
+xcopy /Y /S ..\third-party third-party
 
-net session >nul 2>&1
-if %errorlevel% neq 0 (
-  echo Administrative permissions required.
-  exit /b 1
-)
-
-git clone -b master %URL% osquery
-IF %ERRORLEVEL% neq 0 (exit -1)
-
-pushd osquery
-git checkout %COMMIT%
-dos2unix ..\patches\*.patch
-patch -p1 < ..\patches\provision.ps1.patch
-patch -p1 < ..\patches\osquery_utils.ps1.patch
-set SKIP_TESTS_RUN=1
-cmd /c tools\make-win64-dev-env.bat
-IF %ERRORLEVEL% neq 0 (exit -1)
+pushd third-party\boost
+cmd /c build.bat
+if %ERRORLEVEL% neq 0 (exit 1)
 popd
 
-cmd /c tsk.bat
-IF %ERRORLEVEL% neq 0 (exit -1)
+pushd third-party\tsk
+cmd /c build.bat
+if %ERRORLEVEL% neq 0 (exit 1)
+popd
 
-cmd /c choco_boost.bat
-IF %ERRORLEVEL% neq 0 (exit -1)
+mkdir tools\buckconfigs\windows-x86_64\toolchain
+powershell.exe -NoProfile -ExecutionPolicy Bypass tools\generate_buck_config.ps1 -VsInstall '%VS160COMNTOOLS%\..\..\' -VcToolsVersion '14.21.27702' -Python3Path 'C:\Python36\python.exe' -BuckConfigRoot .\tools\buckconfigs\
 
-pushd osquery
-cmd /c tools\make-win64-binaries.bat
+buck build @mode/windows-x86_64/release //osquery:osqueryd
+if %ERRORLEVEL% neq 0 (exit 1)
+
+mkdir build
+copy /Y buck-out\release\gen\osquery\osqueryd.exe build\
+copy /Y third-party\liblightgrep\bins\mingw\x64\*.dll build\
+
 popd
 
 exit /b 0
 
 :cleanup
-rmdir /S /Q osquery
-pushd deps\tsk
-cmd /c build.bat cleanup
-popd
+rmdir /S /Q osquery_trunc
 exit /b 0
 
 :usage
