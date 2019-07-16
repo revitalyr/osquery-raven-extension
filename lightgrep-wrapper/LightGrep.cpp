@@ -64,20 +64,30 @@ namespace finder {
 	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArr const& default_encodings, LG_ProgramOptions const& prog_opts) {
 		using namespace		boost;
 		LG_ErrorPtr			err{ nullptr, lg_free_error };
-		const ArrCharPtrPtr	def_encs{ c_str_arr(default_encodings) };
 
-		for (auto const & pd : patterns) {
-			LG_Error	  * local_err{ nullptr };
-			LG_KeyOptions	key_opts{ pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
+		try {
+			ArrCharPtrPtr	def_encs{ c_str_arr(default_encodings) };
 
-			lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,
-				def_encs.get(), size_t2uint::convert(default_encodings.size()), &key_opts, &local_err);
+			for (auto const& pd : patterns) {
+				LG_Error* local_err{ nullptr };
+				LG_KeyOptions	key_opts{ pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
 
-			if (local_err)
-				err = add_error(err, local_err);
+				lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,
+					def_encs.get(), size_t2uint::convert(default_encodings.size()), &key_opts, &local_err);
+
+				if (local_err)
+					err = add_error(err, local_err);
+			}
+
+			if (!err)
+				_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
 		}
+		catch (std::exception const& ex) {
+			AnsiString		msg{ "Exception " };
 
-		_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
+			((msg += typeid(ex).name()) += ": ") += ex.what();
+			err = add_error(err, msg.c_str(), nullptr, nullptr, -1);
+		}
 
 		return err;
 	}
