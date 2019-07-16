@@ -22,7 +22,6 @@ git checkout %REV%
 xcopy /Y /S ..\tools       tools
 xcopy /Y /S ..\mode        mode
 xcopy /Y /S ..\osquery     osquery
-xcopy /Y /S ..\specs       specs
 xcopy /Y /S ..\third-party third-party
 
 pushd third-party\boost
@@ -43,8 +42,6 @@ if %ERRORLEVEL% neq 0 (exit 1)
 
 mkdir build
 copy /Y buck-out\release\gen\osquery\osqueryd.exe build\
-copy /Y third-party\liblightgrep\bins\mingw\x64\*.dll build\
-
 popd
 
 exit /b 0
