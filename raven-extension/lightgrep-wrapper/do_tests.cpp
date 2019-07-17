@@ -8,6 +8,8 @@
 #include <boost/function.hpp>
 #include <boost/range.hpp>
 
+#include <unicode/ucnv.h>
+
 #include "gtest/gtest.h"
 
 #include "LightGrep.h"
@@ -87,6 +89,7 @@ struct LightGrepTest : public ::testing::Test {
 	LG_ErrorPtr			_err;
 
 	void SetUp() override {
+		ASSERT_GT(ucnv_countAvailable(), 0) << "ICU is not configured";
 		_worker = finder::create();
 	}
 	void TearDown() override {
