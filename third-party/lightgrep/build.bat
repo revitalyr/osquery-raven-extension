@@ -1,7 +1,7 @@
 @echo off
 
-set LIGHTGREP=strozfriedberg-liblightgrep-3eed03a
-set LIGHTGREP_URL=https://codeload.github.com/strozfriedberg/liblightgrep/legacy.tar.gz/master
+set COMMIT=3eed03a5b6698a09f5d08e2b686d9d03d96fa4c2
+set URL=https://github.com/strozfriedberg/liblightgrep.git
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
@@ -23,15 +23,15 @@ if not defined VCINSTALLDIR (
 set mypath=%~dp0
 set path=%mypath%\..\..\bin-utils;C:\Program Files\Git\cmd;%path%
 
-wget -O %LIGHTGREP%.tar.gz %LIGHTGREP_URL%
-gzip -d -c %LIGHTGREP%.tar.gz | tar -x
-move %LIGHTGREP% lightgrep
-del /F /Q %LIGHTGREP%.tar.gz
-del /F /Q pax_global_header
+git clone -b master %URL% lightgrep
+IF %ERRORLEVEL% neq 0 (exit -1)
 
-pushd lightgrep\src\lib
+pushd lightgrep
+git checkout %COMMIT%
+pushd src\lib
 bison -o re_grammar.cpp re_grammar.ypp
 IF %ERRORLEVEL% neq 0 (exit 1)
+popd
 popd
 
 msbuild /p:Configuration=Debug,Platform=x64 /m lightgrep.sln
