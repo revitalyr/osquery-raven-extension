@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <ProjectGuid>{7549C80F-54CE-4B57-9AEC-2849716D1BE7}</ProjectGuid>
+    <RootNamespace>ravenextension</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v142</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v142</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>..\..\third-party\boost;..\..\osquery-3.3.2\osquery\include;..\..\osquery-3.3.2\osquery;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;_CRT_SECURE_NO_WARNINGS;OSQUERY_BUILD_SDK_VERSION=3.3.1;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows10;RAPIDJSON_NO_SIZETYPEDEFINE;_WINDOWS;WIN32;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalLibraryDirectories>..\..\osquery-3.3.2\osquery\build\windows10\osquery\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>osquery.lib;C:\ProgramData\chocolatey\lib\glog\local\lib\glog.lib;C:\ProgramData\chocolatey\lib\thrift-dev\local\lib\thriftmt.lib;C:\ProgramData\chocolatey\lib\gflags-dev\local\lib\gflags_static.lib;C:\ProgramData\chocolatey\lib\openssl\local\lib\ssleay32.lib;C:\ProgramData\chocolatey\lib\openssl\local\lib\libeay32.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_atomic-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_chrono-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_context-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_date_time-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_filesystem-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_locale-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_log-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_log_setup-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_regex-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_serialization-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_system-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_thread-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_wserialization-mt-s.lib;Version.lib;Netapi32.lib;wbemuuid.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>..\..\third-party\boost;..\..\osquery-3.3.2\osquery\include;..\..\osquery-3.3.2\osquery;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;_CRT_SECURE_NO_WARNINGS;OSQUERY_BUILD_SDK_VERSION=3.3.1;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows10;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_WINDOWS;WIN32;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalLibraryDirectories>..\..\osquery-3.3.2\osquery\build\windows10\osquery\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>osquery.lib;C:\ProgramData\chocolatey\lib\glog\local\lib\glog.lib;C:\ProgramData\chocolatey\lib\thrift-dev\local\lib\thriftmt.lib;C:\ProgramData\chocolatey\lib\gflags-dev\local\lib\gflags_static.lib;C:\ProgramData\chocolatey\lib\openssl\local\lib\ssleay32.lib;C:\ProgramData\chocolatey\lib\openssl\local\lib\libeay32.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_atomic-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_chrono-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_context-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_date_time-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_filesystem-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_locale-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_log-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_log_setup-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_regex-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_serialization-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_system-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_thread-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_wserialization-mt-s.lib;Version.lib;Netapi32.lib;wbemuuid.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="bin_obj.cpp" />
+    <ClCompile Include="memlightgrep.cpp" />
+    <ClCompile Include="ram_dump.cpp" />
+    <ClCompile Include="raven_extension_group_main.cpp" />
+    <ClCompile Include="res_extract.cpp" />
+    <ClCompile Include="stdafx.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="base_types.h" />
+    <ClInclude Include="bin_obj.h" />
+    <ClInclude Include="memlightgrep.h" />
+    <ClInclude Include="ram_dump.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="res_extract.h" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="winpmem.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="raven-extension.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

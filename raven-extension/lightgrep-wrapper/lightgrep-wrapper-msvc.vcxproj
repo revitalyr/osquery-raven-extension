@@ -58,7 +58,7 @@
       <PreprocessorDefinitions>U_DISABLE_RENAMING;BOOST_ALL_NO_LIB;_CRT_SECURE_NO_WARNINGS;LIGHTGREPWRAPPER_EXPORTS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>..\third-party\lightgrep\lightgrep\include;..\third-party\boost;..\third-party\icu\icu\include;..\third-party\gtest\googletest\googletest\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;..\..\third-party\boost;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>4996</DisableSpecificWarnings>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -69,7 +69,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
       <AdditionalDependencies>lightgrep.lib;icuuc.lib;gtestd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\third-party\boost\lib\win\x64;..\third-party\icu\icu\bin64;..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration);..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\icu\icu\bin64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration);..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -83,7 +83,7 @@
       <PreprocessorDefinitions>U_DISABLE_RENAMING;BOOST_ALL_NO_LIB;_CRT_SECURE_NO_WARNINGS;NDEBUG;LIGHTGREPWRAPPER_EXPORTS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>..\third-party\lightgrep\lightgrep\include;..\third-party\boost;..\third-party\icu\icu\include;..\third-party\gtest\googletest\googletest\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;..\..\third-party\boost;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include</AdditionalIncludeDirectories>
       <AdditionalOptions>/FS %(AdditionalOptions)</AdditionalOptions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
@@ -94,7 +94,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
       <AdditionalDependencies>lightgrep.lib;icuuc.lib;gtest.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\third-party\boost\lib\win\x64;..\third-party\icu\icu\bin64;..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration);..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\icu\icu\bin64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration);..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
