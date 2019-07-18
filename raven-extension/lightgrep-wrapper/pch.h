@@ -10,21 +10,19 @@
 // add headers that you want to pre-compile here
 #include "framework.h"
 
+#define BOOST_AUTO_LINK_TAGGED
+#define	NOMINMAX
+
+#include <minwindef.h>
+
 #include <memory>
 #include <string>
 #include <iostream>
 #include <sstream>
 #include <vector>
 #include <list>
+#include <limits>
 
-#define BOOST_AUTO_LINK_TAGGED
-
-// MinGW related workaround
-#define BOOST_DLL_FORCE_ALIAS_INSTANTIATION
-
-#include <boost/dll/alias.hpp>
-#include <boost/dll/import.hpp>
-#include <boost/dll/runtime_symbol_info.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/function.hpp>
 #include <boost/shared_ptr.hpp>
@@ -35,6 +33,12 @@
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
 
+#undef	max
+#include "basic.h"
+#include "parser.h"
+#include "program.h"
+#include "parsetree.h"
+#include "pattern.h"
 #include "lightgrep/api.h"
 
 #include "gtest/gtest.h"
