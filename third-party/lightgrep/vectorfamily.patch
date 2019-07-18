@@ -1,0 +1,22 @@
+diff --git a/include/vectorfamily.h b/include/vectorfamily.h
+index c84460c..a5fa648 100644
+--- a/include/vectorfamily.h
++++ b/include/vectorfamily.h
+@@ -229,7 +229,7 @@ public:
+     case ONE:
+       return &l.What + 1;
+     default:
+-      return &*Store[l.What].end();
++      return begin(l) + Store[l.What].size();
+     }
+   }
+ 
+@@ -240,7 +240,7 @@ public:
+     case ONE:
+       return &l.What + 1;
+     default:
+-      return &*Store[l.What].end();
++      return begin(l) + Store[l.What].size();
+     }
+   }
+ 

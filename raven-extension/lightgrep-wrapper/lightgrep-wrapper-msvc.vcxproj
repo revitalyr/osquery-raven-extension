@@ -94,7 +94,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
       <AdditionalDependencies>lightgrep.lib;icuuc.lib;gtest.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\icu\icu\lib64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration);..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\icu\icu\bin64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration);..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
