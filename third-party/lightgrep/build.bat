@@ -28,6 +28,10 @@ IF %ERRORLEVEL% neq 0 (exit -1)
 
 pushd lightgrep
 git checkout %COMMIT%
+
+patch -p1 < ../vectorfamily.patch
+IF %ERRORLEVEL% neq 0 (exit 1)
+
 pushd src\lib
 bison -o re_grammar.cpp re_grammar.ypp
 IF %ERRORLEVEL% neq 0 (exit 1)
