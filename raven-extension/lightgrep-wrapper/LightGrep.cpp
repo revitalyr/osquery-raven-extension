@@ -4,8 +4,6 @@
 #include <memory>
 #include <vector>
 
-#include <boost/dll/alias.hpp>
-#include <boost/make_shared.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/numeric/conversion/converter.hpp>
 #include <boost/range/iterator_range.hpp>
@@ -14,13 +12,18 @@
 
 #include "LightGrep.h"
 
+#include "parser.h"
 #include "program.h"
+#include "parsetree.h"
+#include "pattern.h"
 
 using	ArrCharPtrPtr = std::unique_ptr<const char* []>;
 using	size_t2uint = boost::numeric::converter<unsigned int, size_t>;	//TODO: move it into some generic utilities
 
 namespace {
 	using namespace finder;
+
+	auto	dup{ [](const char* s) -> char* { return s ? std::strcpy(new char[std::strlen(s) + 1], s) : nullptr; } };
 
 	inline ArrCharPtrPtr c_str_arr(const std::vector<std::string>& vec) {
 		const size_t	size = vec.size();
@@ -41,8 +44,6 @@ namespace {
 	}
 
 	inline LG_ErrorPtr add_error(LG_ErrorPtr& err, const char* msg, const char* pattern, const char* encodingChain, int index) {
-		auto	dup{ [](const char* s) -> char* { return s ? std::strcpy(new char[std::strlen(s) + 1], s) : nullptr; } };
-
 		try {
 			err = add_error(err, new LG_Error{ dup(msg), dup(pattern), dup(encodingChain), nullptr, index, nullptr });
 		}
@@ -52,6 +53,24 @@ namespace {
 
 		return err;
 	}
+
+	bool	is_valid_pattern(AnsiString const& expr, LG_KeyOptions const& key_opts, LG_Error **err) {
+		Pattern		pattern{ expr, key_opts.FixedString != 0, key_opts.CaseInsensitive != 0 };
+		ParseTree	tree;
+
+		if (parse(pattern, tree)) {
+			if (tree.Root && tree.Root->Child.Left && !IsBadReadPtr(tree.Root->Child.Left, sizeof(int))) {
+
+			}
+			else
+				*err = new LG_Error{ dup("Bad ParseTree"), dup(expr.c_str()), dup(pattern.Encoding.c_str()), nullptr, 0, nullptr };
+		}
+		else
+			*err = new LG_Error{ dup("Could not parse"), dup(expr.c_str()), dup(pattern.Encoding.c_str()), nullptr, 0, nullptr };
+		
+		return *err == nullptr;
+	}
+
 }
 
 namespace finder {
@@ -69,14 +88,19 @@ namespace finder {
 			ArrCharPtrPtr	def_encs{ c_str_arr(default_encodings) };
 
 			for (auto const& pd : patterns) {
-				LG_Error* local_err{ nullptr };
+				LG_Error	  *	local_err{ nullptr };
 				LG_KeyOptions	key_opts{ pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
 
-				lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,
-					def_encs.get(), size_t2uint::convert(default_encodings.size()), &key_opts, &local_err);
-
-				if (local_err)
+				if (!is_valid_pattern(pd._pattern, key_opts, &local_err)) {
 					err = add_error(err, local_err);
+				}
+				else {
+					lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,
+						def_encs.get(), size_t2uint::convert(default_encodings.size()), &key_opts, &local_err);
+
+					if (local_err)
+						err = add_error(err, local_err);
+				}
 			}
 
 			if (!err)
@@ -116,4 +140,3 @@ namespace finder {
 
 } //namespace finder 
 
-BOOST_DLL_ALIAS(finder::create, create_instance)
