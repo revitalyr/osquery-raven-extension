@@ -148,7 +148,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <PreBuildEvent>
-      <Command>if not exist lightgrep\include\lightgrep\encodings.h (
+      <Command>@set PATH=..\icu\icu\bin64\;%PATH%
+@set ICU_DATA=..\icu\icu\source\data\in\
+if not exist lightgrep\include\lightgrep\encodings.h (
     $(PlatformShortName)\$(Configuration)\enc\enc.exe &gt; lightgrep\include\lightgrep\encodings.h
 )</Command>
       <Message>generating encodings.h</Message>
@@ -171,7 +173,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <PreBuildEvent>
-      <Command>if not exist lightgrep\include\lightgrep\encodings.h (
+      <Command>@set PATH=..\icu\icu\bin64\;%PATH%
+@set ICU_DATA=..\icu\icu\source\data\in\
+if not exist lightgrep\include\lightgrep\encodings.h (
     $(PlatformShortName)\$(Configuration)\enc\enc.exe &gt; lightgrep\include\lightgrep\encodings.h
 )</Command>
     </PreBuildEvent>
@@ -200,7 +204,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <PreBuildEvent>
-      <Command>if not exist lightgrep\include\lightgrep\encodings.h (
+      <Command>@set PATH=..\icu\icu\bin64\;%PATH%
+@set ICU_DATA=..\icu\icu\source\data\in\
+if not exist lightgrep\include\lightgrep\encodings.h (
     $(PlatformShortName)\$(Configuration)\enc\enc.exe &gt; lightgrep\include\lightgrep\encodings.h
 )</Command>
       <Message>generating encodings.h</Message>
@@ -227,7 +233,9 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <PreBuildEvent>
-      <Command>if not exist lightgrep\include\lightgrep\encodings.h (
+      <Command>@set PATH=..\icu\icu\bin64\;%PATH%
+@set ICU_DATA=..\icu\icu\source\data\in\
+if not exist lightgrep\include\lightgrep\encodings.h (
     $(PlatformShortName)\$(Configuration)\enc\enc.exe &gt; lightgrep\include\lightgrep\encodings.h
 )</Command>
       <Message>generating encodings.h</Message>
