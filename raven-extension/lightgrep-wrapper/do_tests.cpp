@@ -7,11 +7,12 @@
 
 #include <boost/function.hpp>
 #include <boost/range.hpp>
+#include <boost/thread.hpp>
 
-#include <unicode/ucnv.h>
+#include <unicode/udata.h>
 
+#include "bin_obj.h"
 #include "gtest/gtest.h"
-
 #include "LightGrep.h"
 
 using namespace boost;
@@ -89,7 +90,16 @@ struct LightGrepTest : public ::testing::Test {
 	LG_ErrorPtr			_err;
 
 	void SetUp() override {
-		ASSERT_GT(ucnv_countAvailable(), 0) << "ICU is not configured";
+		static boost::once_flag once = BOOST_ONCE_INIT;
+		boost::call_once(once, [&]() {
+			return res_to_file("icudata", [](void* buf, size_t size) -> bool {
+				UErrorCode  status = U_ZERO_ERROR;
+				udata_setCommonData(buf, &status);
+				EXPECT_TRUE(status == U_ZERO_ERROR);
+				return true;
+			});
+		});
+
 		_worker = finder::create();
 	}
 	void TearDown() override {

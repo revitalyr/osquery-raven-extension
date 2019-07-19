@@ -29,44 +29,13 @@
 
 #else //!_MSC_VER
 
-	RAVEN_INC_BIN_RES(filesystem_schema, "../../../../raven-shared/avro/schemas/filesystem_schema.json");
-	RAVEN_INC_BIN_RES(sysinfo_schema, "../../../../raven-shared/avro/schemas/sysinfo_schema.json");
-
-	#if defined(_WIN32)
-		RAVEN_INC_BIN_RES(event_schema, "../../../../raven-shared/avro/schemas/event_schema.json");
-	#endif
-
-	#if defined (RAVEN_STANDALONE)
-		#ifdef _WIN64
-			RAVEN_INC_BIN_RES(winpmem_sys, "../../../standalone/win/bins/winpmem_x64.sys");
-		#else
-			RAVEN_INC_BIN_RES(winpmem_sys, "../../../standalone/win/bins/winpmem_x86.sys");
-		#endif
-		#if defined(_MACOSX)
-			RAVEN_INC_BIN_RES(macpmem, "../../../standalone/mac/bins/MacPmem.kext.zip");
-		#endif
-	#endif
+//RAVEN_INC_BIN_RES(winpmem_x64_sys, "bins/winpmem_x64.sys");
 
 	bool res_to_file(std::string const& res_name, std::function<bool(void* buf, size_t size)> store_func)
 	{
 		bool res = false;
 
-		RAVEN_LOAD_RES(filesystem_schema);
-		RAVEN_LOAD_RES(sysinfo_schema);
-
-	#if defined(_WIN32)
-		RAVEN_LOAD_RES(event_schema);
-	#endif
-
-	#if defined (RAVEN_STANDALONE)
-		#if defined(_WIN32)
-			RAVEN_LOAD_RES(winpmem_sys);
-		#endif
-		#if defined(_MACOSX)
-			RAVEN_LOAD_RES(macpmem);
-		#endif
-	#endif
-
+		RAVEN_LOAD_RES(winpmem_x64_sys);
 		return res;
 	}
 
