@@ -6,6 +6,9 @@ MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "lightgrep-wrapper-msvc", "lightgrep-wrapper\lightgrep-wrapper-msvc.vcxproj", "{26C99118-9739-4F55-8E8C-DA8393893EE7}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "raven-extension", "raven-extension\raven-extension.vcxproj", "{7549C80F-54CE-4B57-9AEC-2849716D1BE7}"
+	ProjectSection(ProjectDependencies) = postProject
+		{26C99118-9739-4F55-8E8C-DA8393893EE7} = {26C99118-9739-4F55-8E8C-DA8393893EE7}
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
