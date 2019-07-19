@@ -3,8 +3,10 @@
 
 #include "base_types.h"
 
+#ifndef STR
 #define STR2(x) #x
 #define STR(x) STR2(x)
+#endif
 
 #if defined(__MINGW32__)
 	#define DECLARE_TYPE(name, suffix)
