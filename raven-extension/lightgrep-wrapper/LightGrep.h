@@ -22,6 +22,11 @@ namespace finder {
 	enum class	CaseSensitive	{ Yes, No };
 	enum class	Automaton		{ NFA, DFA };
 
+	struct Callback	{
+		virtual void		operator()(uint64_t start, uint64_t end, uint32_t keyword_index) = 0;
+	};
+	
+
 	struct		PatternDef {
 		char const		  *	_pattern;	///< <pattern>\t<comma separated encodings list>[\n<pattern>\t<comma separated encodings list>...]
 		PatternKind			_kind;
@@ -54,14 +59,11 @@ namespace finder {
 		virtual LG_ErrorPtr	setup(	Patterns const			  &	patterns,
 									AnsiStringArr const		  &	default_encodings,
 									LG_ProgramOptions const   &	prog_opts);
-		template<typename Functor>
 		LG_ErrorPtr			search(	MemoryRegion const		  &	region,
 									uint64_t					start_offset,
-									Functor					  &	callback);
+									Callback				  &	callback);
 		virtual char const*	name() const;
 	};
 
 	LightGrepPtr			create();
-
-	#include	"LightGrep.impl"
 } // namespace finder 

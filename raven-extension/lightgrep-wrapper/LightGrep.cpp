@@ -37,8 +37,18 @@ namespace {
 
 
 	inline LG_ErrorPtr add_error(LG_ErrorPtr& err, LG_Error* e) {
-		if (err)	err->Next = e;
-		else		err = LG_ErrorPtr(e);
+		if (err) {
+
+			if (LG_Error * next = err->Next) {
+				for (; next->Next; next = next->Next)
+					;
+				next->Next = e;
+			}
+			else
+				err->Next = e;
+		}
+		else
+			err = LG_ErrorPtr(e);
 
 		return err;
 	}
@@ -50,6 +60,15 @@ namespace {
 		catch (...) {
 			// ???
 		}
+
+		return err;
+	}
+
+	inline LG_ErrorPtr add_error(LG_ErrorPtr& err, std::exception const& ex, char const * pattern) {
+		AnsiString		msg{ "Exception " };
+
+		((msg += typeid(ex).name()) += ": ") += ex.what();
+		err = add_error(err, msg.c_str(), pattern, nullptr, -1);
 
 		return err;
 	}
@@ -91,15 +110,20 @@ namespace finder {
 				LG_Error	  *	local_err{ nullptr };
 				LG_KeyOptions	key_opts{ pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
 
-				if (!is_valid_pattern(pd._pattern, key_opts, &local_err)) {
-					err = add_error(err, local_err);
-				}
-				else {
-					lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,
-						def_encs.get(), size_t2uint::convert(default_encodings.size()), &key_opts, &local_err);
-
-					if (local_err)
+				try {
+					if (!is_valid_pattern(pd._pattern, key_opts, &local_err)) {
 						err = add_error(err, local_err);
+					}
+					else {
+						lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,
+							def_encs.get(), size_t2uint::convert(default_encodings.size()), &key_opts, &local_err);
+
+						if (local_err)
+							err = add_error(err, local_err);
+					}
+				}
+				catch (std::exception const& ex) {
+					err = add_error(err, ex, pd._pattern);
 				}
 			}
 
@@ -107,10 +131,7 @@ namespace finder {
 				_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
 		}
 		catch (std::exception const& ex) {
-			AnsiString		msg{ "Exception " };
-
-			((msg += typeid(ex).name()) += ": ") += ex.what();
-			err = add_error(err, msg.c_str(), nullptr, nullptr, -1);
+			err = add_error(err, ex, nullptr);
 		}
 
 		return err;
@@ -128,6 +149,16 @@ namespace finder {
 			err = add_error(err, "no program", nullptr, nullptr, -1);
 
 		return err;
+	}
+
+	LG_ErrorPtr LightGrep::search(MemoryRegion const& region, uint64_t start_offset, Callback& callback) {
+		struct CallbackAdapter {
+			static void cb(void* userData, const LG_SearchHit* const hit) {
+				Callback& callback = *reinterpret_cast<Callback*>(userData);
+				callback(hit->Start, hit->End, hit->KeywordIndex);
+			}
+		};
+		return search(region, start_offset, static_cast<void*>(&callback), CallbackAdapter::cb);
 	}
 
 	char const* LightGrep::name() const {
