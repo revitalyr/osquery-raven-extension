@@ -37,7 +37,7 @@ pipeline {
         }
         stage('running osquery tests') {
             steps {
-                dir("osquery\\osquery\\build\\windows10") {
+                dir("osquery-3.3.2\\osquery\\build\\windows10") {
                     bat "ctest.exe -T test -C Release --output-on-failure --no-compress-output --test-output-size-passed 1048576 --test-output-size-failed 1048576 -E ^service"
                 }
             }
