@@ -105,74 +105,40 @@ struct LightGrepTest : public ::testing::Test {
 	void TearDown() override {
 		_worker.reset();
 	}
-};
 
-TEST_F(LightGrepTest, RegexWideHexCharacters) {
-	PatternDef	pattern{ R"(\x{1D11E})", PatternKind::GREP, CaseSensitive::Yes };
-	char16_t	str[]{ u"𝄞" };
-	char const* b = reinterpret_cast<char const*>(begin(str));
-	char const* e = reinterpret_cast<char const*>(end(str));
-
-	struct {
+	struct CallbackImpl : public finder::Callback {
 		size_t	_hit_count = 0;
 
-		void operator()(uint64_t start, uint64_t end, uint32_t keyword_index) {
+		void operator()(uint64_t start, uint64_t end, uint32_t keyword_index) override {
 			++_hit_count;
 			std::cout << "start: " << start << ", end: " << end << ", keyword_index: " << keyword_index << ", _hit_count: " << _hit_count << "\n";
 		}
-	} cb;
+	};
+};
 
-	EXPECT_FALSE( (_err = _worker->setup(Patterns{ pattern }, _default_encodings, _prog_opts)) ) << "pattern: " << to_string(pattern);
-	EXPECT_FALSE( (_err = _worker->search(finder::MemoryRegion(b, e), 0, cb)) ) << "pattern: " << to_string(pattern);
-	EXPECT_EQ(cb._hit_count, 1);
-}
-	
 TEST_F(LightGrepTest, ForbiddenRegexStringLineMatchAnchors) {
 	Patterns	patterns{ 
-							{ R"(^123)", PatternKind::GREP, CaseSensitive::Yes },
-							{ R"(123$)", PatternKind::GREP, CaseSensitive::Yes },
-							{ R"(123\A456)", PatternKind::GREP, CaseSensitive::Yes },
-							{ R"(123\Z456)", PatternKind::GREP, CaseSensitive::Yes },
-							{ R"(123\z456)", PatternKind::GREP, CaseSensitive::Yes },
-							{ R"(123\G456)", PatternKind::GREP, CaseSensitive::Yes },
-				};
+							{ R"(^123)",		PatternKind::GREP, CaseSensitive::Yes },
+							{ R"(123$)",		PatternKind::GREP, CaseSensitive::Yes },
+							{ R"(\A\w+)",		PatternKind::GREP, CaseSensitive::Yes },
+							{ R"(\w+\Z)",		PatternKind::GREP, CaseSensitive::Yes },
+							{ R"(\w+\z)",		PatternKind::GREP, CaseSensitive::Yes },
+							{ R"((?:123|\G))",	PatternKind::GREP, CaseSensitive::Yes },
+	};
 
 	EXPECT_TRUE((_err = _worker->setup(patterns, _default_encodings, _prog_opts))) << "pattern: " << to_string(patterns);
 	EXPECT_EQ(count(_err.get()), patterns.size());
 }
 
+TEST_F(LightGrepTest, RegexWideHexCharacters) {
+	PatternDef		pattern{ R"(\x{1D11E})", PatternKind::GREP, CaseSensitive::Yes };
+	char16_t		str[]{ u"𝄞" };
+	char const* b = reinterpret_cast<char const*>(begin(str));
+	char const* e = reinterpret_cast<char const*>(end(str));
+	CallbackImpl	cb;
 
-/*
-namespace finder {
-bool do_tests(LightGrepPtr plugin) {
-		LightGrepPtr	plugin{ finder::create() };
+	EXPECT_FALSE((_err = _worker->setup(Patterns{ pattern }, _default_encodings, _prog_opts))) << "pattern: " << to_string(pattern);
+	EXPECT_FALSE((_err = _worker->search(finder::MemoryRegion(b, e), 0, cb))) << "pattern: " << to_string(pattern);
+	EXPECT_EQ(cb._hit_count, 1);
+}
 
-		if (auto err = finder::do_tests(plugin))
-
-			std::cout << "Done\n";
-
-		LG_ErrorPtr				err;
-		Patterns				patterns{
-											{ "^123\tUTF-8", PatternKind::GREP, CaseSensitive::Yes },
-											{ "abc\tASCII", PatternKind::FixedString, CaseSensitive::No },
-								};
-		AnsiStringArr			default_encodings{ "UTF-16", "UTF-32" };
-		LG_ProgramOptions		prog_opts{ static_cast<char>(Automaton::NFA) };
-
-		try {
-			std::cout << "Loaded '" << plugin->name() << "'" << std::endl;
-
-			if (!(err = plugin->setup(patterns, default_encodings, prog_opts))) {
-				std::cerr << "test failed: " << finder::to_string(err.get()) << std::endl;
-				return false;
-			}
-		}
-		catch (std::exception const& ex) {
-			std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
-		}
-
-		return !err;
-	}
-
-}//namespace finder
-*/
