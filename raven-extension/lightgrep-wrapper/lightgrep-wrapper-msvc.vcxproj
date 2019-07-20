@@ -54,7 +54,6 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>BOOST_ALL_NO_LIB;_CRT_SECURE_NO_WARNINGS;LIGHTGREPWRAPPER_EXPORTS;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
@@ -63,12 +62,13 @@
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <SDLCheck>true</SDLCheck>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;..\..\third-party\icu\icu\lib64\icuuc.lib;gtestd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;gtestd.lib;..\..\third-party\icu\icu\lib64\icuucd.lib;..\..\third-party\icu\icu\lib64\icudtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
@@ -93,7 +93,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;..\..\third-party\icu\icu\lib64\icuuc.lib;gtest.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;gtest.lib;..\..\third-party\icu\icu\lib64\icuuc.lib;..\..\third-party\icu\icu\lib64\icudt.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>

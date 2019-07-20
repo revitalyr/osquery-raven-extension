@@ -1,0 +1,136 @@
+diff -uwr icu/source/common/common.vcxproj icu/source/common/common.vcxproj
+--- icu/source/common/common.vcxproj	2019-04-17 22:42:15.000000000 +0300
++++ icu/source/common/common.vcxproj	2019-07-20 10:36:41.668727300 +0300
+@@ -1,10 +1,10 @@
+-﻿<?xml version="1.0" encoding="utf-8"?>
++<?xml version="1.0" encoding="utf-8"?>
+ <Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+   <PropertyGroup Label="Globals">
+     <ProjectGuid>{73C0A65B-D1F2-4DE1-B3A6-15DAD2C23F3D}</ProjectGuid>
+   </PropertyGroup>
+   <PropertyGroup Label="Configuration">
+-    <ConfigurationType>DynamicLibrary</ConfigurationType>
++    <ConfigurationType>StaticLibrary</ConfigurationType>
+     <UseOfMfc>false</UseOfMfc>
+     <CharacterSet>MultiByte</CharacterSet>
+   </PropertyGroup>
+@@ -51,7 +51,7 @@
+   <!-- Options that are common to *all* "common" project configurations -->
+   <ItemDefinitionGroup>
+     <ClCompile>
+-      <PreprocessorDefinitions>U_ATTRIBUTE_DEPRECATED=;U_COMMON_IMPLEMENTATION;U_PLATFORM_USES_ONLY_WIN32_API=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
++      <PreprocessorDefinitions>U_STATIC_IMPLEMENTATION;U_ATTRIBUTE_DEPRECATED=;U_COMMON_IMPLEMENTATION;U_PLATFORM_USES_ONLY_WIN32_API=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+       <DisableLanguageExtensions>false</DisableLanguageExtensions>
+       <WarningLevel>Level3</WarningLevel>
+     </ClCompile>
+@@ -63,15 +63,15 @@
+   <!-- Options that are common to all 'Debug' project configurations -->
+   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+     <ClCompile>
+-      <PreprocessorDefinitions>RBBI_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
++      <PreprocessorDefinitions>U_STATIC_IMPLEMENTATION;RBBI_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+       <BrowseInformation>true</BrowseInformation>
+-      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
++      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+     </ClCompile>
+   </ItemDefinitionGroup>
+   <!-- Options that are common to all 'Release' project configurations -->
+   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+     <ClCompile>
+-      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
++      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+       <FunctionLevelLinking>true</FunctionLevelLinking>
+     </ClCompile>
+   </ItemDefinitionGroup>
+@@ -130,6 +130,9 @@
+       <ProgramDatabaseFile>.\..\..\lib64\icuuc.pdb</ProgramDatabaseFile>
+       <ImportLibrary>..\..\lib64\icuuc.lib</ImportLibrary>
+     </Link>
++    <Lib>
++      <OutputFile>..\..\lib64\icuuc.lib</OutputFile>
++    </Lib>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+     <Midl>
+@@ -148,6 +151,9 @@
+       <ProgramDatabaseFile>.\..\..\lib64\icuucd.pdb</ProgramDatabaseFile>
+       <ImportLibrary>..\..\lib64\icuucd.lib</ImportLibrary>
+     </Link>
++    <Lib>
++      <OutputFile>..\..\lib64\icuucd.lib</OutputFile>
++    </Lib>
+   </ItemDefinitionGroup>
+   <ItemGroup>
+     <ClCompile Include="filteredbrk.cpp" />
+diff -uwr icu/source/stubdata/stubdata.vcxproj icu/source/stubdata/stubdata.vcxproj
+--- icu/source/stubdata/stubdata.vcxproj	2019-04-17 22:42:15.000000000 +0300
++++ icu/source/stubdata/stubdata.vcxproj	2019-07-20 10:40:00.277772800 +0300
+@@ -1,10 +1,10 @@
+-﻿<?xml version="1.0" encoding="utf-8"?>
++<?xml version="1.0" encoding="utf-8"?>
+ <Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+   <PropertyGroup Label="Globals">
+     <ProjectGuid>{203EC78A-0531-43F0-A636-285439BDE025}</ProjectGuid>
+   </PropertyGroup>
+   <PropertyGroup Label="Configuration">
+-    <ConfigurationType>DynamicLibrary</ConfigurationType>
++    <ConfigurationType>StaticLibrary</ConfigurationType>
+     <UseOfMfc>false</UseOfMfc>
+     <CharacterSet>MultiByte</CharacterSet>
+   </PropertyGroup>
+@@ -76,13 +76,13 @@
+   <!-- Options that are common to all 'Debug' project configurations -->
+   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+     <ClCompile>
+-      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
++      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+     </ClCompile>
+   </ItemDefinitionGroup>
+   <!-- Options that are common to all 'Release' project configurations -->
+   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+     <ClCompile>
+-      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
++      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+     </ClCompile>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+@@ -105,6 +105,9 @@
+       </DataExecutionPrevention>
+       <ImportLibrary>..\..\lib\icudt.lib</ImportLibrary>
+     </Link>
++    <Lib>
++      <OutputFile>..\..\lib\icudt.lib</OutputFile>
++    </Lib>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+     <Midl>
+@@ -123,6 +126,9 @@
+       </DataExecutionPrevention>
+       <ImportLibrary>..\..\lib\icudt.lib</ImportLibrary>
+     </Link>
++    <Lib>
++      <OutputFile>..\..\lib\icudtd.lib</OutputFile>
++    </Lib>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+     <Midl>
+@@ -142,6 +148,9 @@
+       <ProgramDatabaseFile>.\x64\Release\icudt.pdb</ProgramDatabaseFile>
+       <ImportLibrary>..\..\lib64\icudt.lib</ImportLibrary>
+     </Link>
++    <Lib>
++      <OutputFile>..\..\lib64\icudt.lib</OutputFile>
++    </Lib>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+     <Midl>
+@@ -158,6 +167,9 @@
+       <ProgramDatabaseFile>.\x64\Debug/icudt.pdb</ProgramDatabaseFile>
+       <ImportLibrary>..\..\lib64\icudt.lib</ImportLibrary>
+     </Link>
++    <Lib>
++      <OutputFile>..\..\lib64\icudtd.lib</OutputFile>
++    </Lib>
+   </ItemDefinitionGroup>
+   <ItemGroup>
+     <ClCompile Include="stubdata.cpp" />
