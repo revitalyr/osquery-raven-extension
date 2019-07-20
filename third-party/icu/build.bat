@@ -27,8 +27,11 @@ wget %ICU_URL%
 gzip -d -c %ICU% | tar -x
 del /F /Q %ICU%
 
+patch -p0 < static_icu.patch
+
 pushd icu\source\allinone
 msbuild /p:Configuration=Release,Platform=x64 /m /target:common allinone.sln
+msbuild /p:Configuration=Debug,Platform=x64 /m /target:common allinone.sln
 IF %ERRORLEVEL% neq 0 (exit 1)
 popd
 

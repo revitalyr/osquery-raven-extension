@@ -1,0 +1,68 @@
+#!/usr/bin/env groovy
+pipeline {
+    agent {
+        node {
+            label "raven-windows"
+        }
+    }
+    stages {
+        stage('build osquery v3.3.2') {
+            steps {
+                dir("osquery-3.3.2") {
+                    bat "build.bat cleanup"
+                    bat "build.bat"
+                }
+            }
+        }
+        stage('build third-party') {
+            steps {
+                dir("third-party") {
+                    bat "build_all.bat cleanup"
+                    bat "build_all.bat"
+                }
+            }
+        }
+        stage('build raven-extension') {
+            steps {
+                dir("raven-extension") {
+                    bat "build.bat raven-extension.sln cleanup"
+                    bat "build.bat raven-extension.sln"
+                }
+            }
+        }
+        stage('collecting build artifacts') {
+            steps {
+                bat "collect.bat"
+            }
+        }
+        stage('running osquery tests') {
+            steps {
+                dir("osquery-3.3.2\\osquery\\build\\windows10") {
+                    bat "ctest.exe -T test -C Release --output-on-failure --no-compress-output --test-output-size-passed 1048576 --test-output-size-failed 1048576 -E ^service"
+                }
+            }
+        }
+        stage('running raven-extension tests') {
+            steps {
+                dir("raven-extension") {
+                    bat "tests.bat"
+                }
+            }
+        }
+        stage('catching osquery tests') {
+            steps {
+                xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(failureThreshold: '1')], tools: [CTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery-3.3.2/osquery/build/windows10/Testing/**/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)]
+            }
+        }
+        stage('catching raven-extension tests') {
+            steps {
+                xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(failureThreshold: '1')], tools: [GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'raven-extension/x64/Debug/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)]
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'build/*', onlyIfSuccessful: true
+        }
+    }
+}
