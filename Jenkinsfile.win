@@ -49,14 +49,12 @@ pipeline {
                 }
             }
         }
-        stage('catching osquery tests') {
+        stage('catching osquery, raven-extension tests') {
             steps {
-                xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(failureThreshold: '1')], tools: [CTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery-3.3.2/osquery/build/windows10/Testing/**/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)]
-            }
-        }
-        stage('catching raven-extension tests') {
-            steps {
-                xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(failureThreshold: '1')], tools: [GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'raven-extension/x64/Debug/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)]
+                xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(unstableThreshold: '3')], tools: [
+                    CTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery-3.3.2/osquery/build/windows10/Testing/**/*.xml', skipNoTestFiles: false, stopProcessingIfError: true),
+                    GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'raven-extension/x64/Debug/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)
+                ]
             }
         }
     }
