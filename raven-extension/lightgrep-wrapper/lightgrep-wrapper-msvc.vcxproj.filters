@@ -4,13 +4,7 @@
     <ClCompile Include="pch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="lightgrep-wrapper-test-msvc.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\raven-extension\bin_obj.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="do_tests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="LightGrep.cpp">

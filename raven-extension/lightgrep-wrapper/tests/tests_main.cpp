@@ -1,13 +1,9 @@
 // lightgrep-wrapper-test-msvc.cpp
 //
-#include "pch.h"
-
 #include <iostream>
 #include <sstream>
 
 #include <gtest/gtest.h>
-
-using namespace boost;
 
 enum class ExitCode {
 	Ok,
