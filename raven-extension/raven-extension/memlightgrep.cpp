@@ -8,6 +8,8 @@
 #include "ram_dump.h"
 #include "guards.h"
 
+#include "LightGrep.h"
+
 using namespace osquery;
 
 TableColumns RavenMemLightgrep::columns() const {
@@ -21,9 +23,13 @@ TableColumns RavenMemLightgrep::columns() const {
 }
 
 QueryData RavenMemLightgrep::generate(QueryContext& request) {
-	QueryData res;
-	Row r;
-	static_cast<void>(request);
+	QueryData	res;
+	auto const&	constraints{ request.constraints["matched_text"] };
+
+	if (!constraints.exists()) {
+		LOG(ERROR) << "there are no any text to search";
+		return res;
+	}
 
 	// unpack winpmem.sys
 	boost::system::error_code ec;
@@ -60,10 +66,49 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 	});
 	FilePath ram_path(fs::temp_directory_path() / "ram.raw");
 
-	UINT64 total_bytes = 0;
-	auto ram_callback = [&total_bytes] (char* mem_data, DWORD mem_bytes) -> bool {
+	
+	finder::Patterns	patterns;
+
+	for (auto const& constraint : constraints.getAll()) {
+		switch (constraint.op) {
+			case ConstraintOperator::EQUALS:{
+				patterns.emplace_back(constraint.expr, finder::PatternKind::FixedString, finder::CaseSensitive::No /*???*/);
+				break;
+			}
+			case ConstraintOperator::REGEXP: {
+				patterns.emplace_back(constraint.expr, finder::PatternKind::GREP, finder::CaseSensitive::Yes);
+				break;
+			}
+			default: {
+				LOG(ERROR) << "unexpected ConstraintOperator " << constraint.op << " for '" << constraint.expr << "'";
+				return res;
+			}
+		}
+	}
+
+	auto				lightgrep{ finder::create() };
+	AnsiStringArray		default_encodings{ "ASCII" };
+	LG_ProgramOptions	prog_opts{ static_cast<char>(finder::Automaton::NFA) };
+
+	if (auto err = lightgrep->setup(patterns, default_encodings, prog_opts)) {
+		LOG(ERROR) << "lightgrep->setup failed: '" << finder::to_string(err.get()) << "'";
+		return res;
+	}
+
+	UINT64		total_bytes = 0;
+	auto		ram_callback = [&total_bytes, &lightgrep, &res] (char* mem_data, DWORD mem_bytes) -> bool {
 		//LOG(ERROR) << std::hex << (void*)mem_data << ", " << mem_bytes;
+		if (auto err = lightgrep->search(finder::MemoryRegion(mem_data, mem_data + mem_bytes))) {
+		}
+		else {
+			Row	r;
+
+			r["offset"] = UNSIGNED_BIGINT(total_bytes);
+			r["matched"] = "test";
+		}
+
 		total_bytes += mem_bytes;
+
 		return true; // continue
 	};
 
@@ -72,8 +117,8 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 		return res;
 	}
 
-	r["offset"] = UNSIGNED_BIGINT(total_bytes);
-	r["matched"] = "test";
+	//r["offset"] = UNSIGNED_BIGINT(total_bytes);
+	//r["matched"] = "test";
 
 	return { r };
 }
