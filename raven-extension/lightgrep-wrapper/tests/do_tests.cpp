@@ -25,15 +25,6 @@ size_t	count(LG_Error const* err) {
 	return cnt;
 }
 
-AnsiString	to_string(LG_Error const* err) {
-	std::ostringstream	buf;
-
-	for (; err; err = err->Next) 
-		buf << "pattern #" << err->Index << ": " << err->Message << '\n';
-
-	return buf.str();
-}
-
 AnsiString	to_string(PatternKind const& x) {
 	switch (x)	{
 		case PatternKind::FixedString:	return "FixedString";
