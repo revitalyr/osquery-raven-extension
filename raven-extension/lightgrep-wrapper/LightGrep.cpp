@@ -93,6 +93,21 @@ namespace {
 }
 
 namespace finder {
+	AnsiString	to_string(LG_Error const* err) {
+		std::ostringstream	buf;
+
+		for (; err; err = err->Next)
+			buf << "pattern #" << err->Index << ": " << err->Message << '\n';
+
+		return buf.str();
+	}
+
+
+	PatternDef::PatternDef(AnsiString const& pattern, PatternKind kind, CaseSensitive case_sensitive) 
+		: _pattern{pattern}
+		, _kind{kind}
+		, _case_sensitive{case_sensitive}
+	{ }
 
 	LightGrep::LightGrep()
 		: _fsm{ lg_create_fsm(0), lg_destroy_fsm }
@@ -115,7 +130,7 @@ namespace finder {
 						err = add_error(err, local_err);
 					}
 					else {
-						lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern, nullptr,
+						lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern.c_str(), nullptr,
 							def_encs.get(), size_t2uint::convert(default_encodings.size()), &key_opts, &local_err);
 
 						if (local_err)
@@ -123,7 +138,7 @@ namespace finder {
 					}
 				}
 				catch (std::exception const& ex) {
-					err = add_error(err, ex, pd._pattern);
+					err = add_error(err, ex, pd._pattern.c_str());
 				}
 			}
 

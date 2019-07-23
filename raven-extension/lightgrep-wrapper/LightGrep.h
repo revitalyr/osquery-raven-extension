@@ -22,15 +22,17 @@ namespace finder {
 	enum class	CaseSensitive	{ Yes, No };
 	enum class	Automaton		{ NFA, DFA };
 
+	AnsiString				to_string(LG_Error const* err);
+
 	struct Callback	{
 		virtual void		operator()(uint64_t start, uint64_t end, uint32_t keyword_index) = 0;
 	};
-	
 
 	struct		PatternDef {
-		char const		  *	_pattern;	///< <pattern>\t<comma separated encodings list>[\n<pattern>\t<comma separated encodings list>...]
+		AnsiString			_pattern;	///< <pattern>\t<comma separated encodings list>[\n<pattern>\t<comma separated encodings list>...]
 		PatternKind			_kind;
 		CaseSensitive		_case_sensitive;
+							PatternDef(AnsiString const& pattern, PatternKind kind, CaseSensitive case_sensitive);
 	};
 	using	Patterns		= std::list<PatternDef>;
 	
