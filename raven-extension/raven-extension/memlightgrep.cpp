@@ -117,6 +117,7 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 
 		cb._total_bytes += mem_bytes;
 
+
 		return true; // continue
 	};
 
