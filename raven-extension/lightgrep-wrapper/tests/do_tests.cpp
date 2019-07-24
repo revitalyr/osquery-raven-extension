@@ -72,7 +72,7 @@ AnsiString	to_string(Patterns const& pats) {
 }
 
 struct LightGrepTest : public ::testing::Test {
-	AnsiStringArr		_default_encodings{ "UTF-16LE", "UTF-32BE" };
+	AnsiStringArray		_default_encodings{ "UTF-16LE", "UTF-32BE" };
 	LG_ProgramOptions	_prog_opts{ static_cast<char>(Automaton::NFA) };
 
 	LightGrepPtr		_worker;
@@ -98,9 +98,10 @@ struct LightGrepTest : public ::testing::Test {
 	struct CallbackImpl : public finder::Callback {
 		size_t	_hit_count = 0;
 
-		void operator()(uint64_t start, uint64_t end, uint32_t keyword_index) override {
+		void operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
 			++_hit_count;
-			std::cout << "start: " << start << ", end: " << end << ", keyword_index: " << keyword_index << ", _hit_count: " << _hit_count << "\n";
+			AnsiString	text{ region.begin() + start, region.begin() + end };
+			std::cout << "start: " << start << ", end: " << end << ", text: '" << text << "', keyword_index: " << keyword_index << ", _hit_count: " << _hit_count << "\n";
 		}
 	};
 };
