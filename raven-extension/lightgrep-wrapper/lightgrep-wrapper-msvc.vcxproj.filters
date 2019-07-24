@@ -4,9 +4,6 @@
     <ClCompile Include="pch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\raven-extension\bin_obj.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="LightGrep.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
