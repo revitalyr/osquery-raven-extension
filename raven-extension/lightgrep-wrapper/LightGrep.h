@@ -9,14 +9,12 @@
 #include <boost/range/iterator_range.hpp>
 
 #include "lightgrep/api.h"
+#include "base_types.h"
 
 namespace finder {
 	template<typename T>
-	using	SafePtr			= boost::shared_ptr<T>;
-
-	using	AnsiString		= std::string;
-	using	AnsiStringArr	= std::vector<AnsiString>;
-	using	MemoryRegion	= boost::iterator_range<const char*>;
+	using		SafePtr			= boost::shared_ptr<T>;
+	using		MemoryRegion	= boost::iterator_range<const char*>;
 
 	enum class	PatternKind		{ GREP, FixedString };
 	enum class	CaseSensitive	{ Yes, No };
@@ -25,7 +23,10 @@ namespace finder {
 	AnsiString				to_string(LG_Error const* err);
 
 	struct Callback	{
-		virtual void		operator()(uint64_t start, uint64_t end, uint32_t keyword_index) = 0;
+		virtual void		operator() (MemoryRegion const& region, 
+										uint64_t			start, 
+										uint64_t			end, 
+										uint32_t			keyword_index) = 0;
 	};
 
 	struct		PatternDef {
@@ -59,7 +60,7 @@ namespace finder {
 									LG_HITCALLBACK_FN			callback_fn);
 	public:
 		virtual LG_ErrorPtr	setup(	Patterns const			  &	patterns,
-									AnsiStringArr const		  &	default_encodings,
+									AnsiStringArray const	  &	default_encodings,
 									LG_ProgramOptions const   &	prog_opts);
 		LG_ErrorPtr			search(	MemoryRegion const		  &	region,
 									uint64_t					start_offset,

@@ -114,7 +114,7 @@ namespace finder {
 		, _pattern_map{ lg_create_pattern_map(0), lg_destroy_pattern_map }
 	{ }
 
-	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArr const& default_encodings, LG_ProgramOptions const& prog_opts) {
+	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArray const& default_encodings, LG_ProgramOptions const& prog_opts) {
 		using namespace		boost;
 		LG_ErrorPtr			err{ nullptr, lg_free_error };
 
@@ -166,14 +166,38 @@ namespace finder {
 		return err;
 	}
 
+	//https://stackoverflow.com/questions/1000663/using-a-c-class-member-function-as-a-c-callback-function
+	template <typename T> struct CallbackT;
+
+	template <typename Ret, typename... Params>
+	struct CallbackT<Ret(Params...)> {
+		template <typename... Args>
+		static Ret callback(Args... args) {
+			func(args...);
+		}
+		static std::function<Ret(Params...)> func;
+	};
+
+	template <typename Ret, typename... Params>
+	std::function<Ret(Params...)> CallbackT<Ret(Params...)>::func;
+
 	LG_ErrorPtr LightGrep::search(MemoryRegion const& region, uint64_t start_offset, Callback& callback) {
+		using namespace std::placeholders;
+		using					LG_CB = void(void*, const LG_SearchHit * const);
+
 		struct CallbackAdapter {
-			static void cb(void* userData, const LG_SearchHit* const hit) {
-				Callback& callback = *reinterpret_cast<Callback*>(userData);
-				callback(hit->Start, hit->End, hit->KeywordIndex);
-			}
-		};
-		return search(region, start_offset, static_cast<void*>(&callback), CallbackAdapter::cb);
+			MemoryRegion const& _region;
+
+					CallbackAdapter(MemoryRegion const& region) : _region(region) {}
+			void	adapter(void* userData, const LG_SearchHit* const hit) {
+								Callback& callback = *reinterpret_cast<Callback*>(userData);
+								callback(_region, hit->Start, hit->End, hit->KeywordIndex);
+							}
+		}					cb{ region };
+		CallbackT<LG_CB>::	func = std::bind(&CallbackAdapter::adapter, &cb, _1, _2);
+		LG_HITCALLBACK_FN	func = reinterpret_cast<LG_HITCALLBACK_FN>(CallbackT<LG_CB>::callback);
+
+		return search(region, start_offset, static_cast<void*>(&callback), func);
 	}
 
 	char const* LightGrep::name() const {
