@@ -1,0 +1,20 @@
+diff --git a/osquery/core/flags.cpp b/osquery/core/flags.cpp
+index 670be64b..f0b9b10c 100644
+--- a/osquery/core/flags.cpp
++++ b/osquery/core/flags.cpp
+@@ -14,6 +14,7 @@
+ #include "osquery/core/conversions.h"
+ #include "osquery/core/flagalias.h"
+ 
++#if 0
+ namespace boost {
+ template <>
+ bool lexical_cast<bool, std::string>(const std::string& arg) {
+@@ -30,6 +31,7 @@ std::string lexical_cast<std::string, bool>(const bool& b) {
+   return ss.str();
+ }
+ }
++#endif
+ 
+ namespace flags = GFLAGS_NAMESPACE;
+ 
