@@ -16,6 +16,8 @@
 #include "program.h"
 #include "parsetree.h"
 #include "pattern.h"
+#include "utility.h"
+#include "handles.h"
 
 using	ArrCharPtrPtr = std::unique_ptr<const char* []>;
 using	size_t2uint = boost::numeric::converter<unsigned int, size_t>;	//TODO: move it into some generic utilities
@@ -144,6 +146,9 @@ namespace finder {
 
 			if (!err)
 				_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
+
+			//std::cerr << "\n" << *(_program->Impl) << "\n";
+			//writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
 		}
 		catch (std::exception const& ex) {
 			err = add_error(err, ex, nullptr);
