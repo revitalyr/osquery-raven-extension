@@ -35,13 +35,6 @@ pipeline {
                 bat "collect.bat"
             }
         }
-        stage('running osquery tests') {
-            steps {
-                dir("osquery-3.3.2\\osquery\\build\\windows10") {
-                    bat "ctest.exe -T test -C Release --output-on-failure --no-compress-output --test-output-size-passed 1048576 --test-output-size-failed 1048576 -E ^service"
-                }
-            }
-        }
         stage('running raven-extension tests') {
             steps {
                 dir("raven-extension") {
@@ -52,7 +45,6 @@ pipeline {
         stage('catching osquery, raven-extension tests') {
             steps {
                 xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(unstableThreshold: '3')], tools: [
-                    CTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery-3.3.2/osquery/build/windows10/Testing/**/*.xml', skipNoTestFiles: false, stopProcessingIfError: true),
                     GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'raven-extension/x64/Debug/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)
                 ]
             }

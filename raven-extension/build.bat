@@ -28,8 +28,8 @@ echo. && echo. && echo.
 exit /b 0
 
 :cleanup
-if defined VS150COMNTOOLS (
-call "%VS150COMNTOOLS%..\..\VC\Auxiliary\Build\vcvarsall.bat" x64)
+if defined VS160COMNTOOLS (
+call "%VS160COMNTOOLS%..\..\VC\Auxiliary\Build\vcvarsall.bat" x64)
 if not defined VCINSTALLDIR (
   echo Error: No Visual Studio C++ environment found.
   echo Please run this script from a Visual Studio Command Prompt
