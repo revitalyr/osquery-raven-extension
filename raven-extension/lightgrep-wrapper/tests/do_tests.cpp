@@ -6,6 +6,7 @@
 #include <boost/function.hpp>
 #include <boost/range.hpp>
 #include <boost/thread.hpp>
+#include <boost/tokenizer.hpp>
 
 #include <unicode/udata.h>
 
@@ -72,7 +73,7 @@ AnsiString	to_string(Patterns const& pats) {
 }
 
 struct LightGrepTest : public ::testing::Test {
-	AnsiStringArray		_default_encodings{ "UTF-16LE", "UTF-32BE" };
+	AnsiStringArray		_default_encodings{ "ASCII", "UTF-16LE", "UTF-32BE" };
 	LG_ProgramOptions	_prog_opts{ static_cast<char>(Automaton::NFA) };
 
 	LightGrepPtr		_worker;
@@ -106,6 +107,22 @@ struct LightGrepTest : public ::testing::Test {
 	};
 };
 
+TEST_F(LightGrepTest, SimpleSearch) {
+	using			Tokenizer = boost::tokenizer<boost::char_separator<char>>;
+	CallbackImpl	cb;
+	Patterns		patterns;
+	AnsiString		strs{ "123 abc cba 321 ABC CBA" };
+	char const	  *	beg = &*strs.begin();
+	Tokenizer		tokenizer(strs);
+
+	for(auto it = tokenizer.begin(), end = tokenizer.end(); it != end; ++it)
+		patterns.emplace_back(*it, PatternKind::FixedString, CaseSensitive::No);
+
+	EXPECT_FALSE((_err = _worker->setup(patterns, _default_encodings, _prog_opts))) << to_string(_err.get());
+	EXPECT_FALSE((_err = _worker->search(finder::MemoryRegion(beg, beg + strs.length()), 0, cb))) << to_string(_err.get());
+	EXPECT_EQ(cb._hit_count, patterns.size());
+}
+
 TEST_F(LightGrepTest, ForbiddenRegexStringLineMatchAnchors) {
 	Patterns	patterns{ 
 							{ R"(^123)",		PatternKind::GREP, CaseSensitive::Yes },
@@ -127,8 +144,8 @@ TEST_F(LightGrepTest, RegexWideHexCharacters) {
 	char const* e = reinterpret_cast<char const*>(end(str));
 	CallbackImpl	cb;
 
-	EXPECT_FALSE((_err = _worker->setup(Patterns{ pattern }, _default_encodings, _prog_opts))) << "pattern: " << to_string(pattern);
-	EXPECT_FALSE((_err = _worker->search(finder::MemoryRegion(b, e), 0, cb))) << "pattern: " << to_string(pattern);
+	EXPECT_FALSE((_err = _worker->setup(Patterns{ pattern }, _default_encodings, _prog_opts))) << to_string(_err.get()) << ", pattern: " << to_string(pattern);
+	EXPECT_FALSE((_err = _worker->search(finder::MemoryRegion(b, e), 0, cb))) << to_string(_err.get()) << ", pattern: " << to_string(pattern);
 	EXPECT_EQ(cb._hit_count, 1);
 }
 
