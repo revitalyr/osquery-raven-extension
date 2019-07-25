@@ -72,10 +72,16 @@ AnsiString	to_string(Patterns const& pats) {
 	return buf.str();
 }
 
-struct LightGrepTest : public ::testing::Test {
-	AnsiStringArray		_default_encodings{ "ASCII", "UTF-16LE", "UTF-32BE" };
-	LG_ProgramOptions	_prog_opts{ static_cast<char>(Automaton::NFA) };
+//----------------------------------------------------------------------------------------------
+struct TestParams {
+	AnsiStringArray	_default_encodings;
+	Automaton		_automaton_kind;
+	Patterns		_patterns;
+	AnsiString		_search_region;
+	size_t			_expected_hits;
+};
 
+struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	LightGrepPtr		_worker;
 	LG_ErrorPtr			_err;
 
@@ -107,15 +113,39 @@ struct LightGrepTest : public ::testing::Test {
 	};
 };
 
+TEST_P(LightGrepTest, Search) {
+	TestParams const  &	params{ GetParam() };
+	LG_ProgramOptions	prog_opts{ static_cast<char>(params._automaton_kind) };
+	char const		  * beg = &*params._search_region.begin();
+	CallbackImpl		cb;
+
+	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._default_encodings, prog_opts))) << to_string(_err.get());
+	EXPECT_FALSE((_err = _worker->search(MemoryRegion(beg, beg + params._search_region.length()), 0, cb))) << to_string(_err.get());
+	EXPECT_EQ(cb._hit_count, params._expected_hits);
+}
+
+INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest,
+	(std::list<TestParams>{
+			{"ASCII"}, 
+			Automaton::DFA, {
+				{"123", PatternKind::FixedString, CaseSensitive::No},
+				{"abc", PatternKind::FixedString, CaseSensitive::No},
+			},
+			"123abcABC",
+			3
+		}
+	)
+)
+
 TEST_F(LightGrepTest, SimpleSearch) {
 	using			Tokenizer = boost::tokenizer<boost::char_separator<char>>;
 	CallbackImpl	cb;
 	Patterns		patterns;
 	AnsiString		strs{ "123 abc cba 321 ABC CBA" };
-	char const	  *	beg = &*strs.begin();
+	char const* beg = &*strs.begin();
 	Tokenizer		tokenizer(strs);
 
-	for(auto it = tokenizer.begin(), end = tokenizer.end(); it != end; ++it)
+	for (auto it = tokenizer.begin(), end = tokenizer.end(); it != end; ++it)
 		patterns.emplace_back(*it, PatternKind::FixedString, CaseSensitive::No);
 
 	EXPECT_FALSE((_err = _worker->setup(patterns, _default_encodings, _prog_opts))) << to_string(_err.get());
