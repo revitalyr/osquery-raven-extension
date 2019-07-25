@@ -11,6 +11,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\raven-extension\bin_obj.cpp" />
     <ClCompile Include="do_tests.cpp" />
     <ClCompile Include="tests_main.cpp" />
   </ItemGroup>
