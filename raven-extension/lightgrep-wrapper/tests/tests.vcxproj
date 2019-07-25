@@ -11,6 +11,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\common\bin_obj.cpp" />
     <ClCompile Include="do_tests.cpp" />
     <ClCompile Include="tests_main.cpp" />
   </ItemGroup>
@@ -61,14 +62,14 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>BOOST_ALL_NO_LIB;_CRT_SECURE_NO_WARNINGS;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\include;..</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>..\..\..\third-party\boost\lib\win\x64</AdditionalLibraryDirectories>
-      <AdditionalDependencies>..\..\$(PlatformShortName)\$(Configuration)\lightgrep-wrapper-msvc.lib;..\..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;..\..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)\gtestd.lib;..\..\..\third-party\icu\icu\lib64\icuucd.lib;..\..\..\third-party\icu\icu\lib64\icudtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\..\$(PlatformShortName)\$(Configuration)\lightgrep-wrapper-msvc.lib;..\..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)\gtestd.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
