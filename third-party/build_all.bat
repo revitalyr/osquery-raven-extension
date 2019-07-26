@@ -12,7 +12,8 @@ goto %CMD%
 
 :build
 setlocal enableDelayedExpansion
-for %%x in (boost icu gtest lightgrep) do (
+rem own boost disabled while using osquery v3.3.2 (using choco boost)
+for %%x in (icu gtest lightgrep) do (
 	pushd %%x
 	cmd /c build.bat
 	if !ERRORLEVEL! neq 0 (
@@ -24,7 +25,8 @@ for %%x in (boost icu gtest lightgrep) do (
 exit /b 0
 
 :cleanup
-for %%x in (boost icu gtest lightgrep) do (
+rem own boost disabled while using osquery v3.3.2 (using choco boost)
+for %%x in (icu gtest lightgrep) do (
 	pushd %%x
 	cmd /c build.bat cleanup
 	popd

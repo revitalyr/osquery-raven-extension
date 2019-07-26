@@ -54,10 +54,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;_LIB;_DEBUG;_CRT_SECURE_NO_WARNINGS;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_LIB;_DEBUG;_CRT_SECURE_NO_WARNINGS;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;..\..\third-party\boost;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\common\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\common\include</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>4996</DisableSpecificWarnings>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -83,10 +83,10 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;_LIB;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_LIB;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;..\..\third-party\boost;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\common\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\common\include</AdditionalIncludeDirectories>
       <AdditionalOptions>/FS %(AdditionalOptions)</AdditionalOptions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>

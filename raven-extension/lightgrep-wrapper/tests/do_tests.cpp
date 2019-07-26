@@ -155,6 +155,7 @@ TEST_F(LightGrepTest, SimpleSearch) {
 	EXPECT_EQ(cb._hit_count, patterns.size());
 }
 
+
 TEST_F(LightGrepTest, ForbiddenRegexStringLineMatchAnchors) {
 	Patterns	patterns{ 
 							{ R"(^123)",		PatternKind::GREP, CaseSensitive::Yes },
