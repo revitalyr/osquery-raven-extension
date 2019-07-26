@@ -30,7 +30,7 @@
     <ClCompile Include="stdafx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="bin_obj.cpp">
+    <ClCompile Include="..\common\bin_obj.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

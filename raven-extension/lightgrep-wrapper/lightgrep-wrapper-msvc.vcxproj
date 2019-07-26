@@ -86,7 +86,7 @@
       <PreprocessorDefinitions>BOOST_ALL_NO_LIB;_LIB;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;..\..\third-party\boost;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;..\..\third-party\boost;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\common\include</AdditionalIncludeDirectories>
       <AdditionalOptions>/FS %(AdditionalOptions)</AdditionalOptions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>

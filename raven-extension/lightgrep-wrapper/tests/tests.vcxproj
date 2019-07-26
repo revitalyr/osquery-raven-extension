@@ -82,7 +82,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>BOOST_ALL_NO_LIB;_CRT_SECURE_NO_WARNINGS;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\include;..</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>

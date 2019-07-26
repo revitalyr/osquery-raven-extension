@@ -124,6 +124,7 @@ TEST_P(LightGrepTest, Search) {
 	EXPECT_EQ(cb._hit_count, params._expected_hits);
 }
 
+/*
 INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest,
 	(std::list<TestParams>{
 			{"ASCII"}, 
@@ -136,6 +137,7 @@ INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest,
 		}
 	)
 )
+*/
 
 TEST_F(LightGrepTest, SimpleSearch) {
 	using			Tokenizer = boost::tokenizer<boost::char_separator<char>>;
