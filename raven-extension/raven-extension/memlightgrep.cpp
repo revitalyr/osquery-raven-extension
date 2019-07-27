@@ -14,17 +14,15 @@ using namespace osquery;
 
 TableColumns RavenMemLightgrep::columns() const {
 	return {
+		std::make_tuple("matched", TEXT_TYPE, ColumnOptions::HIDDEN),
 		std::make_tuple("offset", UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple("matched", TEXT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple("index", INTEGER_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple("matched_text", TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple("context", TEXT_TYPE, ColumnOptions::DEFAULT),
 	};
 }
 
 QueryData RavenMemLightgrep::generate(QueryContext& request) {
 	QueryData	res;
-	auto const&	constraints{ request.constraints["matched_text"] };
+	auto const&	constraints{ request.constraints["matched"] };
 
 	if (!constraints.exists()) {
 		LOG(ERROR) << "there are no any text to search";
@@ -64,30 +62,17 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 	destroy_guard winpmem_uninstall([]() {
 		UninstallDriver();
 	});
-	FilePath ram_path(fs::temp_directory_path() / "ram.raw");
-
 	
 	finder::Patterns	patterns;
 
-	for (auto const& constraint : constraints.getAll()) {
-		switch (constraint.op) {
-			case ConstraintOperator::EQUALS:{
-				patterns.emplace_back(constraint.expr, finder::PatternKind::FixedString, finder::CaseSensitive::No /*???*/);
-				break;
-			}
-			case ConstraintOperator::REGEXP: {
-				patterns.emplace_back(constraint.expr, finder::PatternKind::GREP, finder::CaseSensitive::Yes);
-				break;
-			}
-			default: {
-				LOG(ERROR) << "unexpected ConstraintOperator " << constraint.op << " for '" << constraint.expr << "'";
-				return res;
-			}
-		}
+	for (auto const& constraint : constraints.getAll(EQUALS)) {
+		patterns.emplace_back(constraint, finder::PatternKind::GREP, finder::CaseSensitive::Yes);
 	}
 
+	assert(patterns.size() == 1);
+
 	auto				lightgrep{ finder::create() };
-	AnsiStringArray		default_encodings{ "ASCII" };
+	AnsiStringArray		default_encodings{ "UTF-8" };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(finder::Automaton::NFA) };
 
 	if (auto err = lightgrep->setup(patterns, default_encodings, prog_opts)) {
@@ -96,35 +81,42 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 	}
 
 	struct LGCB : public finder::Callback {
-		UINT64		_total_bytes = 0;
+		UINT64		_start = 0;
 		QueryData &	_res;
+		finder::Patterns& _patterns;
 
-					LGCB(QueryData &res) : _res {res} {}
+					LGCB(QueryData &res, finder::Patterns &patterns) : _res {res}, _patterns {patterns} {}
 		void		operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override 
 								{
 									Row	r;
-									r["offset"] = UNSIGNED_BIGINT(_total_bytes);
-									r["matched"] = AnsiString{ region.begin() + start, region.begin() + end };
-									r["index"] = keyword_index;
+									r["offset"] = UNSIGNED_BIGINT(_start + start);
+									r["matched"] = _patterns.at(keyword_index)._pattern;
+									r["context"] = AnsiString{ region.begin() + start, region.begin() + end };
 									_res.push_back(r);
 								}
-	}			cb{ res };
-	auto		ram_callback = [&lightgrep, &cb] (char* mem_data, DWORD mem_bytes) -> bool {
+	}			cb{ res, patterns };
+	auto		ram_callback = [&lightgrep, &cb] (unsigned __int64 start, void* data, DWORD bytes) -> bool {
+
 		//LOG(ERROR) << std::hex << (void*)mem_data << ", " << mem_bytes;
-		if (auto err = lightgrep->search(finder::MemoryRegion(mem_data, mem_data + mem_bytes), 0, cb)) {
+
+		cb._start = start;
+		if (auto err = lightgrep->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, cb)) {
 			LOG(ERROR) << finder::to_string(err.get());
 		}
-
-		cb._total_bytes += mem_bytes;
-
 
 		return true; // continue
 	};
 
-	if (!DumpMemoryToCallback(ram_callback)) {
+#ifdef DUMP_PROCESS
+	if (!DumpProcessToCallback("memkeeper.exe", ram_callback)) {
 		LOG(ERROR) <<  "can't dump memory on live system!";
 		return res;
 	}
-
+#else
+	if (!DumpMemoryToCallback(ram_callback)) {
+		LOG(ERROR) << "can't dump memory on live system!";
+		return res;
+	}
+#endif
 	return res;
 }
