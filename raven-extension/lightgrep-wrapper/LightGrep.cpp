@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 
+#include <boost/dll/alias.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/numeric/conversion/converter.hpp>
 #include <boost/range/iterator_range.hpp>
@@ -215,3 +216,4 @@ namespace finder {
 
 } //namespace finder 
 
+BOOST_DLL_ALIAS(finder::create, create_instance)

@@ -13,6 +13,9 @@
 #define BOOST_AUTO_LINK_TAGGED
 #define	NOMINMAX
 
+// MinGW related workaround
+#define BOOST_DLL_FORCE_ALIAS_INSTANTIATION
+
 #include <minwindef.h>
 
 #include <memory>
@@ -23,6 +26,7 @@
 #include <list>
 #include <limits>
 
+#include <boost/dll/alias.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/function.hpp>
 #include <boost/shared_ptr.hpp>
