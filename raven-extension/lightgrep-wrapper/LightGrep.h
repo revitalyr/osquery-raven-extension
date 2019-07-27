@@ -35,7 +35,7 @@ namespace finder {
 		CaseSensitive		_case_sensitive;
 							PatternDef(AnsiString const& pattern, PatternKind kind, CaseSensitive case_sensitive);
 	};
-	using	Patterns		= std::list<PatternDef>;
+	using	Patterns		= std::vector<PatternDef>;
 	
 	class	LightGrep;
 	using	LightGrepPtr	= boost::shared_ptr<LightGrep>;

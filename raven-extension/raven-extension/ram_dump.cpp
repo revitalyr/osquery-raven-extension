@@ -3,8 +3,11 @@
 #include <osquery/sdk.h>
 #include <osquery/system.h>
 
+#include <Psapi.h>
+
 #include "winpmem.h"
 #include "guards.h"
+#include "ram_dump.h"
 
 bool InstallDriver(FilePath const& winpmem)
 {
@@ -83,7 +86,7 @@ static DWORD _GetSystemArch() {
 	return sys_info.wProcessorArchitecture;
 }
 
-static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __int64 end, std::function<bool(char* mem_data, DWORD mem_bytes)> const& f)
+static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __int64 end, memcb_t const& f)
 {
 	LARGE_INTEGER large_start;
 	size_t buffer_size_ = 1 * 1024 * 1024; // 1 Mb
@@ -106,7 +109,7 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 			return false;
 		};
 
-		if (!f(buffer_.data(), bytes_read)) {
+		if (!f(start, buffer_.data(), bytes_read)) {
 			LOG(ERROR) << "Memory dump aborted";
 			return false;
 		};
@@ -117,7 +120,7 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 	return true;
 }
 
-bool DumpMemoryToCallback(std::function<bool(char* mem_data, DWORD mem_bytes)> const& f)
+bool DumpMemoryToCallback(memcb_t const& f)
 {
 	DWORD size = 0;
 	PmemMemoryInfo info = { 0 };
@@ -160,3 +163,81 @@ bool DumpMemoryToCallback(std::function<bool(char* mem_data, DWORD mem_bytes)> c
 
 	return true;
 }
+
+#ifdef DUMP_PROCESS
+std::string GetProcessName(DWORD processID)
+{
+	char szProcessName[MAX_PATH] = "";
+	HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, processID);
+
+	if (hProcess != NULL) {
+
+		destroy_guard process_close([&hProcess]() {
+			CloseHandle(hProcess);
+		});
+
+		HMODULE hMod;
+		DWORD cbNeeded;
+		if (EnumProcessModules(hProcess, &hMod, sizeof(hMod), &cbNeeded)) {
+			GetModuleBaseName(hProcess, hMod, szProcessName, sizeof(szProcessName) / sizeof(TCHAR));
+		}
+	}
+	return szProcessName;
+}
+
+void DumpProcessMemory(DWORD processID, memcb_t const& f)
+{
+	HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, processID);
+	if (hProcess != NULL) {
+		destroy_guard process_close([&hProcess]() {
+			CloseHandle(hProcess);
+		});
+
+		unsigned char* p = NULL;
+		MEMORY_BASIC_INFORMATION info;
+
+		for (p = NULL;
+			VirtualQueryEx(hProcess, p, &info, sizeof(info)) == sizeof(info);
+			p += info.RegionSize)
+		{
+			if (info.State == MEM_COMMIT &&
+				(info.Type == MEM_MAPPED || info.Type == MEM_PRIVATE))
+			{
+				std::vector<char> buffer;
+				SIZE_T bytes_read;
+
+				buffer.resize(info.RegionSize);
+				ReadProcessMemory(hProcess, p, &buffer[0], info.RegionSize, &bytes_read);
+				buffer.resize(bytes_read);
+				if (!f((unsigned __int64)p, buffer.data(), (DWORD) buffer.size())) {
+					LOG(ERROR) << "Process memory dump aborted";
+					return;
+				}
+			}
+		}
+	}
+}
+
+bool DumpProcessToCallback(std::string const& process_name, memcb_t const& f)
+{
+	DWORD aProcesses[1024], cbNeeded, cProcesses;
+	unsigned int i;
+
+	if (!EnumProcesses(aProcesses, sizeof(aProcesses), &cbNeeded)) {
+		return false;
+	}
+
+	cProcesses = cbNeeded / sizeof(DWORD);
+
+	for (i = 0; i < cProcesses; i++) {
+		if (aProcesses[i] != 0) {
+			if (_stricmp(GetProcessName(aProcesses[i]).c_str(), process_name.c_str()) == 0) {
+				DumpProcessMemory(aProcesses[i], f);
+			}
+		}
+	}
+
+	return true;
+}
+
+#endif
