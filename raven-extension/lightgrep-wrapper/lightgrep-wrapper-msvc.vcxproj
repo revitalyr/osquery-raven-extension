@@ -19,13 +19,13 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
-    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v142</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
-    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v142</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
@@ -54,7 +54,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_LIB;_DEBUG;_CRT_SECURE_NO_WARNINGS;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_DLL;_DEBUG;_CRT_SECURE_NO_WARNINGS;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\common\include</AdditionalIncludeDirectories>
@@ -68,7 +68,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;gtestd.lib;..\..\third-party\icu\icu\lib64\icuucd.lib;..\..\third-party\icu\icu\lib64\icudtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;..\..\third-party\icu\icu\lib64\icuucd.lib;..\..\third-party\icu\icu\lib64\icudtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)</AdditionalLibraryDirectories>
     </Link>
     <Lib>
@@ -83,7 +83,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_LIB;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\common\include</AdditionalIncludeDirectories>
@@ -96,9 +96,13 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;gtest.lib;..\..\third-party\icu\icu\lib64\icuuc.lib;..\..\third-party\icu\icu\lib64\icudt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;..\..\third-party\icu\icu\lib64\icuuc.lib;..\..\third-party\icu\icu\lib64\icudt.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)</AdditionalLibraryDirectories>
+      <ShowProgress>NotSet</ShowProgress>
     </Link>
+    <Lib>
+      <AdditionalDependencies>..\..\third-party\icu\icu\lib64\icuuc.lib;..\..\third-party\icu\icu\lib64\icudt.lib;..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Lib>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\raven-extension\bin_obj.h" />
