@@ -17,7 +17,7 @@ if not defined VCINSTALLDIR (
   exit 1
 )
 
-msbuild /p:Configuration=Debug,Platform=x64 /m %1
+msbuild /p:Configuration=RelWithDebInfo,Platform=x64 /m %1
 IF %ERRORLEVEL% neq 0 (exit 1)
 echo. && echo. && echo.
 
