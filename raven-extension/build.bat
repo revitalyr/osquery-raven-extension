@@ -35,7 +35,7 @@ if not defined VCINSTALLDIR (
   echo Please run this script from a Visual Studio Command Prompt
   exit 1
 )
-msbuild /t:Clean /p:Configuration=Debug,Platform=x64 /m %1
+msbuild /t:Clean /p:Configuration=RelWithDebInfo,Platform=x64 /m %1
 msbuild /t:Clean /p:Configuration=Release,Platform=x64 /m %1
 rmdir /S /Q x64
 exit /b 0
