@@ -73,8 +73,8 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>..\..\..\third-party\boost\lib\win\x64</AdditionalLibraryDirectories>
-      <AdditionalDependencies>..\..\$(PlatformShortName)\$(Configuration)\lightgrep-wrapper-msvc.lib;..\..\..\third-party\lightgrep\$(PlatformShortName)\Release\lightgrep.lib;..\..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-Release\gtest.lib;..\..\..\third-party\icu\icu\lib64\icuuc.lib;..\..\..\third-party\icu\icu\lib64\icudt.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_system-mt-s.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\..\..\third-party\boost\lib\win\x64;$(OutputPath)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>lightgrep-wrapper-msvc.lib;..\..\..\third-party\lightgrep\$(PlatformShortName)\Release\lightgrep.lib;..\..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-Release\gtest.lib;..\..\..\third-party\icu\icu\lib64\icuuc.lib;..\..\..\third-party\icu\icu\lib64\icudt.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_system-mt-s.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">
@@ -94,8 +94,8 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>..\..\..\third-party\boost\lib\win\x64</AdditionalLibraryDirectories>
-      <AdditionalDependencies>..\..\$(PlatformShortName)\$(Configuration)\lightgrep-wrapper-msvc.lib;..\..\..\third-party\lightgrep\$(PlatformShortName)\Release\lightgrep.lib;..\..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-Release\gtest.lib;..\..\..\third-party\icu\icu\lib64\icuuc.lib;..\..\..\third-party\icu\icu\lib64\icudt.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_system-mt-s.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\..\..\third-party\boost\lib\win\x64;$(OutputPath)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>lightgrep-wrapper-msvc.lib;..\..\..\third-party\lightgrep\$(PlatformShortName)\Release\lightgrep.lib;..\..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-Release\gtest.lib;..\..\..\third-party\icu\icu\lib64\icuuc.lib;..\..\..\third-party\icu\icu\lib64\icudt.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_system-mt-s.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
