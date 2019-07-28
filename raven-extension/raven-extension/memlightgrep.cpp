@@ -14,7 +14,7 @@ using namespace osquery;
 
 TableColumns RavenMemLightgrep::columns() const {
 	return {
-		std::make_tuple("matched", TEXT_TYPE, ColumnOptions::HIDDEN),
+		std::make_tuple("keyword", TEXT_TYPE, ColumnOptions::HIDDEN),
 		std::make_tuple("offset", UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple("context", TEXT_TYPE, ColumnOptions::DEFAULT),
 	};
@@ -22,7 +22,7 @@ TableColumns RavenMemLightgrep::columns() const {
 
 QueryData RavenMemLightgrep::generate(QueryContext& request) {
 	QueryData	res;
-	auto const&	constraints{ request.constraints["matched"] };
+	auto const&	constraints{ request.constraints["keyword"] };
 
 	if (!constraints.exists()) {
 		LOG(ERROR) << "there are no any text to search";
@@ -90,7 +90,7 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 								{
 									Row	r;
 									r["offset"] = UNSIGNED_BIGINT(_start + start);
-									r["matched"] = _patterns.at(keyword_index)._pattern;
+									r["keyword"] = _patterns.at(keyword_index)._pattern;
 									r["context"] = AnsiString{ region.begin() + start, region.begin() + end };
 									_res.push_back(r);
 								}
