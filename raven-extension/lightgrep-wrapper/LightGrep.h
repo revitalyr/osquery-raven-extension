@@ -33,7 +33,6 @@ namespace finder {
 		AnsiString			_pattern;	///< <pattern>\t<comma separated encodings list>[\n<pattern>\t<comma separated encodings list>...]
 		PatternKind			_kind;
 		CaseSensitive		_case_sensitive;
-							PatternDef(AnsiString const& pattern, PatternKind kind, CaseSensitive case_sensitive);
 	};
 	using	Patterns		= std::vector<PatternDef>;
 	
@@ -54,7 +53,7 @@ namespace finder {
 	private:
 		friend LightGrepPtr	create();
 							LightGrep();
-		LG_ErrorPtr			search(	MemoryRegion const		  &	region, 
+		virtual LG_ErrorPtr	search(	MemoryRegion const		  &	region, 
 									uint64_t					start_offset,
 									void					  * user_data,
 									LG_HITCALLBACK_FN			callback_fn);
@@ -62,7 +61,7 @@ namespace finder {
 		virtual LG_ErrorPtr	setup(	Patterns const			  &	patterns,
 									AnsiStringArray const	  &	default_encodings,
 									LG_ProgramOptions const   &	prog_opts);
-		LG_ErrorPtr			search(	MemoryRegion const		  &	region,
+		virtual LG_ErrorPtr	search(	MemoryRegion const		  &	region,
 									uint64_t					start_offset,
 									Callback				  &	callback);
 		virtual char const*	name() const;

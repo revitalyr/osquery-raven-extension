@@ -105,13 +105,6 @@ namespace finder {
 		return buf.str();
 	}
 
-
-	PatternDef::PatternDef(AnsiString const& pattern, PatternKind kind, CaseSensitive case_sensitive) 
-		: _pattern{pattern}
-		, _kind{kind}
-		, _case_sensitive{case_sensitive}
-	{ }
-
 	LightGrep::LightGrep()
 		: _fsm{ lg_create_fsm(0), lg_destroy_fsm }
 		, _pattern_map{ lg_create_pattern_map(0), lg_destroy_pattern_map }
