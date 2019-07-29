@@ -54,10 +54,10 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_DLL;_DEBUG;_CRT_SECURE_NO_WARNINGS;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_DEBUG;_CRT_SECURE_NO_WARNINGS;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\common\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;..\..\third-party\boost;..\..\third-party\icu\icu\include;..\..\third-party\gtest\googletest\googletest\include;..\common\include</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>4996</DisableSpecificWarnings>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -68,8 +68,9 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
-      <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;..\..\third-party\icu\icu\lib64\icuucd.lib;..\..\third-party\icu\icu\lib64\icudtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>lightgrep.lib;icuucd.lib;icudtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration);..\..\third-party\icu\icu\lib64;..\..\third-party\icu\icu\lib64\</AdditionalLibraryDirectories>
+      <ShowProgress>NotSet</ShowProgress>
     </Link>
     <Lib>
       <AdditionalDependencies>..\..\third-party\icu\icu\lib64\icuucd.lib;..\..\third-party\icu\icu\lib64\icudtd.lib;..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;%(AdditionalDependencies)</AdditionalDependencies>
@@ -97,7 +98,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableUAC>false</EnableUAC>
       <AdditionalDependencies>..\..\third-party\lightgrep\$(PlatformShortName)\$(Configuration)\lightgrep.lib;..\..\third-party\icu\icu\lib64\icuuc.lib;..\..\third-party\icu\icu\lib64\icudt.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64;..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>..\..\third-party\boost\lib\win\x64</AdditionalLibraryDirectories>
       <ShowProgress>NotSet</ShowProgress>
     </Link>
     <Lib>
