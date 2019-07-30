@@ -199,12 +199,16 @@ namespace finder {
 		return search(region, start_offset, static_cast<void*>(&callback), func);
 	}
 
+	AnsiString LightGrep::to_string(LG_ErrorPtr err) {
+		return ::to_string(err.get());
+	}
+
 	char const* LightGrep::name() const {
 		return "LightGrep";
 	}
 
 	LightGrepPtr create() {
-		return LightGrepPtr(new LightGrep);
+		return boost::make_shared<LightGrep>();
 	}
 
 } //namespace finder 

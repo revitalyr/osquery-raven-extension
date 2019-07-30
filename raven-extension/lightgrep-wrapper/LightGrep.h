@@ -6,6 +6,7 @@
 #include <vector>
 
 #include <boost/shared_ptr.hpp>
+#include <boost/make_shared.hpp>
 #include <boost/range/iterator_range.hpp>
 
 #include "lightgrep/api.h"
@@ -19,8 +20,6 @@ namespace finder {
 	enum class	PatternKind		{ GREP, FixedString };
 	enum class	CaseSensitive	{ Yes, No };
 	enum class	Automaton		{ NFA, DFA };
-
-	AnsiString				to_string(LG_Error const* err);
 
 	struct Callback	{
 		virtual void		operator() (MemoryRegion const& region, 
@@ -51,7 +50,8 @@ namespace finder {
 		ContextHandlePtr	_context;
 
 	private:
-		friend LightGrepPtr	create();
+		friend LightGrepPtr	boost::make_shared<LightGrep>();
+
 							LightGrep();
 		virtual LG_ErrorPtr	search(	MemoryRegion const		  &	region, 
 									uint64_t					start_offset,
@@ -64,6 +64,7 @@ namespace finder {
 		virtual LG_ErrorPtr	search(	MemoryRegion const		  &	region,
 									uint64_t					start_offset,
 									Callback				  &	callback);
+		virtual AnsiString	to_string(LG_ErrorPtr				err);
 		virtual char const*	name() const;
 	};
 
