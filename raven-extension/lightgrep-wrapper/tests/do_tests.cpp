@@ -87,14 +87,17 @@ struct TestParams {
 };
 
 struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
-	LightGrepPtr		_worker;
-	LG_ErrorPtr			_err;
+	using			Creator = boost::function<LightGrepPtr()>;
+	Creator			_creator;
+	LightGrepPtr	_worker;
+	LG_ErrorPtr		_err;
 
 	void SetUp() override {
-		FilePath					bin_path{ dll::program_location().parent_path() / "lightgrep-wrapper-msvc" };
-		function<LightGrepPtr()>	creator{ dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations) };
+		FilePath	bin_path{ dll::program_location().parent_path() / "lightgrep-wrapper-msvc" };
+		
+		_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
+		_worker = _creator();
 
-		_worker = creator();
 		std::cout << "loaded '" << _worker->name() << "' " << std::hex << _worker.get() << "\n";
 	}
 	void TearDown() override {
