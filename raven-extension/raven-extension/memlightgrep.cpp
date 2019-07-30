@@ -3,6 +3,10 @@
 #include <osquery/sdk.h>
 #include <osquery/system.h>
 
+#include <boost/dll/import.hpp>
+#include <boost/dll/runtime_symbol_info.hpp>
+#include <boost/function.hpp>
+
 #include "memlightgrep.h"
 #include "res_extract.h"
 #include "ram_dump.h"
@@ -66,17 +70,20 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 	finder::Patterns	patterns;
 
 	for (auto const& constraint : constraints.getAll(EQUALS)) {
-		patterns.emplace_back(constraint, finder::PatternKind::GREP, finder::CaseSensitive::Yes);
+		patterns.emplace_back(finder::PatternDef { constraint, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
 	}
 
 	assert(patterns.size() == 1);
 
-	auto				lightgrep{ finder::create() };
+	using				Creator = boost::function<finder::LightGrepPtr()>;
+	FilePath			bin_path{ boost::dll::program_location().parent_path() / "lightgrep-wrapper-msvc" };
+	Creator				creator{ boost::dll::import_alias<finder::LightGrepPtr()>(bin_path, "create_instance", boost::dll::load_mode::append_decorations) };
+	auto				lightgrep{ creator() };
 	AnsiStringArray		default_encodings{ "UTF-8" };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(finder::Automaton::NFA) };
 
 	if (auto err = lightgrep->setup(patterns, default_encodings, prog_opts)) {
-		LOG(ERROR) << "lightgrep->setup failed: '" << finder::to_string(err.get()) << "'";
+		LOG(ERROR) << "lightgrep->setup failed: '" << lightgrep->to_string(err) << "'";
 		return res;
 	}
 
@@ -94,18 +101,16 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 									r["context"] = AnsiString{ region.begin() + start, region.begin() + end };
 									_res.push_back(r);
 								}
-	}			cb{ res, patterns };
-	auto		ram_callback = [&lightgrep, &cb] (unsigned __int64 start, void* data, DWORD bytes) -> bool {
+		}			cb{ res, patterns };
+	auto			ram_callback = [&lightgrep, &cb] (unsigned __int64 start, void* data, DWORD bytes) -> bool 
+								{
+									cb._start = start;
+									if (auto err = lightgrep->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, cb)) {
+										LOG(ERROR) << lightgrep->to_string(err);
+									}
 
-		//LOG(ERROR) << std::hex << (void*)mem_data << ", " << mem_bytes;
-
-		cb._start = start;
-		if (auto err = lightgrep->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, cb)) {
-			LOG(ERROR) << finder::to_string(err.get());
-		}
-
-		return true; // continue
-	};
+									return true; // continue
+								};
 
 #ifdef DUMP_PROCESS
 	if (!DumpProcessToCallback("memkeeper.exe", ram_callback)) {
