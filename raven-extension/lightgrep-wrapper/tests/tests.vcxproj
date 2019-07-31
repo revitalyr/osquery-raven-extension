@@ -9,10 +9,18 @@
       <Configuration>Release</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="RelWithDebInfo|x64">
+      <Configuration>RelWithDebInfo</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="do_tests.cpp" />
+    <ClCompile Include="ShadowLoggerPlugin.cpp" />
     <ClCompile Include="tests_main.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="ShadowLoggerPlugin.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>
@@ -26,14 +34,20 @@
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v142</PlatformToolset>
-    <CharacterSet>Unicode</CharacterSet>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v142</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>v142</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
-    <CharacterSet>Unicode</CharacterSet>
+    <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
@@ -43,11 +57,17 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LinkIncremental>true</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">
     <LinkIncremental>true</LinkIncremental>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -59,16 +79,35 @@
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;OSQUERY_BUILD_SDK_VERSION=3.3.2;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows8.1;BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;RAPIDJSON_NO_SIZETYPEDEFINE;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\osquery-3.3.2\osquery;..\..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>..\..\..\third-party\boost\lib\win\x64</AdditionalLibraryDirectories>
-      <AdditionalDependencies>..\..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)\gtestd.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_system-mt-sgd.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_filesystem-mt-sgd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-$(Configuration)\gtestd.lib;..\..\..\osquery-3.3.2\osquery\build\windows10\osquery\RelWithDebInfo\osquery.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_system-mt-sgd.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_filesystem-mt-sgd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_ITERATOR_DEBUG_LEVEL=0;WIN32;OSQUERY_BUILD_SDK_VERSION=3.3.2;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows8.1;BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\osquery-3.3.2\osquery;..\..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>..\..\..\third-party\boost\lib\win\x64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>..\..\..\third-party\gtest\googletest\googletest\msvc\2019\gtest\$(PlatformShortName)-Release\gtest.lib;..\..\..\osquery-3.3.2\osquery\build\windows10\osquery\RelWithDebInfo\osquery.lib;C:\ProgramData\chocolatey\lib\glog\local\lib\glog.lib;C:\ProgramData\chocolatey\lib\thrift-dev\local\lib\thriftmt.lib;C:\ProgramData\chocolatey\lib\gflags-dev\local\lib\gflags_static.lib;C:\ProgramData\chocolatey\lib\openssl\local\lib\ssleay32.lib;C:\ProgramData\chocolatey\lib\openssl\local\lib\libeay32.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_atomic-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_chrono-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_context-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_system-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_filesystem-mt-s.lib;C:\ProgramData\chocolatey\lib\boost-msvc14\local\lib\libboost_thread-mt-s.lib;Version.lib;Netapi32.lib;wbemuuid.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -79,9 +118,9 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;OSQUERY_BUILD_SDK_VERSION=3.3.2;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows8.1;BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\osquery-3.3.2\osquery;..\..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>
