@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 
+#include <boost/dll/alias.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/numeric/conversion/converter.hpp>
 #include <boost/range/iterator_range.hpp>
@@ -104,13 +105,6 @@ namespace finder {
 		return buf.str();
 	}
 
-
-	PatternDef::PatternDef(AnsiString const& pattern, PatternKind kind, CaseSensitive case_sensitive) 
-		: _pattern{pattern}
-		, _kind{kind}
-		, _case_sensitive{case_sensitive}
-	{ }
-
 	LightGrep::LightGrep()
 		: _fsm{ lg_create_fsm(0), lg_destroy_fsm }
 		, _pattern_map{ lg_create_pattern_map(0), lg_destroy_pattern_map }
@@ -205,13 +199,18 @@ namespace finder {
 		return search(region, start_offset, static_cast<void*>(&callback), func);
 	}
 
+	AnsiString LightGrep::to_string(LG_ErrorPtr err) {
+		return ::to_string(err.get());
+	}
+
 	char const* LightGrep::name() const {
 		return "LightGrep";
 	}
 
 	LightGrepPtr create() {
-		return LightGrepPtr(new LightGrep);
+		return boost::make_shared<LightGrep>();
 	}
 
 } //namespace finder 
 
+BOOST_DLL_ALIAS(finder::create, create_instance)

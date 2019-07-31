@@ -3,6 +3,9 @@
 #include <iostream>
 #include <sstream>
 
+#include <boost/dll/import.hpp>
+#include <boost/dll/runtime_symbol_info.hpp>
+#include <boost/filesystem.hpp>
 #include <boost/function.hpp>
 #include <boost/range.hpp>
 #include <boost/thread.hpp>
@@ -73,6 +76,8 @@ AnsiString	to_string(Patterns const& pats) {
 }
 
 //----------------------------------------------------------------------------------------------
+using namespace boost;
+
 struct TestParams {
 	AnsiStringArray	_default_encodings;
 	Automaton		_automaton_kind;
@@ -81,22 +86,19 @@ struct TestParams {
 	size_t			_expected_hits;
 };
 
-struct LightGrepTest : public ::testing::Test, public TestParams {
-	LightGrepPtr		_worker;
-	LG_ErrorPtr			_err;
+struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
+	using			Creator = boost::function<LightGrepPtr()>;
+	Creator			_creator;
+	LightGrepPtr	_worker;
+	LG_ErrorPtr		_err;
 
 	void SetUp() override {
-		static boost::once_flag once = BOOST_ONCE_INIT;
-		boost::call_once(once, [&]() {
-			return res_to_file("icudata", [](void* buf, size_t size) -> bool {
-				UErrorCode  status = U_ZERO_ERROR;
-				udata_setCommonData(buf, &status);
-				EXPECT_TRUE(status == U_ZERO_ERROR);
-				return true;
-			});
-		});
+		FilePath	bin_path{ dll::program_location().parent_path() / "lightgrep-wrapper-msvc" };
+		
+		_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
+		_worker = _creator();
 
-		_worker = finder::create();
+		std::cout << "loaded '" << _worker->name() << "' " << std::hex << _worker.get() << "\n";
 	}
 	void TearDown() override {
 		_worker.reset();
@@ -119,26 +121,41 @@ TEST_F(LightGrepTest, Search) {
 	char const		  * beg = &*params._search_region.begin();
 	LightGrepTest::CallbackImpl cb;
 
+	std::cout << "_worker: " << std::hex << _worker.get() << "\n";
 	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._default_encodings, prog_opts))) << to_string(_err.get());
 	EXPECT_FALSE((_err = _worker->search(MemoryRegion(beg, beg + params._search_region.length()), 0, cb))) << to_string(_err.get());
 	EXPECT_EQ(cb._hit_count, params._expected_hits);
 }
 
-/*
-INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest,
-	(std::list<TestParams>{
-			{"ASCII"}, 
-			Automaton::DFA, {
+TestParams	t{
+			{"ASCII"},
+			Automaton::DFA,
+			{
 				{"123", PatternKind::FixedString, CaseSensitive::No},
 				{"abc", PatternKind::FixedString, CaseSensitive::No},
 			},
 			"123abcABC",
 			3
-		}
-	)
-)
-*/
+};
 
+std::list<TestParams>	g_params
+{
+	{
+		{"ASCII"},
+			Automaton::DFA,
+		{
+			{"123", PatternKind::FixedString, CaseSensitive::No},
+			{"abc", PatternKind::FixedString, CaseSensitive::No},
+		},
+		"123abcABC",
+		3
+	}
+};
+
+
+INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest, ::testing::ValuesIn(g_params));
+
+/*
 TEST_F(LightGrepTest, SimpleSearch) {
 	using			Tokenizer = boost::tokenizer<boost::char_separator<char>>;
 	CallbackImpl	cb;
@@ -185,3 +202,4 @@ TEST_F(LightGrepTest, RegexWideHexCharacters) {
 	EXPECT_EQ(cb._hit_count, 1);
 }
 
+*/
