@@ -1,7 +1,6 @@
 #include "stdafx.h"
 
 #include <boost/thread.hpp>
-#include <unicode/udata.h>
 #include <assert.h>
 
 #include "memlightgrep.h"
