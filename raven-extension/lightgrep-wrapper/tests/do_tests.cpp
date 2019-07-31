@@ -11,10 +11,9 @@
 #include <boost/thread.hpp>
 #include <boost/tokenizer.hpp>
 
-#include <unicode/udata.h>
-
 #include "bin_obj.h"
 #include "gtest/gtest.h"
+
 #include "LightGrep.h"
 
 using namespace boost;
