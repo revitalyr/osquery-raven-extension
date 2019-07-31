@@ -115,11 +115,11 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	};
 };
 
-TEST_F(LightGrepTest, Search) {
-	TestParams const  &	params{ *(TestParams*)this };
+TEST_P(LightGrepTest, Search) {
+	TestParams const  &	params{ GetParam() };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(params._automaton_kind) };
 	char const		  * beg = &*params._search_region.begin();
-	LightGrepTest::CallbackImpl cb;
+	CallbackImpl		cb;
 
 	std::cout << "_worker: " << std::hex << _worker.get() << "\n";
 	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._default_encodings, prog_opts))) << to_string(_err.get());
@@ -163,12 +163,11 @@ TEST_F(LightGrepTest, SimpleSearch) {
 	AnsiString		strs{ "123 abc cba 321 ABC CBA" };
 	char const* beg = &*strs.begin();
 	Tokenizer		tokenizer(strs);
-	LG_ProgramOptions	prog_opts{ static_cast<char>(_automaton_kind) };
 
 	for (auto it = tokenizer.begin(), end = tokenizer.end(); it != end; ++it)
 		patterns.emplace_back(*it, PatternKind::FixedString, CaseSensitive::No);
 
-	EXPECT_FALSE((_err = _worker->setup(patterns, _default_encodings, prog_opts))) << to_string(_err.get());
+	EXPECT_FALSE((_err = _worker->setup(patterns, _default_encodings, _prog_opts))) << to_string(_err.get());
 	EXPECT_FALSE((_err = _worker->search(finder::MemoryRegion(beg, beg + strs.length()), 0, cb))) << to_string(_err.get());
 	EXPECT_EQ(cb._hit_count, patterns.size());
 }
@@ -183,9 +182,8 @@ TEST_F(LightGrepTest, ForbiddenRegexStringLineMatchAnchors) {
 							{ R"(\w+\z)",		PatternKind::GREP, CaseSensitive::Yes },
 							{ R"((?:123|\G))",	PatternKind::GREP, CaseSensitive::Yes },
 	};
-	LG_ProgramOptions	prog_opts{ static_cast<char>(_automaton_kind) };
 
-	EXPECT_TRUE((_err = _worker->setup(patterns, _default_encodings, prog_opts))) << "pattern: " << to_string(patterns);
+	EXPECT_TRUE((_err = _worker->setup(patterns, _default_encodings, _prog_opts))) << "pattern: " << to_string(patterns);
 	EXPECT_EQ(count(_err.get()), patterns.size());
 }
 
@@ -195,9 +193,8 @@ TEST_F(LightGrepTest, RegexWideHexCharacters) {
 	char const* b = reinterpret_cast<char const*>(begin(str));
 	char const* e = reinterpret_cast<char const*>(end(str));
 	CallbackImpl	cb;
-	LG_ProgramOptions	prog_opts{ static_cast<char>(_automaton_kind) };
 
-	EXPECT_FALSE((_err = _worker->setup(Patterns{ pattern }, _default_encodings, prog_opts))) << to_string(_err.get()) << ", pattern: " << to_string(pattern);
+	EXPECT_FALSE((_err = _worker->setup(Patterns{ pattern }, _default_encodings, _prog_opts))) << to_string(_err.get()) << ", pattern: " << to_string(pattern);
 	EXPECT_FALSE((_err = _worker->search(finder::MemoryRegion(b, e), 0, cb))) << to_string(_err.get()) << ", pattern: " << to_string(pattern);
 	EXPECT_EQ(cb._hit_count, 1);
 }
