@@ -12,6 +12,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "raven-extension", "raven-ex
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "tests", "lightgrep-wrapper\tests\tests.vcxproj", "{A4472BA5-F87E-46CF-B355-7EEA9888B962}"
 	ProjectSection(ProjectDependencies) = postProject
+		{7549C80F-54CE-4B57-9AEC-2849716D1BE7} = {7549C80F-54CE-4B57-9AEC-2849716D1BE7}
 		{26C99118-9739-4F55-8E8C-DA8393893EE7} = {26C99118-9739-4F55-8E8C-DA8393893EE7}
 	EndProjectSection
 EndProject
@@ -52,8 +53,8 @@ Global
 		{A4472BA5-F87E-46CF-B355-7EEA9888B962}.Release|x64.ActiveCfg = Release|x64
 		{A4472BA5-F87E-46CF-B355-7EEA9888B962}.Release|x64.Build.0 = Release|x64
 		{A4472BA5-F87E-46CF-B355-7EEA9888B962}.Release|x86.ActiveCfg = Release|x64
-		{A4472BA5-F87E-46CF-B355-7EEA9888B962}.RelWithDebInfo|x64.ActiveCfg = Release|x64
-		{A4472BA5-F87E-46CF-B355-7EEA9888B962}.RelWithDebInfo|x64.Build.0 = Release|x64
+		{A4472BA5-F87E-46CF-B355-7EEA9888B962}.RelWithDebInfo|x64.ActiveCfg = RelWithDebInfo|x64
+		{A4472BA5-F87E-46CF-B355-7EEA9888B962}.RelWithDebInfo|x64.Build.0 = RelWithDebInfo|x64
 		{A4472BA5-F87E-46CF-B355-7EEA9888B962}.RelWithDebInfo|x86.ActiveCfg = Release|x64
 		{A4472BA5-F87E-46CF-B355-7EEA9888B962}.RelWithDebInfo|x86.Build.0 = Release|x64
 		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.Debug|x64.ActiveCfg = Debug|x64
