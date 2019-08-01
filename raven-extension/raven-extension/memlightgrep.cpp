@@ -17,15 +17,15 @@
 
 using namespace osquery;
 
-TableColumns RavenMemLightgrep::columns() const {
+TableColumns LightgrepMem::columns() const {
 	return {
-		std::make_tuple("keyword", TEXT_TYPE, ColumnOptions::HIDDEN),
 		std::make_tuple("offset", UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
+		std::make_tuple("keyword", TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple("context", TEXT_TYPE, ColumnOptions::DEFAULT),
 	};
 }
 
-QueryData RavenMemLightgrep::generate(QueryContext& request) {
+QueryData LightgrepMem::generate(QueryContext& request) {
 	QueryData	res;
 	auto const&	constraints{ request.constraints["keyword"] };
 
