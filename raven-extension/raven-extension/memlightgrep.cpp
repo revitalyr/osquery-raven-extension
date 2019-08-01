@@ -6,6 +6,7 @@
 #include <boost/dll/import.hpp>
 #include <boost/dll/runtime_symbol_info.hpp>
 #include <boost/function.hpp>
+#include <boost/thread.hpp>
 
 #include "memlightgrep.h"
 #include "res_extract.h"
@@ -35,7 +36,7 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 
 	// unpack winpmem.sys
 	boost::system::error_code ec;
-	FilePath pmem_path = fs::temp_directory_path(ec);
+	FilePath tmp_path = fs::temp_directory_path(ec);
 	if (ec) {
 		LOG(ERROR) << "temp_directory_path() failed with error: " << ec.message();
 		return res;
@@ -47,7 +48,7 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 	std::string pmem_name = "winpmem.sys";
 	std::string pmem_res = isWindows64bit ? "winpmem_x64_sys": "winpmem_x86_sys";
 #endif
-	pmem_path /= pmem_name;
+	FilePath pmem_path = tmp_path / pmem_name;
 	if (!fs::exists(pmem_path, ec)) {
 		if (!extract_lib(pmem_path, pmem_res)) {
 			LOG(ERROR) << "cannot extract winpmem from resource";
@@ -76,8 +77,16 @@ QueryData RavenMemLightgrep::generate(QueryContext& request) {
 	assert(patterns.size() == 1);
 
 	using				Creator = boost::function<finder::LightGrepPtr()>;
-	FilePath			bin_path{ boost::dll::program_location().parent_path() / "lightgrep-wrapper-msvc" };
-	Creator				creator{ boost::dll::import_alias<finder::LightGrepPtr()>(bin_path, "create_instance", boost::dll::load_mode::append_decorations) };
+	FilePath			bin_path{ tmp_path / "lightgrep-wrapper-msvc.dll" };
+
+	static boost::once_flag once = BOOST_ONCE_INIT;
+	boost::call_once(once, [bin_path]() {
+		if (!extract_lib(bin_path, "lightgrep_wrapper_msvc")) {
+			LOG(ERROR) << "cannot unpack lightgrep_wrapper_msvc";
+		}
+	});
+
+	Creator				creator{ boost::dll::import_alias<finder::LightGrepPtr()>(bin_path, "create_instance") };
 	auto				lightgrep{ creator() };
 	AnsiStringArray		default_encodings{ "UTF-8" };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(finder::Automaton::NFA) };

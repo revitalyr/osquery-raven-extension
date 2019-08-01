@@ -10,12 +10,14 @@
 #include <boost/range.hpp>
 #include <boost/thread.hpp>
 #include <boost/tokenizer.hpp>
+#include <boost/thread.hpp>
 
 #include <unicode/udata.h>
 
 #include "bin_obj.h"
 #include "gtest/gtest.h"
 #include "LightGrep.h"
+#include "res_extract.h"
 
 using namespace boost;
 using namespace finder;
@@ -93,8 +95,13 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	LG_ErrorPtr		_err;
 
 	void SetUp() override {
-		FilePath	bin_path{ dll::program_location().parent_path() / "lightgrep-wrapper-msvc" };
-		
+		FilePath			bin_path{ fs::temp_directory_path() / "lightgrep-wrapper-msvc.dll" };
+
+		static boost::once_flag once = BOOST_ONCE_INIT;
+		boost::call_once(once, [bin_path]() {
+			assert(extract_lib(bin_path, "lightgrep_wrapper_msvc"));
+		});
+
 		_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
 		_worker = _creator();
 

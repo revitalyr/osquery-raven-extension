@@ -10,7 +10,7 @@ bool extract_lib(FilePath const& fn, std::string const& res_name)
 	fs::permissions(fn, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
 	fs::remove(fn, ec);
 
-	return res_to_file(res_name, [&fn](void* buf, size_t size) -> bool {
+	bool fRes = res_to_file(res_name, [&fn](void* buf, size_t size) -> bool {
 		int f = posix_creat(fn.string().c_str());
 		if (f == -1)
 			return false;
@@ -21,11 +21,17 @@ bool extract_lib(FilePath const& fn, std::string const& res_name)
 			posix_unlink(fn.string().c_str());
 			return false;
 		}
-
-		g_extracted_libs.push_back(fn);
-
 		return true;
 	});
+	if (!fRes) {
+		return false;
+	}
+
+	// open the file again, now with the DELETE_ON_CLOSE flag and lose HANDLE
+	(void*)CreateFileW(fn.wstring().c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
+		OPEN_EXISTING, FILE_FLAG_DELETE_ON_CLOSE, NULL);
+
+	return true;
 }
 
 void clean_extracted_libs()
