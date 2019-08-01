@@ -36,6 +36,8 @@ int main(int argc, char* argv[]) {
 		::testing::GTEST_FLAG(catch_exceptions) = 0;
 		::testing::InitGoogleTest(&argc, argv);
 		result = static_cast<ExitCode>(RUN_ALL_TESTS());
+
+		runner.requestShutdown();
 	}
 	catch (std::exception const& ex) {
 		result = ExitCode::Exception;
