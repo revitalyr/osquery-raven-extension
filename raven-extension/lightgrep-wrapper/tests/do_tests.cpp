@@ -1,5 +1,10 @@
 ﻿//do_tests.cpp
 
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <tlhelp32.h>
+#include <Wincon.h>
+
 #include <iostream>
 #include <sstream>
 
@@ -10,6 +15,7 @@
 #include <boost/range.hpp>
 #include <boost/thread.hpp>
 #include <boost/tokenizer.hpp>
+#include <boost/process.hpp>
 
 #include "bin_obj.h"
 #include "gtest/gtest.h"
@@ -22,14 +28,14 @@ using namespace finder;
 size_t	count(LG_Error const* err) {
 	size_t	cnt{ 0 };
 
-	for (; err; err = err->Next) 
+	for (; err; err = err->Next)
 		++cnt;
 
 	return cnt;
 }
 
 AnsiString	to_string(PatternKind const& x) {
-	switch (x)	{
+	switch (x) {
 		case PatternKind::FixedString:	return "FixedString";
 		case PatternKind::GREP:			return "GREP";
 	}
@@ -55,12 +61,12 @@ AnsiString	to_string(Automaton const& x) {
 	return "Unknown";
 }
 
-AnsiString	to_string(PatternDef const & pat_def) {
+AnsiString	to_string(PatternDef const& pat_def) {
 	std::ostringstream	buf;
 
-	buf <<	"pattern '" << pat_def._pattern << "'"
-			", Kind: " << to_string(pat_def._kind) 
-		<<	",  CaseSensitive: " << to_string(pat_def._case_sensitive) << '\n';
+	buf << "pattern '" << pat_def._pattern << "'"
+		", Kind: " << to_string(pat_def._kind)
+		<< ",  CaseSensitive: " << to_string(pat_def._case_sensitive) << '\n';
 
 	return buf.str();
 }
@@ -68,7 +74,7 @@ AnsiString	to_string(PatternDef const & pat_def) {
 AnsiString	to_string(Patterns const& pats) {
 	std::ostringstream	buf;
 
-	for(auto const & pat : pats)
+	for (auto const& pat : pats)
 		buf << to_string(pat) << '\n';
 
 	return buf.str();
@@ -76,7 +82,43 @@ AnsiString	to_string(Patterns const& pats) {
 
 //----------------------------------------------------------------------------------------------
 using namespace boost;
+namespace		bp = boost::process;
 
+struct RavenMemLightgrepTest : public ::testing::Test {
+	bp::child	_raven_extension;
+
+	void SetUp() override {
+		FilePath	bin_path{ dll::program_location().parent_path() / "raven-extension" };
+
+		_raven_extension = bp::child(bin_path);
+	}
+
+	void TearDown() override {
+		_raven_extension.terminate();
+	}
+
+};
+
+TEST_F(RavenMemLightgrepTest, Search) {
+	PROCESSENTRY32	entry{ sizeof(PROCESSENTRY32) };
+	HANDLE			snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, NULL);
+
+	if (Process32First(snapshot, &entry) == TRUE) {
+		while (Process32Next(snapshot, &entry) == TRUE) {
+			if (_stricmp(entry.szExeFile, "osqueryi.exe") == 0) {
+				???
+				if (AttachConsole(entry.th32ProcessID)) {
+
+				}
+			}
+		}
+	}
+
+	CloseHandle(snapshot);
+
+}
+
+//----------------------------------------------------------------------------------------------
 struct TestParams {
 	AnsiStringArray	_default_encodings;
 	Automaton		_automaton_kind;
@@ -93,7 +135,7 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 
 	void SetUp() override {
 		FilePath	bin_path{ dll::program_location().parent_path() / "lightgrep-wrapper-msvc" };
-		
+
 		_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
 		_worker = _creator();
 
@@ -115,9 +157,9 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 };
 
 TEST_P(LightGrepTest, Search) {
-	TestParams const  &	params{ GetParam() };
+	TestParams const& params{ GetParam() };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(params._automaton_kind) };
-	char const		  * beg = &*params._search_region.begin();
+	char const* beg = &*params._search_region.begin();
 	CallbackImpl		cb;
 
 	std::cout << "_worker: " << std::hex << _worker.get() << "\n";
@@ -173,7 +215,7 @@ TEST_F(LightGrepTest, SimpleSearch) {
 
 
 TEST_F(LightGrepTest, ForbiddenRegexStringLineMatchAnchors) {
-	Patterns	patterns{ 
+	Patterns	patterns{
 							{ R"(^123)",		PatternKind::GREP, CaseSensitive::Yes },
 							{ R"(123$)",		PatternKind::GREP, CaseSensitive::Yes },
 							{ R"(\A\w+)",		PatternKind::GREP, CaseSensitive::Yes },
