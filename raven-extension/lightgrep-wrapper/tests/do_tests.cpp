@@ -1,9 +1,6 @@
 ﻿//do_tests.cpp
 
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <tlhelp32.h>
-#include <Wincon.h>
+#include "tests_pch.h"
 
 #include <iostream>
 #include <sstream>
@@ -15,9 +12,7 @@
 #include <boost/range.hpp>
 #include <boost/thread.hpp>
 #include <boost/tokenizer.hpp>
-#include <boost/process.hpp>
 
-#include "bin_obj.h"
 #include "gtest/gtest.h"
 
 #include "LightGrep.h"
@@ -82,43 +77,7 @@ AnsiString	to_string(Patterns const& pats) {
 
 //----------------------------------------------------------------------------------------------
 using namespace boost;
-namespace		bp = boost::process;
 
-struct RavenMemLightgrepTest : public ::testing::Test {
-	bp::child	_raven_extension;
-
-	void SetUp() override {
-		FilePath	bin_path{ dll::program_location().parent_path() / "raven-extension" };
-
-		_raven_extension = bp::child(bin_path);
-	}
-
-	void TearDown() override {
-		_raven_extension.terminate();
-	}
-
-};
-
-TEST_F(RavenMemLightgrepTest, Search) {
-	PROCESSENTRY32	entry{ sizeof(PROCESSENTRY32) };
-	HANDLE			snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, NULL);
-
-	if (Process32First(snapshot, &entry) == TRUE) {
-		while (Process32Next(snapshot, &entry) == TRUE) {
-			if (_stricmp(entry.szExeFile, "osqueryi.exe") == 0) {
-				???
-				if (AttachConsole(entry.th32ProcessID)) {
-
-				}
-			}
-		}
-	}
-
-	CloseHandle(snapshot);
-
-}
-
-//----------------------------------------------------------------------------------------------
 struct TestParams {
 	AnsiStringArray	_default_encodings;
 	Automaton		_automaton_kind;
