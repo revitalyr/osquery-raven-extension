@@ -1,5 +1,6 @@
-// lightgrep-wrapper-test-msvc.cpp
-//
+// tests_main.cpp
+#include "tests_pch.h"
+
 #include <iostream>
 #include <sstream>
 
@@ -25,19 +26,19 @@ int main(int argc, char* argv[]) {
 	ExitCode	result{ ExitCode::Unexpected };
 
 	try {
-		osquery::Initializer runner(argc, argv, ToolType::EXTENSION);
+		//osquery::Initializer runner(argc, argv, ToolType::EXTENSION);
 
-		auto status = startExtension("shadow-logger", "1.0");
-		if (!status.ok()) {
-			LOG(ERROR) << status.getMessage();
-			runner.requestShutdown(status.getCode());
-		}
+		//auto status = startExtension("shadow-logger", "1.0");
+		//if (!status.ok()) {
+		//	LOG(ERROR) << status.getMessage();
+		//	runner.requestShutdown(status.getCode());
+		//}
 
 		::testing::GTEST_FLAG(catch_exceptions) = 0;
 		::testing::InitGoogleTest(&argc, argv);
 		result = static_cast<ExitCode>(RUN_ALL_TESTS());
 
-		runner.requestShutdown();
+		//runner.requestShutdown();
 	}
 	catch (std::exception const& ex) {
 		result = ExitCode::Exception;
