@@ -1,4 +1,5 @@
 //ShadowLoggerPlugin.cpp
+#include "tests_pch.h"
 
 #include "ShadowLoggerPlugin.h"
 namespace osquery {
