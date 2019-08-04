@@ -12,10 +12,12 @@
 #include <boost/range.hpp>
 #include <boost/thread.hpp>
 #include <boost/tokenizer.hpp>
+#include <boost/thread.hpp>
 
 #include "gtest/gtest.h"
 
 #include "LightGrep.h"
+#include "res_extract.h"
 
 using namespace boost;
 using namespace finder;
