@@ -24,7 +24,7 @@
     <ClCompile Include="..\..\common\bin_obj.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\raven-extension\res_extract.cpp">
+    <ClCompile Include="..\..\common\res_extract.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

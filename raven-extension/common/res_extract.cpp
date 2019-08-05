@@ -1,4 +1,3 @@
-#include "stdafx.h"
 #include "bin_obj.h"
 
 std::vector<FilePath> g_extracted_libs;

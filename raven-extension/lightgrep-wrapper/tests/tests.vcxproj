@@ -12,7 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\common\bin_obj.cpp" />
-    <ClCompile Include="..\..\raven-extension\res_extract.cpp" />
+    <ClCompile Include="..\..\common\res_extract.cpp" />
     <ClCompile Include="do_tests.cpp" />
     <ClCompile Include="tests_main.cpp" />
   </ItemGroup>

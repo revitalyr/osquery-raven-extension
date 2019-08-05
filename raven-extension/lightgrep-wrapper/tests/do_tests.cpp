@@ -95,11 +95,11 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	LG_ErrorPtr		_err;
 
 	void SetUp() override {
-		FilePath			bin_path{ fs::temp_directory_path() / "lightgrep-wrapper-msvc.dll" };
+		FilePath			bin_path{ fs::temp_directory_path() / "lightgrep_wrapper.dll" };
 
 		static boost::once_flag once = BOOST_ONCE_INIT;
 		boost::call_once(once, [bin_path]() {
-			assert(extract_lib(bin_path, "lightgrep_wrapper_msvc"));
+			EXPECT_TRUE(extract_lib(bin_path, "lightgrep_wrapper"));
 		});
 
 		_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
