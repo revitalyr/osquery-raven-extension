@@ -58,7 +58,7 @@
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <AdditionalIncludeDirectories>C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\osquery-3.3.2\osquery;..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;..\lightgrep-wrapper;..\common\include</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;OSQUERY_BUILD_SDK_VERSION=3.3.1;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows10;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_WINDOWS;WIN32;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>RELEASE;BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;OSQUERY_BUILD_SDK_VERSION=3.3.1;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows10;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_WINDOWS;WIN32;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
