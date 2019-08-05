@@ -25,8 +25,8 @@ pipeline {
         stage('build raven-extension') {
             steps {
                 dir("raven-extension") {
-                    bat "build.bat raven-extension.sln cleanup"
-                    bat "build.bat raven-extension.sln"
+                    bat "build.bat cleanup"
+                    bat "build.bat"
                 }
             }
         }
@@ -42,10 +42,10 @@ pipeline {
                 }
             }
         }
-        stage('catching osquery, raven-extension tests') {
+        stage('catching raven-extension tests') {
             steps {
                 xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(unstableThreshold: '3')], tools: [
-                    GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'raven-extension/x64/Debug/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)
+                    GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'raven-extension/build/lightgrep-wrapper/tests/Release/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)
                 ]
             }
         }
