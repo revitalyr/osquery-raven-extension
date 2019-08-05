@@ -122,6 +122,7 @@ if not exist lightgrep\include\lightgrep\encodings.h (
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <AdditionalIncludeDirectories>lightgrep\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\icu\icu\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
