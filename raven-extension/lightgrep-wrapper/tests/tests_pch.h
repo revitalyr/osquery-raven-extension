@@ -16,6 +16,8 @@
 #include <vector>
 #include <list>
 #include <limits>
+#include <chrono>
+#include <thread>
 
 #include <boost/dll/alias.hpp>
 #include <boost/filesystem.hpp>
@@ -29,6 +31,7 @@
 #include <boost/range/end.hpp>
 #include <boost/process.hpp>
 #include <boost/process/search_path.hpp>
+#include <boost/asio.hpp>
 
 #undef	max
 #undef	min
