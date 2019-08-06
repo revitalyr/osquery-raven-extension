@@ -1,6 +1,6 @@
 //{{NO_DEPENDENCIES}}
 // Microsoft Visual C++ generated include file.
-// Used by lightgrep-wrapper-msvc.rc
+// Used by lightgrep-wrapper.rc
 
 // Next default values for new objects
 // 
