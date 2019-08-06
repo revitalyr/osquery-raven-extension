@@ -15,9 +15,69 @@
 
 #include "LightGrep.h"
 
+#ifndef RELEASE
+#	include		<iostream>
+#	define		TRACE(x)	std::cout << x << std::endl
+#else
+#	define		TRACE(x)
+#endif // !RELEASE
+
 using namespace osquery;
 
+namespace {
+	constexpr std::size_t operator""_kB(unsigned long long v) {
+		return 1024u * v;
+	}
+
+	constexpr std::size_t operator""_mB(unsigned long long v) {
+		return 1024u * 1024u * v;
+	}
+
+	AnsiString const& to_string(ConstraintOperator op) {
+		static std::map<ConstraintOperator, AnsiString>
+			g_map{
+				#define	OP( x )	{ConstraintOperator:: x, #x}
+					OP(EQUALS),
+						OP(GREATER_THAN),
+						OP(LESS_THAN_OR_EQUALS),
+						OP(LESS_THAN),
+						OP(GREATER_THAN_OR_EQUALS),
+						OP(MATCH),
+						OP(LIKE),
+						OP(GLOB),
+						OP(REGEXP),
+						OP(UNIQUE),
+				#undef OP
+			};
+		return g_map[op];
+	}
+
+	AnsiString to_string(ConstraintList const& constraints) {
+		AnsiString	result;
+
+		result.reserve(10_kB);
+
+		for (const auto& constraint : constraints.getAll()) {
+			result += to_string(static_cast<ConstraintOperator>(constraint.op));
+			result += " " + constraint.expr + "\n";
+		}
+		
+		(result += "affinity: ") += columnTypeName(constraints.affinity);
+
+		return result;
+	}
+
+	AnsiString to_string(Row const& row) {
+		AnsiString	result;
+
+		serializeRowJSON(row, result);
+
+		return result;
+	}
+}
+
 TableColumns LightgrepMem::columns() const {
+	TRACE("LightgrepMem::columns");
 	return {
 		std::make_tuple("offset", UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple("keyword", TEXT_TYPE, ColumnOptions::DEFAULT),
@@ -29,6 +89,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 	QueryData	res;
 	auto const&	constraints{ request.constraints["keyword"] };
 
+	TRACE("constraints: '" << to_string(constraints) << "'");
 	if (!constraints.exists()) {
 		LOG(ERROR) << "there are no any text to search";
 		return res;
@@ -109,6 +170,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 									r["keyword"] = _patterns.at(keyword_index)._pattern;
 									r["context"] = AnsiString{ region.begin() + start, region.begin() + end };
 									_res.push_back(r);
+									TRACE("Row: '" << to_string(r) << "'");
 								}
 		}			cb{ res, patterns };
 	auto			ram_callback = [&lightgrep, &cb] (unsigned __int64 start, void* data, DWORD bytes) -> bool 
