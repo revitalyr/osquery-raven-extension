@@ -13,7 +13,7 @@ struct RavenMemLightgrepTest
 	: public ::testing::Test 
 {
 	bp::child	_osqueryi;
-	bp::child	_raven_extension;
+	//bp::child	_raven_extension;
 
 	void		SetUp()	override;
 	void		TearDown() override;
