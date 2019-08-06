@@ -2,16 +2,13 @@ file( GLOB lightgrep_wrapper_SOURCES *.cpp )
 
 include_directories(
   ../common/include
+  ../../third-party/boost
   ../../third-party/icu/icu/include
   ../../third-party/lightgrep/lightgrep/include
   ../../third-party/gtest/googletest/googletest/include
 )
 
 if (WIN32)
-include_directories(
-  C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
-)
-
 link_directories(
   ../../third-party/boost/lib/win/x64
   ../../third-party/lightgrep/x64/Release

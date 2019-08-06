@@ -5,6 +5,7 @@ include_directories(
   ..
   ../../common/include
   ../../raven-extension
+  ../../../third-party/boost
   ../../../third-party/icu/icu/include
   ../../../third-party/lightgrep/lightgrep/include
   ../../../third-party/gtest/googletest/googletest/include
@@ -12,10 +13,6 @@ include_directories(
 )
 
 if (WIN32)
-include_directories(
-  C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
-)
-
 link_directories(
   ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/x64-Release
   ../../../third-party/boost/lib/win/x64
