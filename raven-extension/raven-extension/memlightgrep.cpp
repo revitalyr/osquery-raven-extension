@@ -47,7 +47,6 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 
 	std::string pmem_name = "winpmem.sys";
 	std::string pmem_res = isWindows64bit ? "winpmem_x64_sys": "winpmem_x86_sys";
-#endif
 	FilePath pmem_path = tmp_path / pmem_name;
 	if (!fs::exists(pmem_path, ec)) {
 		if (!extract_lib(pmem_path, pmem_res)) {
@@ -67,7 +66,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 	destroy_guard winpmem_uninstall([]() {
 		UninstallDriver();
 	});
-	
+#endif
 	finder::Patterns	patterns;
 
 	for (auto const& constraint : constraints.getAll(EQUALS)) {
@@ -111,7 +110,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 									_res.push_back(r);
 								}
 		}			cb{ res, patterns };
-	auto			ram_callback = [&lightgrep, &cb] (unsigned __int64 start, void* data, DWORD bytes) -> bool 
+	auto			ram_callback = [&lightgrep, &cb] (unsigned long long start, void* data, DWORD bytes) -> bool 
 								{
 									cb._start = start;
 									if (auto err = lightgrep->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, cb)) {
@@ -121,6 +120,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 									return true; // continue
 								};
 
+#if defined(_WIN32)
 #ifdef DUMP_PROCESS
 	if (!DumpProcessToCallback("memkeeper.exe", ram_callback)) {
 		LOG(ERROR) <<  "can't dump memory on live system!";
@@ -131,6 +131,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		LOG(ERROR) << "can't dump memory on live system!";
 		return res;
 	}
+#endif
 #endif
 	return res;
 }

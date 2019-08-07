@@ -34,7 +34,7 @@
 	{
 		bool res = false;
 
-		RAVEN_LOAD_RES(winpmem_x64_sys);
+		//RAVEN_LOAD_RES(winpmem_x64_sys);
 		return res;
 	}
 

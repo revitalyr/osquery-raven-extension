@@ -26,9 +26,11 @@ bool extract_lib(FilePath const& fn, std::string const& res_name)
 		return false;
 	}
 
+#ifdef _WIN32
 	// open the file again, now with the DELETE_ON_CLOSE flag and lose HANDLE
 	(void*)CreateFileW(fn.wstring().c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
 		OPEN_EXISTING, FILE_FLAG_DELETE_ON_CLOSE, NULL);
+#endif
 
 	return true;
 }

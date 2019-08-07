@@ -13,10 +13,13 @@
 #define BOOST_AUTO_LINK_TAGGED
 #define	NOMINMAX
 
+#ifdef _WIN32
+
 // MinGW related workaround
 #define BOOST_DLL_FORCE_ALIAS_INSTANTIATION
 
 #include <minwindef.h>
+#endif
 
 #include <memory>
 #include <string>

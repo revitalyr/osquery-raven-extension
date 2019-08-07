@@ -14,13 +14,30 @@ link_directories(
   ../../third-party/lightgrep/x64/Release
   ../../third-party/icu/icu/lib64
 )
-endif (WIN32)
+elseif (UNIX)
+link_directories(
+  ../../third-party/boost/lib/lin/x64
+  ../../third-party/lightgrep/lightgrep/src/lib/.libs
+  ../../third-party/icu/icu/source/linux_build/lib
+)
+endif()
+
 
 add_library( lightgrep_wrapper SHARED ${lightgrep_wrapper_SOURCES} )
 set_property(TARGET lightgrep_wrapper PROPERTY CXX_STANDARD 14)
 
-target_link_libraries( lightgrep_wrapper common
+target_link_libraries( lightgrep_wrapper
+  common
   lightgrep
   icuuc
+)
+
+if (WIN32)
+target_link_libraries( lightgrep_wrapper
   icudt
 )
+elseif (UNIX)
+target_link_libraries( lightgrep_wrapper
+  icudata
+)
+endif()

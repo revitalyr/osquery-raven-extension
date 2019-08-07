@@ -81,7 +81,11 @@ namespace {
 		ParseTree	tree;
 
 		if (parse(pattern, tree)) {
-			if (tree.Root && tree.Root->Child.Left && !IsBadReadPtr(tree.Root->Child.Left, sizeof(int))) {
+			if (tree.Root && tree.Root->Child.Left
+#ifdef _WIN32
+                    && !IsBadReadPtr(tree.Root->Child.Left, sizeof(int))
+#endif
+               ) {
 
 			}
 			else
@@ -194,7 +198,7 @@ namespace finder {
 							}
 		}					cb{ region };
 		CallbackT<LG_CB>::	func = std::bind(&CallbackAdapter::adapter, &cb, _1, _2);
-		LG_HITCALLBACK_FN	func = reinterpret_cast<LG_HITCALLBACK_FN>(CallbackT<LG_CB>::callback);
+		LG_HITCALLBACK_FN	func = CallbackT<LG_CB>::callback;
 
 		return search(region, start_offset, static_cast<void*>(&callback), func);
 	}
