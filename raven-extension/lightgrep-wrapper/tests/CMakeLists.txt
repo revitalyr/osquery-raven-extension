@@ -22,7 +22,6 @@ link_directories(
   ../../../third-party/icu/icu/lib64
 )
 ENABLE_LANGUAGE(RC)
-add_executable( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_RES} )
 elseif (UNIX)
 include_directories(
   ../../../third-party/icu/icu/source/common
@@ -35,7 +34,7 @@ link_directories(
 )
 endif()
 
-add_executable( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_SOURCES} )
+add_executable( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_SOURCES} ${lightgrep_wrapper_tests_RES} )
 set_property(TARGET lightgrep_wrapper_tests PROPERTY CXX_STANDARD 14)
 
 target_link_libraries( lightgrep_wrapper_tests

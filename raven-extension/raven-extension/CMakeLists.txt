@@ -39,7 +39,6 @@ link_directories(
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/lib
 )
 ENABLE_LANGUAGE(RC)
-add_executable( lightgrep_mem_extension ${extension_RES} )
 
 elseif (UNIX)
 link_directories(
@@ -50,7 +49,7 @@ link_directories(
 )
 endif()
 
-add_executable( lightgrep_mem_extension ${extension_SOURCES} )
+add_executable( lightgrep_mem_extension ${extension_SOURCES} ${extension_RES} )
 set_property(TARGET lightgrep_mem_extension PROPERTY CXX_STANDARD 14)
 
 target_link_libraries( lightgrep_mem_extension
