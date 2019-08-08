@@ -1,3 +1,6 @@
 [submodule "osquery/deps/liblightgrep"]
 	path = osquery/deps/liblightgrep
 	url = https://github.com/strozfriedberg/liblightgrep.git
+[submodule "third-party/simplefilewatcher"]
+	path = third-party/simplefilewatcher
+	url = https://github.com/apetrone/simplefilewatcher.git
