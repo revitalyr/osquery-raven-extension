@@ -5,6 +5,10 @@ project( lightgrep_mem_extension )
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+if (UNIX)
+  set(CMAKE_POSITION_INDEPENDEND_CODE ON)
+endif()
+
 add_compile_definitions(
   OSQUERY_BUILD_SDK_VERSION=3.3.1
   OSQUERY_BUILD_PLATFORM=windows
@@ -27,4 +31,4 @@ add_dependencies( lightgrep_mem_extension lightgrep_wrapper )
 
 if (WIN32)
   add_subdirectory( memkeeper )
-endif (WIN32)
+endif()
