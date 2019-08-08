@@ -20,6 +20,8 @@ int main(int argc, char* argv[]) {
 		return -1;
 	}
 
+	TRACE("lightgrep_mem_extension started");
+
 	// Finally wait for a signal / interrupt to shutdown.
 	runner.waitForShutdown();
 

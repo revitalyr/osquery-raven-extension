@@ -15,13 +15,6 @@
 
 #include "LightGrep.h"
 
-#ifndef RELEASE
-#	include		<iostream>
-#	define		TRACE(x)	std::cout << x << std::endl
-#else
-#	define		TRACE(x)
-#endif // !RELEASE
-
 using namespace osquery;
 
 namespace {
