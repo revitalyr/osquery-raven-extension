@@ -21,7 +21,7 @@ struct RavenMemLightgrepTest
 	CmdStream		_osq_cmd;
 	CatchStream		_osq_log;
 	CatchStream		_osq_out;
-	IO_Service		_svc;
+	//IO_Service		_svc;
 
 	void			SetUp()	override;
 	void			TearDown() override;
