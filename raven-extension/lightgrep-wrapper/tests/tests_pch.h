@@ -18,6 +18,7 @@
 #include <limits>
 #include <chrono>
 #include <thread>
+#include <future>
 
 #include <boost/dll/alias.hpp>
 #include <boost/filesystem.hpp>
