@@ -87,7 +87,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;OSQUERY_BUILD_SDK_VERSION=3.3.2;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows8.1;BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;RAPIDJSON_NO_SIZETYPEDEFINE;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\osquery-3.3.2\osquery;..\..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\osquery-3.3.2\osquery;..\..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\openssl\local\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
     </ClCompile>
     <Link>
@@ -106,7 +106,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_ITERATOR_DEBUG_LEVEL=0;WIN32;OSQUERY_BUILD_SDK_VERSION=3.3.2;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows8.1;BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\osquery-3.3.2\osquery;..\..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;C:\ProgramData\chocolatey\lib\openssl\local\include;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\osquery-3.3.2\osquery;..\..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\openssl\local\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>
@@ -128,7 +128,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;OSQUERY_BUILD_SDK_VERSION=3.3.2;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows8.1;BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\osquery-3.3.2\osquery;..\..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\boost-msvc14\local\include;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\..\third-party\lightgrep\lightgrep\include;..\..\..\osquery-3.3.2\osquery;..\..\..\osquery-3.3.2\osquery\include;C:\ProgramData\chocolatey\lib\rapidjson\local\include;C:\ProgramData\chocolatey\lib\glog\local\include;C:\ProgramData\chocolatey\lib\gflags-dev\local\include;C:\ProgramData\chocolatey\lib\openssl\local\include;..\..\..\third-party\boost;..\..\..\third-party\icu\icu\include;..\..\..\third-party\gtest\googletest\googletest\include;..\..\raven-extension;..\..\common\include;..</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>
