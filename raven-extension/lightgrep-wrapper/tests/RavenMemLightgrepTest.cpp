@@ -13,7 +13,7 @@
 #include "memlightgrep.h"
 
 using namespace	std::literals;
-using namespace	boost;
+//using namespace	boost;
 
 using			Clock		= std::chrono::steady_clock;
 using			Duration	= Clock::duration;
@@ -25,45 +25,44 @@ namespace {
 	char const	LGM_EXTENSION_BINARY[]	{ "lightgrep-mem-extension" };
 	char const	LGM_EXTENSION_NAME[]	{ "lightgrep_mem_extension" };
 	char const	LGM_LOG_PATH[]			{ "." };
-	Duration	START_EXTENSION_TIMEOUT	{ 10s };
+	Duration	START_EXTENSION_TIMEOUT	{ 30s };
 	Duration	STOP_EXTENSION_TIMEOUT	{ 10s };
+	Duration	LOG_EXTENSION_TIMEOUT	{ 10s };
 	
 	PointInTime	now() {
 		return PointInTime::clock::now();
 	}
 
-	bool get_line(RavenMemLightgrepTest::CatchStream& stream, AnsiString& line) {
-		if (std::getline(stream, line) && !line.empty()) {
+	bool get_line(fs::ifstream& stream, AnsiString& line, Duration const &timeout) {
+		using namespace		std;
+		mutex				m;
+		unique_lock<mutex>	lk(m);
+		condition_variable	ready_flag;
+		std::promise<void>	exit_signal;
+		auto				exit_flag{ exit_signal.get_future() };
+		std::thread			reader{ [&]()	{	char	ch;
+												line.resize(0);
+												while (true) {
+													stream.sync();
+													if (stream.readsome(&ch, 1)) {
+														line += ch;
+														if (ch == '\n')
+															break;
+													}
+													if (exit_flag.wait_for(1ms) != std::future_status::timeout)
+														break;
+												}
+												ready_flag.notify_all();
+											} };
+
+		if (ready_flag.wait_for(lk, timeout) == cv_status::no_timeout) {
 			std::cout << line << std::endl;
-			return true;
 		}
 
-		return false;
-	}
+		exit_signal.set_value();
+		reader.join();
 
-	bool get_line(std::istream& stream, AnsiString& line, Duration const &timeout) {
-		std::future<void>	reader{ std::async([&stream, &line]() { 
-													while(!std::getline(stream, line))
-														std::this_thread::yield();
-												}) };
-		while(!reader.valid())
-			std::this_thread::yield();
-
-		if (reader.wait_for(timeout) == std::future_status::ready) {
-			std::cout << line << std::endl;
-			return true;
-		}
-
-		return false;
-	}
-
-
-	void		dump(AnsiString const & title, RavenMemLightgrepTest::CatchStream & stream) {
-		AnsiString	line;
-
-		std::cout << title << "\n";
-		while(std::getline(stream, line))
-			std::cout << line << std::endl;
+		return !line.empty();
 	}
 
 	AnsiString	to_string(Duration const& v) {
@@ -71,19 +70,41 @@ namespace {
 		buf << std::chrono::duration_cast<std::chrono::seconds>(v).count() << "sec";
 		return buf.str();
 	}
+
+	bool is_elevated() {
+		using				HandleRef	= std::remove_pointer<HANDLE>::type;
+		using				SafeHandle	= std::unique_ptr<HandleRef, void(*)(HandleRef*)>;
+		bool				yes{ false };
+		HANDLE				h;
+
+		if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &h)) {
+			SafeHandle		h_guard{ h, [](HANDLE h) {if (h) CloseHandle(h); } };
+			TOKEN_ELEVATION elevation{ sizeof(TOKEN_ELEVATION) };
+			DWORD			ret_size;
+
+			if (GetTokenInformation(h, TokenElevation, &elevation, sizeof(elevation), &ret_size)) {
+				yes = (elevation.TokenIsElevated != 0);
+			}
+		}
+
+		return yes;
+	}
 }
 
 void RavenMemLightgrepTest::clean() {
-	system::error_code		ec;
+	boost::system::error_code	ec;
 
 	fs::remove(TRACE_FILENAME, ec);
 }
 
 void RavenMemLightgrepTest::SetUp() {
+	using namespace			boost;
 	AnsiString				line;
 	std::vector<FilePath>	paths{ this_process::path() };
 	FilePath				shell_path{ bp::search_path(OSQUERY_SHELL) };
 	FilePath				extension_path{ bp::search_path(LGM_EXTENSION_BINARY, { dll::program_location().parent_path() }) };
+
+	ASSERT_TRUE(is_elevated());
 
 	clean();
 	ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
@@ -96,8 +117,6 @@ void RavenMemLightgrepTest::SetUp() {
 											, "--extension", extension_path.string()
 										  }
 							, bp::std_in < _osq_cmd
-							, bp::std_out > _osq_out
-							, bp::std_err > _osq_log
 						 );
 
 	ASSERT_TRUE(_osqueryi.running());
@@ -108,9 +127,6 @@ void RavenMemLightgrepTest::SetUp() {
 
 	_ext_log.open(TRACE_FILENAME);
 	ASSERT_TRUE(_ext_log);
-
-	std::this_thread::sleep_for(1s);//???
-
 	ASSERT_TRUE(get_line(_ext_log, line, START_EXTENSION_TIMEOUT))
 		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
 	ASSERT_EQ(line, "LightgrepMem::columns");
@@ -137,21 +153,11 @@ TEST_F(RavenMemLightgrepTest, StartShellAndExtension) {
 
 		_osq_cmd << "select * from lightgrep_mem where keyword in ('123', 'abc');" << std::endl;
 
-		while (_osqueryi.running()) {
-			if (std::getline(_osq_log, line) && !line.empty())
-				std::cout << "log: " << line << std::endl;
-			if (std::getline(_osq_out, line) && !line.empty())
-				std::cout << "out: " << line << std::endl;
+		for (size_t cnt = 0; cnt < 4; ) {
+			if (get_line(_ext_log, line, LOG_EXTENSION_TIMEOUT)) {
+				++cnt;
+			}
 		}
-
-		_osq_cmd.pipe().close();
-		_osqueryi.wait();
-
-		//dump("osqueryi stdout:", out_osq);		dump("osqueryi stderr:", err_osq);
-		//dump("extension stdout:", out_rex);		dump("extension stderr:", err_rex);
-
-		ASSERT_EQ(_osqueryi.exit_code(), 0);
-		//ASSERT_EQ(_raven_extension.exit_code(), 0);
 	}
 	catch (std::exception const& ex) {
 		FAIL() << "exception : " << ex.what();

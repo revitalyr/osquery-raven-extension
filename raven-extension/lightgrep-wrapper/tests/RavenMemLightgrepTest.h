@@ -17,13 +17,10 @@ struct RavenMemLightgrepTest
 {
 	using			ExtLogLine	= std::promise<AnsiString>;
 	using			CmdStream	= bp::opstream;
-	using			CatchStream	= bp::ipstream;
 
 	bp::child		_osqueryi;
 	CmdStream		_osq_cmd;
-	CatchStream		_osq_log;
-	CatchStream		_osq_out;
-	std::ifstream	_ext_log;
+	fs::ifstream	_ext_log;
 
 	void			SetUp()	override;
 	void			TearDown() override;
