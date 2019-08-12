@@ -20,6 +20,12 @@
 #include <thread>
 #include <future>
 
+#pragma warning( push)
+#pragma warning( disable : 4244 )
+#include <boost/process.hpp>
+#pragma warning( pop )
+
+#include <boost/process/search_path.hpp>
 #include <boost/dll/alias.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/function.hpp>
@@ -30,8 +36,6 @@
 #include <boost/range/iterator_range.hpp>
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
-#include <boost/process.hpp>
-#include <boost/process/search_path.hpp>
 #include <boost/asio.hpp>
 
 #undef	max
