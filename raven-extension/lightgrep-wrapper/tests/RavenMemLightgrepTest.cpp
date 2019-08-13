@@ -3,6 +3,8 @@
 
 #include "RavenMemLightgrepTest.h"
 
+#include <stdio.h>
+
 #include <iostream>
 #include <chrono>
 #include <thread>
@@ -33,36 +35,36 @@ namespace {
 		return PointInTime::clock::now();
 	}
 
-	bool get_line(fs::ifstream& stream, AnsiString& line, Duration const &timeout) {
-		using namespace		std;
-		mutex				m;
-		unique_lock<mutex>	lk(m);
-		condition_variable	ready_flag;
-		std::promise<void>	exit_signal;
-		auto				exit_flag{ exit_signal.get_future() };
-		std::thread			reader{ [&]()	{	char	ch;
-												line.resize(0);
-												while (true) {
-													stream.sync();
-													if (stream.readsome(&ch, 1)) {
-														line += ch;
-														if (ch == '\n')
-															break;
-													}
-													if (exit_flag.wait_for(1ms) != std::future_status::timeout)
-														break;
-												}
-												ready_flag.notify_all();
-											} };
+	bool get_ext_log_line(AnsiString& line, Duration const &timeout) {
+		using			FileGuard = std::shared_ptr<FILE>;
+		static long		g_last_pos{ 0 };
+		
+		for (auto limit = now() + timeout; now() < limit; std::this_thread::yield()) {
+			FileGuard	ext_log{ fopen(TRACE_FILENAME, "rt"), &fclose };
 
-		if (ready_flag.wait_for(lk, timeout) == cv_status::no_timeout) {
-			std::cout << line << std::endl;
+			if (FILE * file = ext_log.get()) {
+				if (fseek(file, g_last_pos, SEEK_SET) == 0) {
+
+					line.resize(0);
+
+					while (!feof(file)) {
+						auto	ch = fgetc(file);
+
+						if (ch == '\n') {
+							std::cout << line << std::endl;
+							g_last_pos = ftell(file);
+							return true;
+						}
+
+						line += ch;
+					}
+				}
+			}
+			else
+				throw std::runtime_error("Could not open '" TRACE_FILENAME "'");
 		}
 
-		exit_signal.set_value();
-		reader.join();
-
-		return !line.empty();
+		return false;
 	}
 
 	AnsiString	to_string(Duration const& v) {
@@ -125,13 +127,11 @@ void RavenMemLightgrepTest::SetUp() {
 	ASSERT_EQ(ext_log_ready.wait_for(START_EXTENSION_TIMEOUT), std::future_status::ready)
 		<< "'" << TRACE_FILENAME << "' not ready within " << to_string(START_EXTENSION_TIMEOUT);
 
-	_ext_log.open(TRACE_FILENAME);
-	ASSERT_TRUE(_ext_log);
-	ASSERT_TRUE(get_line(_ext_log, line, START_EXTENSION_TIMEOUT))
+	ASSERT_TRUE(get_ext_log_line(line, START_EXTENSION_TIMEOUT))
 		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
 	ASSERT_EQ(line, "LightgrepMem::columns");
 
-	ASSERT_TRUE(get_line(_ext_log, line, START_EXTENSION_TIMEOUT))
+	ASSERT_TRUE(get_ext_log_line(line, START_EXTENSION_TIMEOUT))
 		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
 	ASSERT_EQ(line, "lightgrep_mem_extension started");
 }
@@ -154,7 +154,7 @@ TEST_F(RavenMemLightgrepTest, StartShellAndExtension) {
 		_osq_cmd << "select * from lightgrep_mem where keyword in ('123', 'abc');" << std::endl;
 
 		for (size_t cnt = 0; cnt < 4; ) {
-			if (get_line(_ext_log, line, LOG_EXTENSION_TIMEOUT)) {
+			if (get_ext_log_line(line, LOG_EXTENSION_TIMEOUT)) {
 				++cnt;
 			}
 		}

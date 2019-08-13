@@ -1,9 +1,6 @@
 //RavenMemLightgrepTest.h
 #pragma once
 
-#include <future>
-#include <fstream>
-
 #include <boost/process.hpp>
 
 #include "gtest/gtest.h"
@@ -15,12 +12,10 @@ namespace	bp = boost::process;
 struct RavenMemLightgrepTest 
 	: public ::testing::Test 
 {
-	using			ExtLogLine	= std::promise<AnsiString>;
 	using			CmdStream	= bp::opstream;
 
 	bp::child		_osqueryi;
 	CmdStream		_osq_cmd;
-	fs::ifstream	_ext_log;
 
 	void			SetUp()	override;
 	void			TearDown() override;
