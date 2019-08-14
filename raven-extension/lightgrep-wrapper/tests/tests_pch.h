@@ -42,6 +42,6 @@
 #undef	min
 #include <rapidjson/rapidjson.h>
 
-#include <osquery/remote/http_client.h>
+#include <osquery/sdk.h>
 
 #include "gtest/gtest.h"
