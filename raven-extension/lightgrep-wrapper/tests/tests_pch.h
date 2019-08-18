@@ -43,5 +43,6 @@
 #include <rapidjson/rapidjson.h>
 
 #include <osquery/sdk.h>
+#include <osquery/extensions/interface.h>
 
 #include "gtest/gtest.h"
