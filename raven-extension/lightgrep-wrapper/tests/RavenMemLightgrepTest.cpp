@@ -24,10 +24,12 @@ using			LogLine		= std::future<AnsiString>;
 
 namespace {
 	char const	OSQUERY_SHELL[]			{ "osqueryi" };
+	AnsiString	PIPE_PATH				{ R"(\\.\pipe\shell.em)" };
 	char const	LGM_EXTENSION_BINARY[]	{ "lightgrep-mem-extension" };
 	char const	LGM_EXTENSION_NAME[]	{ "lightgrep_mem_extension" };
 	char const	LGM_LOG_PATH[]			{ "." };
-	Duration	START_EXTENSION_TIMEOUT	{ 30s };
+
+	Duration	START_EXTENSION_TIMEOUT	{ 10h };
 	Duration	STOP_EXTENSION_TIMEOUT	{ 10s };
 	Duration	LOG_EXTENSION_TIMEOUT	{ 10s };
 	
@@ -73,6 +75,16 @@ namespace {
 		return buf.str();
 	}
 
+	std::ostream& operator<<(std::ostream& str, std::future_status v) {
+		switch (v) {
+			case std::future_status::ready:		str << "ready";		break;
+			case std::future_status::timeout:	str << "timeout";	break;
+			case std::future_status::deferred:	str << "deferred";	break;
+			default:							str << static_cast<int>(v) << "???";
+		}
+		return str;
+	}
+
 	bool is_elevated() {
 		using				HandleRef	= std::remove_pointer<HANDLE>::type;
 		using				SafeHandle	= std::unique_ptr<HandleRef, void(*)(HandleRef*)>;
@@ -112,18 +124,29 @@ void RavenMemLightgrepTest::SetUp() {
 	ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
 	ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << LGM_EXTENSION_BINARY << "'";
 
-	_osqueryi = bp::child(	  shell_path
+/*	_osqueryi = bp::child(	  shell_path
 							, bp::args += {	  "--allow_unsafe"
 											, "--verbose"
 											, "--disable_extensions=false"
+											, "--extensions_socket", PIPE_PATH
 											, "--extension", extension_path.string()
 										  }
 							, bp::std_in < _osq_cmd
 						 );
 
 	ASSERT_TRUE(_osqueryi.running());
+*/
+	_rml_extension = bp::child(	  extension_path
+								, bp::args += { "--extensions_socket", PIPE_PATH }
+							  );
+	_osq_client = ClientPtr(new ClientPtr::element_type(PIPE_PATH));
 
-	auto	ext_log_ready{ std::async([]() {while (!fs::exists(TRACE_FILENAME)) std::this_thread::yield(); }) };
+	osquery::QueryData	result;
+	osquery::Status		st = _osq_client->query("select * from lightgrep_mem where keyword in('123', 'abc');", result);
+
+	ASSERT_TRUE(st.ok()) << st.getMessage();
+
+/*	auto	ext_log_ready{ std::async([]() {while (!fs::exists(TRACE_FILENAME)) std::this_thread::yield(); }) };
 	ASSERT_EQ(ext_log_ready.wait_for(START_EXTENSION_TIMEOUT), std::future_status::ready)
 		<< "'" << TRACE_FILENAME << "' not ready within " << to_string(START_EXTENSION_TIMEOUT);
 
@@ -134,15 +157,17 @@ void RavenMemLightgrepTest::SetUp() {
 	ASSERT_TRUE(get_ext_log_line(line, START_EXTENSION_TIMEOUT))
 		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
 	ASSERT_EQ(line, "lightgrep_mem_extension started");
+*/
 }
 
 void RavenMemLightgrepTest::TearDown() {
+/*
 	_osq_cmd << ".exit" << std::endl;
 	_osq_cmd.pipe().close();
 	_osqueryi.wait();
-
+*/
 	clean();
-	ASSERT_EQ(_osqueryi.exit_code(), 0);
+	//ASSERT_EQ(_osqueryi.exit_code(), 0);
 }
 
 TEST_F(RavenMemLightgrepTest, StartShellAndExtension) {
@@ -151,7 +176,7 @@ TEST_F(RavenMemLightgrepTest, StartShellAndExtension) {
 	try {
 		AnsiString		line;
 
-		_osq_cmd << "select * from lightgrep_mem where keyword in ('123', 'abc');" << std::endl;
+		//_osq_cmd << "select * from lightgrep_mem where keyword in ('123', 'abc');" << std::endl;
 
 		for (size_t cnt = 0; cnt < 4; ) {
 			if (get_ext_log_line(line, LOG_EXTENSION_TIMEOUT)) {
