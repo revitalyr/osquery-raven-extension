@@ -130,7 +130,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 	assert(patterns.size() == 1);
 
 	using				Creator = boost::function<finder::LightGrepPtr()>;
-	FilePath			bin_path{ tmp_path / "lightgrep_wrapper.dll" };
+	FilePath			bin_path{ tmp_path / "lightgrep-wrapper.dll" };
 
 	static boost::once_flag once = BOOST_ONCE_INIT;
 	boost::call_once(once, [bin_path]() {
