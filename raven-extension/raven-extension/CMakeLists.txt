@@ -20,6 +20,7 @@ include_directories(
   C:/ProgramData/chocolatey/lib/rapidjson/local/include
   C:/ProgramData/chocolatey/lib/gflags-dev/local/include
   C:/ProgramData/chocolatey/lib/glog/local/include
+  C:/ProgramData/chocolatey/lib/openssl/local/include
 )
 elseif (UNIX)
 include_directories(
@@ -37,6 +38,7 @@ link_directories(
   ../../third-party/icu/icu/lib64
   ${CMAKE_CURRENT_SOURCE_DIR}/../../osquery-3.3.2/osquery/build/windows10/osquery/RelWithDebInfo
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/lib
+  C:/ProgramData/chocolatey/lib/openssl/local/lib
 )
 ENABLE_LANGUAGE(RC)
 
