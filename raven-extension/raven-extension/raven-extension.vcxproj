@@ -56,8 +56,8 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(LIGHTGREP_ROOT)\lightgrep\include;$(BOOST_ROOT);$(OSQ);$(OSQ)\include;$(CHOCO)\rapidjson\$(LI);$(CHOCO)\gflags-dev\$(LI);$(CHOCO)\glog\$(LI);..\lightgrep-wrapper;..\common\include</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;OSQUERY_BUILD_SDK_VERSION=3.3.1;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows10;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_WINDOWS;WIN32;DUMP_PROCESS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(THRIFT_ROOT)\lib\cpp\src;$(LIGHTGREP_ROOT)\lightgrep\include;$(BOOST_ROOT);$(OSQ);$(OSQ)\include;$(CHOCO)\rapidjson\$(LI);$(CHOCO)\gflags-dev\$(LI);$(CHOCO)\glog\$(LI);..\lightgrep-wrapper;..\common\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;OSQUERY_BUILD_SDK_VERSION=3.3.1;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows10;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_WINDOWS;WIN32;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <Optimization>Disabled</Optimization>
     </ClCompile>
@@ -75,15 +75,13 @@
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;$(BOOST_ROOT);..\..\osquery-3.3.2\osquery;..\..\osquery-3.3.2\osquery\include;$(CHOCO)\rapidjson\$(LI);$(CHOCO)\gflags-dev\$(LI);$(CHOCO)\glog\$(LI);..\lightgrep-wrapper;..\common\include</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>RELEASE;BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;OSQUERY_BUILD_SDK_VERSION=3.3.1;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows10;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_WINDOWS;WIN32;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>RELEASE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>..\..\third-party\lightgrep\lightgrep\include;$(BOOST_ROOT);..\..\osquery-3.3.2\osquery;..\..\osquery-3.3.2\osquery\include;$(CHOCO)\rapidjson\$(LI);$(CHOCO)\gflags-dev\$(LI);$(CHOCO)\glog\$(LI);..\lightgrep-wrapper;..\common\include</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;OSQUERY_BUILD_SDK_VERSION=3.3.1;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows10;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_WINDOWS;WIN32;DUMP_PROCESS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>DUMP_PROCESS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <Optimization>Disabled</Optimization>
     </ClCompile>
