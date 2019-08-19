@@ -1,7 +1,7 @@
 #include "stdafx.h"
 
 #include <boost/thread.hpp>
-#include <assert.h>
+#include <thrift/TOutput.h>
 
 #include "memlightgrep.h"
 #include "bin_obj.h"
@@ -19,6 +19,8 @@ int main(int argc, char* argv[]) {
 		LOG(ERROR) << status.getMessage();
 		return -1;
 	}
+
+	apache::thrift::GlobalOutput.setOutputFunction([](const char*) {});
 
 	TRACE("lightgrep_mem_extension started");
 
