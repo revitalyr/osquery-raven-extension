@@ -124,7 +124,7 @@ void RavenMemLightgrepTest::SetUp() {
 	ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
 	ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << LGM_EXTENSION_BINARY << "'";
 
-/*	_osqueryi = bp::child(	  shell_path
+	_osqueryi = bp::child(	  shell_path
 							, bp::args += {	  "--allow_unsafe"
 											, "--verbose"
 											, "--disable_extensions=false"
@@ -135,10 +135,16 @@ void RavenMemLightgrepTest::SetUp() {
 						 );
 
 	ASSERT_TRUE(_osqueryi.running());
-*/
-	_rml_extension = bp::child(	  extension_path
-								, bp::args += { "--extensions_socket", PIPE_PATH }
-							  );
+
+	for (auto limit{ now() + START_EXTENSION_TIMEOUT }; now() < limit; std::this_thread::yield())
+		if (fs::exists(PIPE_PATH))
+			break;
+
+//	ASSERT_TRUE(fs::exists(PIPE_PATH)) << "PIPE_PATH: '" << PIPE_PATH << "'";
+
+	//_rml_extension = bp::child(	  extension_path
+	//							, bp::args += { "--extensions_socket", PIPE_PATH }
+	//						  );
 	_osq_client = ClientPtr(new ClientPtr::element_type(PIPE_PATH));
 
 	osquery::QueryData	result;
@@ -161,13 +167,13 @@ void RavenMemLightgrepTest::SetUp() {
 }
 
 void RavenMemLightgrepTest::TearDown() {
-/*
+
 	_osq_cmd << ".exit" << std::endl;
 	_osq_cmd.pipe().close();
 	_osqueryi.wait();
-*/
+
 	clean();
-	//ASSERT_EQ(_osqueryi.exit_code(), 0);
+	ASSERT_EQ(_osqueryi.exit_code(), 0);
 }
 
 TEST_F(RavenMemLightgrepTest, StartShellAndExtension) {
