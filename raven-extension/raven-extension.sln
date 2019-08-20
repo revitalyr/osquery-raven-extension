@@ -63,8 +63,8 @@ Global
 		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.Release|x64.ActiveCfg = Release|x64
 		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.Release|x64.Build.0 = Release|x64
 		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.Release|x86.ActiveCfg = Release|x64
-		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.RelWithDebInfo|x64.ActiveCfg = Release|x64
-		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.RelWithDebInfo|x64.Build.0 = Release|x64
+		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.RelWithDebInfo|x64.ActiveCfg = RelWithDebInfo|x64
+		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.RelWithDebInfo|x64.Build.0 = RelWithDebInfo|x64
 		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.RelWithDebInfo|x86.ActiveCfg = Release|x64
 		{4D99FDD5-9D8D-40F0-B972-F8038A6AD4D0}.RelWithDebInfo|x86.Build.0 = Release|x64
 	EndGlobalSection
