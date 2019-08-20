@@ -37,6 +37,7 @@
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
 #include <boost/asio.hpp>
+#include <boost/format.hpp>
 
 #undef	max
 #undef	min
