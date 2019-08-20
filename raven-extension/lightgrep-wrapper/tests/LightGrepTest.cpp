@@ -1,4 +1,4 @@
-﻿//do_tests.cpp
+﻿//LightGrepTest.cpp
 
 #include "tests_pch.h"
 
@@ -95,7 +95,7 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	LG_ErrorPtr		_err;
 
 	void SetUp() override {
-		FilePath			bin_path{ fs::temp_directory_path() / "lightgrep_wrapper.dll" };
+		FilePath			bin_path{ fs::temp_directory_path() / "lightgrep_wrapper" };
 
 		_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
 		_worker = _creator();
