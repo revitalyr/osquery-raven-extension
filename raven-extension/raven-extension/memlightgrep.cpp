@@ -17,6 +17,8 @@
 
 using namespace osquery;
 
+#define	LOG_ERROR(msg)	TRACE(msg);	LOG(ERROR) << msg;
+
 namespace {
 	constexpr std::size_t operator""_kB(unsigned long long v) {
 		return 1024u * v;
@@ -84,7 +86,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 
 	TRACE("constraints: '" << to_string(constraints) << "'");
 	if (!constraints.exists()) {
-		LOG(ERROR) << "there are no any text to search";
+		LOG_ERROR("there are no any text to search");
 		return res;
 	}
 
@@ -104,7 +106,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 	FilePath pmem_path = tmp_path / pmem_name;
 	if (!fs::exists(pmem_path, ec)) {
 		if (!extract_lib(pmem_path, pmem_res)) {
-			LOG(ERROR) << "cannot extract winpmem from resource";
+			LOG_ERROR("cannot extract winpmem from resource");
 			return res;
 		}
 	}
@@ -114,7 +116,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		fs::remove(pmem_path, ec);
 	});
 	if (!InstallDriver(pmem_path)) {
-		LOG(ERROR) << "cannot install driver";
+		LOG_ERROR("cannot install driver");
 		return res;
 	}
 	destroy_guard winpmem_uninstall([]() {
@@ -135,7 +137,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 	static boost::once_flag once = BOOST_ONCE_INIT;
 	boost::call_once(once, [bin_path]() {
 		if (!extract_lib(bin_path, "lightgrep_wrapper")) {
-			LOG(ERROR) << "cannot unpack lightgrep_wrapper";
+			LOG_ERROR("cannot unpack lightgrep_wrapper");
 		}
 	});
 
@@ -169,7 +171,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 								{
 									cb._start = start;
 									if (auto err = lightgrep->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, cb)) {
-										LOG(ERROR) << lightgrep->to_string(err);
+										LOG_ERROR(lightgrep->to_string(err));
 									}
 
 									return true; // continue
@@ -178,12 +180,12 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 #if defined(_WIN32)
 #ifdef DUMP_PROCESS
 	if (!DumpProcessToCallback("memkeeper.exe", ram_callback)) {
-		LOG(ERROR) <<  "can't dump memory on live system!";
+		LOG_ERROR("can't dump memory on live system!");
 		return res;
 	}
 #else
 	if (!DumpMemoryToCallback(ram_callback)) {
-		LOG(ERROR) << "can't dump memory on live system!";
+		LOG_ERROR("can't dump memory on live system!");
 		return res;
 	}
 #endif
