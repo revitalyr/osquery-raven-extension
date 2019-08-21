@@ -153,17 +153,34 @@ void RavenMemLightgrepTest::clean() {
 }
 
 void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, Rows& result) {
-	AnsiString		sql{ make_sql(patterns) };
-	AnsiString		pat{ boost::join(patterns, "") };
-	FilePath		memkeeper_path{ bp::search_path(MEMKEEPER_BINARY, {BIN_PATH}) };
-	OutStream		out;
-	AnsiString		line;
-	bp::child		intention_spot{ bp::child(memkeeper_path
-											  , pat
-											  , bp::std_out > out
+	using namespace		boost;
+	AnsiString			input;
+	AnsiString			sql{ make_sql(patterns) };
+	AnsiString			pat{ boost::join(patterns, "") };
+	FilePath			memkeeper_path{ bp::search_path(MEMKEEPER_BINARY, {BIN_PATH}) };
+	asio::io_service	ios;
+	bp::async_pipe		out(ios);
+	bp::async_pipe		in(ios);
+	asio::streambuf		out_buf;
+	auto				in_buffer{ asio::buffer(input) };
+	bp::child			intention_spot{ bp::child(memkeeper_path
+												  , pat
+												  , bp::std_out > out
+												  , bp::std_in < in
+												  , ios
 											 ) };
-//	while (std::getline(out, line))
-//		std::cout << line << std::endl;
+	async_read(out, out_buf, 
+			   [&out_buf](const boost::system::error_code& ec, std::size_t size) {
+					std::cout << &out_buf << std::flush;
+			   });
+	async_write(in, in_buffer,
+				[&](const system::error_code& ec, std::size_t n) {
+					//std::this_thread::sleep_for(10s);
+					//in.async_close();                     //  tells the child we have no more data
+				 });
+
+
+	ios.run();
 
 	osquery::Status	st = _osq_client->query(sql, result);
 
