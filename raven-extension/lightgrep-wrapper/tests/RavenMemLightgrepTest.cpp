@@ -144,6 +144,22 @@ namespace {
 
 		return yes;
 	}
+
+	struct TargetHolder	{
+		LPTSTR	_target;
+		size_t	_length;
+
+		TargetHolder(AnsiString const& target) {
+			_length = target.size();
+			_target = static_cast<LPTSTR>(VirtualAlloc(NULL, _length, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+			if (_target == NULL)
+				throw std::runtime_error("VirtualAlloc failed");
+			CopyMemory(_target, target.c_str(), _length);
+		}
+		~TargetHolder() {
+			VirtualFree(_target, 0, MEM_RELEASE);
+		}
+	};
 }
 
 void RavenMemLightgrepTest::clean() {
@@ -153,36 +169,10 @@ void RavenMemLightgrepTest::clean() {
 }
 
 void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, Rows& result) {
-	using namespace		boost;
-	AnsiString			input;
-	AnsiString			sql{ make_sql(patterns) };
-	AnsiString			pat{ boost::join(patterns, "") };
-	FilePath			memkeeper_path{ bp::search_path(MEMKEEPER_BINARY, {BIN_PATH}) };
-	asio::io_service	ios;
-	bp::async_pipe		out(ios);
-	bp::async_pipe		in(ios);
-	asio::streambuf		out_buf;
-	auto				in_buffer{ asio::buffer(input) };
-	bp::child			intention_spot{ bp::child(memkeeper_path
-												  , pat
-												  , bp::std_out > out
-												  , bp::std_in < in
-												  , ios
-											 ) };
-	async_read(out, out_buf, 
-			   [&out_buf](const boost::system::error_code& ec, std::size_t size) {
-					std::cout << &out_buf << std::flush;
-			   });
-	async_write(in, in_buffer,
-				[&](const system::error_code& ec, std::size_t n) {
-					//std::this_thread::sleep_for(10s);
-					//in.async_close();                     //  tells the child we have no more data
-				 });
-
-
-	ios.run();
-
-	osquery::Status	st = _osq_client->query(sql, result);
+	AnsiString		sql				{ make_sql(patterns) };
+	AnsiString		pat				{ boost::join(patterns, "") };
+	TargetHolder	target_holder	{ pat };
+	osquery::Status	st				{ _osq_client->query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 }
@@ -211,6 +201,19 @@ void RavenMemLightgrepTest::SetUp() {
 						 );
 
 	ASSERT_TRUE(_osqueryi.running());
+
+	auto	ext_log_ready{ std::async([]() {while (!fs::exists(TRACE_FILENAME)) std::this_thread::yield(); }) };
+	ASSERT_EQ(ext_log_ready.wait_for(START_EXTENSION_TIMEOUT), std::future_status::ready)
+		<< "'" << TRACE_FILENAME << "' not ready within " << to_string(START_EXTENSION_TIMEOUT);
+
+	ASSERT_TRUE(get_ext_log_line(line, START_EXTENSION_TIMEOUT))
+		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
+	ASSERT_EQ(line, "LightgrepMem::columns");
+
+	ASSERT_TRUE(get_ext_log_line(line, START_EXTENSION_TIMEOUT))
+		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
+	ASSERT_EQ(line, "lightgrep_mem_extension started");
+
 
 	for (auto limit{ now() + START_EXTENSION_TIMEOUT }; now() < limit; std::this_thread::yield())
 		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
