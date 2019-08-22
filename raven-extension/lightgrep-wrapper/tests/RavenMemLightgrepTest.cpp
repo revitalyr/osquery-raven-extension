@@ -8,6 +8,7 @@
 #include <iostream>
 #include <chrono>
 #include <thread>
+#include <set>
 
 #include <boost/process/search_path.hpp>
 #include <boost/dll.hpp>
@@ -106,11 +107,18 @@ namespace {
 		return result;
 	}
 
-	AnsiString	to_string(Rows const& v) {
+	AnsiString	to_string(void const* v) {
+		std::stringstream	buf;
+		buf << "0x" << v << " (" << reinterpret_cast<std::uintmax_t>(v) << ")";
+		return buf.str();
+	}
+
+	template <typename T, typename = typename T::iterator>
+	AnsiString	to_string(T const& container, AnsiString const & delim = "\n") {
 		AnsiString	result;
 
-		for (auto const& row : v) {
-			result += to_string(row) + "\n";
+		for (auto const& v : container) {
+			result += to_string(v) + delim;
 		}
 
 		return result;
@@ -144,22 +152,6 @@ namespace {
 
 		return yes;
 	}
-
-	struct TargetHolder	{
-		LPTSTR	_target;
-		size_t	_length;
-
-		TargetHolder(AnsiString const& target) {
-			_length = target.size();
-			_target = static_cast<LPTSTR>(VirtualAlloc(NULL, _length, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
-			if (_target == NULL)
-				throw std::runtime_error("VirtualAlloc failed");
-			CopyMemory(_target, target.c_str(), _length);
-		}
-		~TargetHolder() {
-			VirtualFree(_target, 0, MEM_RELEASE);
-		}
-	};
 }
 
 void RavenMemLightgrepTest::clean() {
@@ -169,20 +161,38 @@ void RavenMemLightgrepTest::clean() {
 }
 
 void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, Rows& result) {
-	AnsiString		sql				{ make_sql(patterns) };
-	AnsiString		pat				{ boost::join(patterns, "") };
-	TargetHolder	target_holder	{ pat };
-	osquery::Status	st				{ _osq_client->query(sql, result) };
+	using			Pointers	= std::set<void const*>;
+	using			Differences	= std::vector<void const*>;
+	AnsiString		sql		{ make_sql(patterns) };
+	AnsiString		pat		{ boost::join(patterns, "") };
+	osquery::Status	st		{ _osq_client->query(sql, result) };
+	Pointers		known;
+	Pointers		found;
+	Differences		diff;
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
+	std::cout << to_string(result) << std::endl;
+
+	for (auto const& pat : patterns)
+		known.insert(pat.data());
+
+	for (auto const& row : result) {
+		auto const& offset{ row.at("offset") };
+		void const* ptr{ reinterpret_cast<void const*>(std::stoll(offset)) };
+		found.insert(ptr);
+	}
+
+	std::set_difference(known.begin(), known.end(), found.begin(), found.end(),
+						std::inserter(diff, diff.begin()));
+
+	ASSERT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
 }
 
 void RavenMemLightgrepTest::SetUp() {
-	using namespace			boost;
-	AnsiString				line;
-	std::vector<FilePath>	paths{ this_process::path() };
-	FilePath				shell_path{ bp::search_path(OSQUERY_SHELL) };
-	FilePath				extension_path{ bp::search_path(LGM_EXTENSION_BINARY, {BIN_PATH}) };
+	using namespace	boost;
+	AnsiString		line;
+	FilePath		shell_path{ bp::search_path(OSQUERY_SHELL) };
+	FilePath		extension_path{ bp::search_path(LGM_EXTENSION_BINARY, {BIN_PATH}) };
 
 	ASSERT_TRUE(is_elevated());
 
@@ -238,5 +248,5 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 
 	query(patterns, result);
 	ASSERT_EQ(patterns.size(), result.size()) << "patterns: '" << to_string(patterns) << "'"
-												 "result: '" << to_string(result) << "'";
+												 "\nresult: '" << to_string(result) << "'";
 }
