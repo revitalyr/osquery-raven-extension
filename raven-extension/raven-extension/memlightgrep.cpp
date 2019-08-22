@@ -179,7 +179,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 
 #if defined(_WIN32)
 #ifdef DUMP_PROCESS
-	if (!DumpProcessToCallback("memkeeper.exe", ram_callback)) {
+	if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
 		LOG_ERROR("can't dump memory on live system!");
 		return res;
 	}
