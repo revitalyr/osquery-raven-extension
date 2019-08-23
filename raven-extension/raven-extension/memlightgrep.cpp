@@ -8,6 +8,8 @@
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
 
+#include <osquery/sql/sqlite_util.h>
+
 #include "memlightgrep.h"
 #include "res_extract.h"
 #include "ram_dump.h"
@@ -71,8 +73,17 @@ namespace {
 	}
 }
 
+extern "C" {
+	void sqlite_regexp(sqlite3_context* context, int argc, sqlite3_value** values) {
+		TRACE("sqlite_regexp is called");
+	}
+}
+
 TableColumns LightgrepMem::columns() const {
 	TRACE("LightgrepMem::columns");
+
+	sqlite3_create_function(osquery::SQLiteDBManager::instance().get()->db(), "regexp", 2, SQLITE_ANY, 0, &sqlite_regexp, 0, 0);
+
 	return {
 		std::make_tuple("offset", UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple("keyword", TEXT_TYPE, ColumnOptions::DEFAULT),
