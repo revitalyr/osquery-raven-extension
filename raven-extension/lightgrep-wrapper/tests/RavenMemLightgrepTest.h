@@ -13,6 +13,11 @@
 namespace	bp = boost::process;
 using		Rows = osquery::QueryData;
 
+#undef IN
+enum class Where {
+	EQ, IN, LIKE, REGEXP
+};
+
 struct RavenMemLightgrepTest 
 	: public ::testing::Test 
 {
@@ -32,6 +37,12 @@ struct RavenMemLightgrepTest
 	void			TearDown() override;
 
 	void			clean();
-	void			query(AnsiStringArray const& patterns, Rows& result);
+	void			query(AnsiStringArray const&patterns, 
+						  Where					expr, 
+						  AnsiString const	   &targets, 
+						  Rows				   &result);
+	void			query(AnsiStringArray const&patterns, 
+						  Where					expr,
+						  Rows				   &result);
 };
 
