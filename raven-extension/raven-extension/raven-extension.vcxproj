@@ -88,6 +88,7 @@
     <ClCompile Include="..\common\bin_obj.cpp" />
     <ClCompile Include="..\common\res_extract.cpp" />
     <ClCompile Include="memlightgrep.cpp" />
+    <ClCompile Include="quick_hash.cpp" />
     <ClCompile Include="ram_dump.cpp" />
     <ClCompile Include="raven_extension_group_main.cpp" />
   </ItemGroup>
@@ -95,6 +96,7 @@
     <ClInclude Include="base_types.h" />
     <ClInclude Include="bin_obj.h" />
     <ClInclude Include="memlightgrep.h" />
+    <ClInclude Include="quick_hash.h" />
     <ClInclude Include="ram_dump.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="res_extract.h" />

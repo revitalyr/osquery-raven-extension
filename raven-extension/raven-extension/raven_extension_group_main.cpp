@@ -4,11 +4,13 @@
 #include <thrift/TOutput.h>
 
 #include "memlightgrep.h"
+#include "quick_hash.h"
 #include "bin_obj.h"
 
 using namespace osquery;
 
 REGISTER_EXTERNAL(LightgrepMem, "table", "lightgrep_mem");
+REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 
 int main(int argc, char* argv[]) {
 

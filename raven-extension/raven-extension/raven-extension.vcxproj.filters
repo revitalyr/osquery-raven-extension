@@ -30,6 +30,9 @@
     <ClCompile Include="..\common\res_extract.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="quick_hash.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="memlightgrep.h">
@@ -54,6 +57,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="bin_obj.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="quick_hash.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
