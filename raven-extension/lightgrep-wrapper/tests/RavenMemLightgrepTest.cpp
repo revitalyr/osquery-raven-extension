@@ -239,6 +239,7 @@ void RavenMemLightgrepTest::SetUp() {
 							, bp::args += {	  "--allow_unsafe"
 											, "--verbose"
 											, "--disable_extensions=false"
+											, "--disable_logging=false"						  
 											, "--extensions_socket", PIPE_PATH
 											, "--extension", extension_path.string()
 										  }
