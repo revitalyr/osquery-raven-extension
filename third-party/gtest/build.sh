@@ -59,7 +59,7 @@ build_gtest() {
     pushd googletest
     mkdir build
     pushd build
-    cmake ..
+    cmake -DCMAKE_CXX_COMPILER="clang++" -DCMAKE_C_COMPILER="clang" -DCMAKE_CXX_FLAGS="-std=c++14 -stdlib=libc++" ..
     cmake --build . --target gtest
     popd
     popd

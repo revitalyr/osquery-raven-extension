@@ -23,6 +23,8 @@ third-party/lightgrep/x64/
 
 osquery-3.3.2/deps/tsk/src/
 osquery-3.3.2/osquery/
+osquery-3.3.2/docker/build/
+osquery-3.3.2/usr/
 osquery/osquery_trunc/
 
 x64/

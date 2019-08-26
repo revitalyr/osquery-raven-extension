@@ -85,18 +85,23 @@ target_link_libraries( lightgrep_mem_extension
 )
 elseif (UNIX)
 target_link_libraries( lightgrep_mem_extension
-  libboost_atomic-mt
-  libboost_chrono-mt
-  libboost_context-mt
-  libboost_date_time-mt
-  libboost_filesystem-mt
-  libboost_locale-mt
-  libboost_log-mt
-  libboost_log_setup-mt
-  libboost_regex-mt
-  libboost_serialization-mt
-  libboost_system-mt
-  libboost_thread-mt
-  libboost_wserialization-mt
+  boost_atomic-mt
+  boost_chrono-mt
+  boost_context-mt
+  boost_date_time-mt
+  boost_filesystem-mt
+  boost_locale-mt
+  boost_log-mt
+  boost_log_setup-mt
+  boost_regex-mt
+  boost_serialization-mt
+  boost_system-mt
+  boost_thread-mt
+  boost_wserialization-mt
+  glog
+  gflags
+  thrift
+  dl
+  pthread
 )
 endif()

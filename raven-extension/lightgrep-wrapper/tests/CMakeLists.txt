@@ -56,6 +56,7 @@ target_link_libraries( lightgrep_wrapper_tests
   boost_system
   boost_filesystem
   boost_thread
+  boost_locale
   pthread
   dl
 )
