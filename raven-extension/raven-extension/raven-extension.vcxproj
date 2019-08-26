@@ -55,7 +55,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(OSQ)\third-party\sqlite3;$(CHOCO)\openssl\local\include;$(THRIFT_ROOT)\lib\cpp\src;$(LIGHTGREP_ROOT)\lightgrep\include;$(BOOST_ROOT);$(OSQ);$(OSQ)\include;$(CHOCO)\rapidjson\$(LI);$(CHOCO)\gflags-dev\$(LI);$(CHOCO)\glog\$(LI);..\lightgrep-wrapper;..\common\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(OSQ)\third-party\sqlite3;$(CHOCO)\openssl\local\include;$(THRIFT_ROOT)\include;$(LIGHTGREP_ROOT)\lightgrep\include;$(BOOST_ROOT);$(OSQ);$(OSQ)\include;$(CHOCO)\rapidjson\$(LI);$(CHOCO)\gflags-dev\$(LI);$(CHOCO)\glog\$(LI);..\lightgrep-wrapper;..\common\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>BOOST_ALL_NO_LIB;BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE;_CRT_SECURE_NO_WARNINGS;OSQUERY_BUILD_SDK_VERSION=3.3.1;OSQUERY_BUILD_PLATFORM=windows;OSQUERY_BUILD_DISTRO=windows10;RAPIDJSON_NO_SIZETYPEDEFINE;NDEBUG;_WINDOWS;WIN32;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <Optimization>Disabled</Optimization>
