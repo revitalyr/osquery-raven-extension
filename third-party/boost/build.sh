@@ -7,7 +7,8 @@ BUILD_ARGS_GENERIC='architecture=x86'
 WGET=
 
 LIBRARIES='--with-chrono --with-context --with-coroutine --with-filesystem --with-regex --with-system --with-thread --with-locale --with-program_options'
-BUILD_ARGS_STATIC='link=static'
+BUILD_ARGS_STATIC='link=static cxxflags=-stdlib=libc++'
+BOOTSTRAP_FLAGS='--without-icu'
 
 if [[ -z $OS ]]; then
     OS=`uname`
@@ -36,6 +37,8 @@ fi
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget'
+    BOOTSTRAP_FLAGS+=' --with-toolset=clang'
+    BUILDARGS_GENERIC+=' toolset=clang'
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -O'
@@ -73,7 +76,7 @@ build_boost() {
         visibility="cxxflags=-fvisibility=hidden"
     fi
 
-    ./bootstrap.sh --without-icu
+    ./bootstrap.sh $BOOTSTRAP_FLAGS
     ./bjam --disable-icu boost.locale.icu=off $CROSS_BUILD_FLAGS $LIBRARIES $BUILD_ARGS $visibility $fpic address-model=$addressmodel stage $1
     popd
 
