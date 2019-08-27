@@ -7,6 +7,11 @@ include_directories(
   ../../third-party/lightgrep/lightgrep/include
   ../../third-party/gtest/googletest/googletest/include
 )
+if (UNIX)
+include_directories(
+  ../../osquery-3.3.2/usr/local/osquery/include
+)
+endif()
 
 if (WIN32)
 link_directories(
@@ -30,6 +35,8 @@ target_link_libraries( lightgrep_wrapper
   common
   lightgrep
   icuuc
+  ssl
+  crypto
 )
 
 if (WIN32)

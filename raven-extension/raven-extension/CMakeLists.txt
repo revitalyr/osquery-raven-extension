@@ -25,10 +25,7 @@ include_directories(
 elseif (UNIX)
 include_directories(
   ../../third-party/icu/icu/source/common
-  ../../osquery-3.3.2/usr/local/osquery/Cellar/boost/1.66.0_300/include
-  ../../osquery-3.3.2/usr/local/osquery/Cellar/rapidjson/1.1.0_201/include
-  ../../osquery-3.3.2/usr/local/osquery/Cellar/gflags/2.2.1_200/include
-  ../../osquery-3.3.2/usr/local/osquery/Cellar/glog/0.3.5_200/include
+  ../../osquery-3.3.2/usr/local/osquery/include
 )
 endif()
 
@@ -57,6 +54,8 @@ set_property(TARGET lightgrep_mem_extension PROPERTY CXX_STANDARD 14)
 target_link_libraries( lightgrep_mem_extension
   common
   osquery
+  ssl
+  crypto
 )
 
 if (WIN32)
