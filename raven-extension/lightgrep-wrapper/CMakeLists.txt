@@ -35,13 +35,13 @@ target_link_libraries( lightgrep_wrapper
   common
   lightgrep
   icuuc
-  ssl
-  crypto
 )
 
 if (WIN32)
 target_link_libraries( lightgrep_wrapper
   icudt
+  C:/ProgramData/chocolatey/lib/openssl/local/lib/ssleay32.lib
+  C:/ProgramData/chocolatey/lib/openssl/local/lib/libeay32.lib
 )
 elseif (UNIX)
 target_link_libraries( lightgrep_wrapper

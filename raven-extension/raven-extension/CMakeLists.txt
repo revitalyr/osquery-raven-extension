@@ -54,8 +54,6 @@ set_property(TARGET lightgrep_mem_extension PROPERTY CXX_STANDARD 14)
 target_link_libraries( lightgrep_mem_extension
   common
   osquery
-  ssl
-  crypto
 )
 
 if (WIN32)
@@ -97,6 +95,8 @@ target_link_libraries( lightgrep_mem_extension
   boost_system-mt
   boost_thread-mt
   boost_wserialization-mt
+  ssl
+  crypto
   glog
   gflags
   thrift
