@@ -127,9 +127,13 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 	finder::Patterns	patterns;
 
 	for (auto const& constraint : constraints.getAll(EQUALS)) {
-		patterns.emplace_back(finder::PatternDef { constraint, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+		patterns.emplace_back(finder::PatternDef { constraint, finder::PatternKind::FixedString, finder::CaseSensitive::Yes });
 	}
 
+	for (auto const& constraint : constraints.getAll(REGEXP)) {
+		patterns.emplace_back(finder::PatternDef{ constraint, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+	}
+	
 	assert(patterns.size() == 1);
 
 	using				Creator = boost::function<finder::LightGrepPtr()>;
