@@ -13,13 +13,6 @@ using namespace osquery;
 REGISTER_EXTERNAL(LightgrepMem, "table", "lightgrep_mem");
 REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 
-extern "C" {
-	void sqlite_regexp(sqlite3_context* context, int argc, sqlite3_value** values) {
-		TRACE("sqlite_regexp is called");
-	}
-}
-
-
 int main(int argc, char* argv[]) {
 
 	osquery::Initializer runner(argc, argv, ToolType::EXTENSION);
@@ -31,7 +24,6 @@ int main(int argc, char* argv[]) {
 		return -1;
 	}
 
-	sqlite3_create_function(osquery::SQLiteDBManager::instance().get()->db(), "regexp", 2, SQLITE_ANY, 0, &sqlite_regexp, 0, 0);
 	apache::thrift::GlobalOutput.setOutputFunction([](const char*) {});
 
 	TRACE("lightgrep_mem_extension started");
