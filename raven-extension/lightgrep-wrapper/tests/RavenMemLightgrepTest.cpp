@@ -154,6 +154,18 @@ namespace {
 		return result;
 	}
 
+	//template <typename T, typename = typename T::key_type>
+	AnsiString	to_string(osquery::RegistryBroadcast const& map) {
+		AnsiString	result;
+
+		for (auto const& kv : map) {
+			result += kv.first + ", ";
+			//+to_string(kv.second) + delim;
+		}
+
+		return result;
+	}
+
 	std::ostream& operator<<(std::ostream& str, std::future_status v) {
 		switch (v) {
 			case std::future_status::ready:		str << "ready";		break;
@@ -258,12 +270,7 @@ void RavenMemLightgrepTest::SetUp() {
 
 	ASSERT_TRUE(get_ext_log_line(line, START_EXTENSION_TIMEOUT))
 		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
-	ASSERT_EQ(line, "LightgrepMem::columns");
-
-	//ASSERT_TRUE(get_ext_log_line(line, START_EXTENSION_TIMEOUT))
-	//	<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
-	//ASSERT_EQ(line, "lightgrep_mem_extension started");
-
+	ASSERT_EQ(line, "lightgrep_mem_extension started");
 
 	for (auto limit{ now() + START_EXTENSION_TIMEOUT }; now() < limit; std::this_thread::yield())
 		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
@@ -283,7 +290,7 @@ void RavenMemLightgrepTest::TearDown() {
 }
 
 TEST_F(RavenMemLightgrepTest, RegexSearch) {
-	AnsiStringArray	patterns{ R"(abc\d{3}def)", R"(123\D{3}456)" };
+	AnsiStringArray	patterns{ "abc"/*R"(abc\d{3}def)", R"(123\D{3}456)"*/ };
 	AnsiString		targets{ "abc123def 123abc456" };
 	Rows			result;
 
