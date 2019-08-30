@@ -85,9 +85,8 @@ namespace {
 #ifdef _WIN32
                     && !IsBadReadPtr(tree.Root->Child.Left, sizeof(int))
 #endif
-               ) {
-
-			}
+               ) 
+			{ }
 			else
 				*err = new LG_Error{ dup("Bad ParseTree"), dup(expr.c_str()), dup(pattern.Encoding.c_str()), nullptr, 0, nullptr };
 		}

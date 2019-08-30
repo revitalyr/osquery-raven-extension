@@ -7,6 +7,9 @@
     <ClCompile Include="LightGrep.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="LightGrepBinaryName.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\raven-extension\bin_obj.h">
