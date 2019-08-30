@@ -5,8 +5,7 @@
 #include <iostream>
 #include <sstream>
 
-#include <boost/dll/import.hpp>
-#include <boost/dll/runtime_symbol_info.hpp>
+#include <boost/dll.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/function.hpp>
 #include <boost/range.hpp>
@@ -62,17 +61,27 @@ AnsiString	to_string(PatternDef const& pat_def) {
 	std::ostringstream	buf;
 
 	buf << "pattern '" << pat_def._pattern << "'"
-		", Kind: " << to_string(pat_def._kind)
+		<< ", Kind: " << to_string(pat_def._kind)
 		<< ",  CaseSensitive: " << to_string(pat_def._case_sensitive) << '\n';
 
 	return buf.str();
 }
 
-AnsiString	to_string(Patterns const& pats) {
-	std::ostringstream	buf;
+AnsiString	to_string(AnsiString const& s) {
+	return s;
+}
 
-	for (auto const& pat : pats)
-		buf << to_string(pat) << '\n';
+template<class Container, typename = typename Container::iterator >
+AnsiString	to_string(Container const& container, const char * delim = "\n") {
+	std::ostringstream	buf;
+	bool				first = true;
+
+	for (auto const& item : container) {
+		if (first)		first = false;
+		else			buf << delim;
+
+		buf << to_string(item);
+	}
 
 	return buf.str();
 }
@@ -88,6 +97,16 @@ struct TestParams {
 	size_t			_expected_hits;
 };
 
+std::ostream& operator<<(std::ostream& os, TestParams const & params) {
+	return os	
+		<< "encodings: '" << to_string(params._default_encodings, ",") << "'"
+		<< ", _automaton_kind: " << to_string(params._automaton_kind)
+		<< ", _patterns: '" << to_string(params._patterns, ",") << "'"
+		<< ", _search_region: '" << params._search_region << "'"
+		<< ", _expected_hits: " << params._expected_hits
+		;
+}
+
 struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	using			Creator = boost::function<LightGrepPtr()>;
 	Creator			_creator;
@@ -95,19 +114,26 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	LG_ErrorPtr		_err;
 
 	void SetUp() override {
-		FilePath			bin_path{ fs::temp_directory_path() / "lightgrep_wrapper" };
+		FilePath	bin_path{ boost::dll::program_location().parent_path() / LightGrep::BINARY_NAME };
 
-		_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
-		_worker = _creator();
+		try
+		{
+			_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
+			_worker = _creator();
 
-		std::cout << "loaded '" << _worker->name() << "' " << std::hex << _worker.get() << "\n";
+			std::cout << "loaded '" << _worker->name() << "' " << std::hex << _worker.get() << "\n";
+		}
+		catch (const std::exception & ex)
+		{
+			FAIL() << typeid(ex).name() << ": " << ex.what() << "(bin_path '" << bin_path.string() << "')" << std::endl;
+		}
 	}
 	void TearDown() override {
 		_worker.reset();
 	}
 
 	struct CallbackImpl : public finder::Callback {
-		size_t	_hit_count = 0;
+		size_t		_hit_count = 0;
 
 		void operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
 			++_hit_count;
@@ -142,6 +168,16 @@ TestParams	t{
 
 std::list<TestParams>	g_params
 {
+	{
+		{"ASCII"},
+			Automaton::DFA,
+		{
+			{"123", PatternKind::GREP, CaseSensitive::Yes},
+			{"abc", PatternKind::GREP, CaseSensitive::No},
+		},
+		"123abcABC",
+		3
+	},
 	{
 		{"ASCII"},
 			Automaton::DFA,
