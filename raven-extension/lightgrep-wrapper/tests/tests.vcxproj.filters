@@ -21,13 +21,13 @@
     <ClCompile Include="ShadowLoggerPlugin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="RavenMemLightgrepTest.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="tests_pch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="LightGrepTest.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="RavenMemLightgrepTest.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

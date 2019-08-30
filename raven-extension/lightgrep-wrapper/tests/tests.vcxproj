@@ -92,7 +92,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(BOOST_ROOT)\lib\win\x64;$(THRIFT_LIB);$(OSQ)\build\windows10\osquery\RelWithDebInfo;$(CHOCO)\glog\$(LL);$(CHOCO)\gflags-dev\$(LL);$(CHOCO)\openssl\$(LL);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>osquery.lib;Bcrypt.lib;glog.lib;thriftmt.lib;gflags_static.lib;ssleay32.lib;libeay32.lib;libboost_atomic-mt-s.lib;libboost_chrono-mt-s.lib;libboost_context-mt-s.lib;libboost_system-mt-s.lib;libboost_filesystem-mt-s.lib;libboost_thread-mt-s.lib;Version.lib;Netapi32.lib;wbemuuid.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>..\x64\Release\LightGrepBinaryName.obj;osquery.lib;Bcrypt.lib;glog.lib;thriftmt.lib;gflags_static.lib;ssleay32.lib;libeay32.lib;libboost_atomic-mt-s.lib;libboost_chrono-mt-s.lib;libboost_context-mt-s.lib;libboost_system-mt-s.lib;libboost_filesystem-mt-s.lib;libboost_thread-mt-s.lib;Version.lib;Netapi32.lib;wbemuuid.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
