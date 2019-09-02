@@ -155,43 +155,60 @@ TEST_P(LightGrepTest, Search) {
 	EXPECT_EQ(cb._hit_count, params._expected_hits);
 }
 
-TestParams	t{
-			{"ASCII"},
-			Automaton::DFA,
-			{
-				{"123", PatternKind::FixedString, CaseSensitive::No},
-				{"abc", PatternKind::FixedString, CaseSensitive::No},
-			},
-			"123abcABC",
-			3
-};
+std::list<TestParams>	g_params;
 
-std::list<TestParams>	g_params
-{
-	{
-		{"ASCII"},
-			Automaton::DFA,
-		{
-			{"123", PatternKind::GREP, CaseSensitive::Yes},
-			{"abc", PatternKind::GREP, CaseSensitive::No},
-		},
-		"123abcABC",
-		3
-	},
-	{
-		{"ASCII"},
-			Automaton::DFA,
-		{
-			{"123", PatternKind::FixedString, CaseSensitive::No},
-			{"abc", PatternKind::FixedString, CaseSensitive::No},
-		},
-		"123abcABC",
-		3
+struct ParamHelper {
+	ParamHelper() {
+		using			ListOfArrays = std::list<AnsiStringArray>;
+		ListOfArrays	encodings{ {"ASCII"}, {"UTF-8", "UTF-16LE"} };
+		AnsiStringArray	simple_strings{ "123", "abc", "ABC" };
+		AnsiString		simple_region{ "***** 123 abc ABC *****" };
+		AnsiStringArray	regex_strings{ R"(\d{3})", R"(\D{3})" };
+		AnsiString		regex_region{ "***** 123 abc ABC *****" };
+		size_t			expected_hits{ 3 };
+
+		for (auto const& encoding : encodings) {
+			for (auto automaton : std::set<Automaton>{ Automaton::NFA, Automaton::DFA }) {
+				for (auto case_sens: std::set<CaseSensitive>{ CaseSensitive::No, CaseSensitive::Yes }) {
+					Patterns	patterns;
+
+					for (auto const& s : simple_strings) {
+						patterns.push_back({ s, PatternKind::FixedString, case_sens });
+					}
+					g_params.push_back({ encoding, automaton, patterns, simple_region, expected_hits });
+
+					patterns.clear();
+					for (auto const& s : regex_strings) {
+						patterns.push_back({ s, PatternKind::GREP, case_sens });
+					}
+					g_params.push_back({ encoding, automaton, patterns, regex_region, expected_hits });
+				}
+			}
+		}
+	}
+
+	template <class ParamType>
+	AnsiString operator()(const ::testing::TestParamInfo<ParamType>& info) const {
+		static size_t		g_count;
+		std::stringstream	ss;
+		TestParams const  &	p{ info.param };
+
+		ss << to_string(p._patterns[0]._kind) << "_" << to_string(p._automaton_kind) << "_" << g_count++;
+
+		AnsiString const  &	s{ ss.str() };
+		AnsiString			result;
+
+		std::remove_copy_if(s.begin(), s.end(), 
+							std::back_inserter(result), 
+							[](char c) { 
+								return !(std::isalnum(c) || std::isdigit(c) || (c == '_')); 
+							});
+		return result;
 	}
 };
 
-
-INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest, ::testing::ValuesIn(g_params));
+ParamHelper	g_param_helper;
+INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest, ::testing::ValuesIn(g_params), g_param_helper);
 
 /*
 TEST_F(LightGrepTest, SimpleSearch) {
