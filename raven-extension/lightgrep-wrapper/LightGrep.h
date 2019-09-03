@@ -52,21 +52,22 @@ namespace finder {
 		ContextHandlePtr		_context;
 
 	private:
-								LightGrep();
-		virtual LG_ErrorPtr		search(	MemoryRegion const		  &	region, 
-										uint64_t					start_offset,
-										void					  * user_data,
-										LG_HITCALLBACK_FN			callback_fn);
+								LightGrep	();
+		virtual LG_ErrorPtr		search		(MemoryRegion const		& region, 
+											uint64_t				  start_offset,
+											void					* user_data,
+											LG_HITCALLBACK_FN		  callback_fn);
 	public:
-		virtual LG_ErrorPtr		setup(	Patterns const			  &	patterns,
-										AnsiStringArray const	  &	default_encodings,
-										LG_ProgramOptions const   &	prog_opts);
-		virtual LG_ErrorPtr		search(	MemoryRegion const		  &	region,
-										uint64_t					start_offset,
-										Callback				  &	callback);
-		virtual AnsiString		to_string(LG_ErrorPtr				err);
-		virtual char const	  *	name() const;
+		virtual LG_ErrorPtr		setup		(Patterns const			& patterns,
+											AnsiStringArray const	& default_encodings,
+											LG_ProgramOptions const	& prog_opts);
+		virtual LG_ErrorPtr		search		(MemoryRegion const		& region,
+											uint64_t				  start_offset,
+											Callback				& callback);
+		virtual AnsiString		to_string	(LG_ErrorPtr			  err);
+		virtual char const	  *	name		() const;
 
+		PatternMapHandle		get_pmap_h	() const;
 		static AnsiString const	BINARY_NAME;
 	};
 
