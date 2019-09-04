@@ -20,6 +20,7 @@
 #include <chrono>
 #include <thread>
 #include <future>
+#include <regex>
 
 #pragma warning( push)
 #pragma warning( disable : 4244 )
