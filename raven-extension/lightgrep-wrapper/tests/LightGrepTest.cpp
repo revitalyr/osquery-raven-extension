@@ -4,6 +4,7 @@
 
 #include <iostream>
 #include <sstream>
+#include <regex>
 
 #include <boost/dll.hpp>
 #include <boost/filesystem.hpp>
@@ -18,7 +19,6 @@
 #include "LightGrep.h"
 #include "res_extract.h"
 
-using namespace boost;
 using namespace finder;
 
 size_t	count(LG_Error const* err) {
@@ -71,6 +71,10 @@ AnsiString	to_string(AnsiString const& s) {
 	return s;
 }
 
+AnsiString	to_string(size_t v) {
+	return std::to_string(v);
+}
+
 template<class Container, typename = typename Container::iterator >
 AnsiString	to_string(Container const& container, const char * delim = "\n") {
 	std::ostringstream	buf;
@@ -87,14 +91,14 @@ AnsiString	to_string(Container const& container, const char * delim = "\n") {
 }
 
 //----------------------------------------------------------------------------------------------
-using namespace boost;
+using	Counts = std::vector<size_t>;
 
 struct TestParams {
 	AnsiStringArray	_default_encodings;
 	Automaton		_automaton_kind;
 	Patterns		_patterns;
 	AnsiString		_search_region;
-	size_t			_expected_hits;
+	Counts			_expected_hits;
 };
 
 std::ostream& operator<<(std::ostream& os, TestParams const & params) {
@@ -103,7 +107,7 @@ std::ostream& operator<<(std::ostream& os, TestParams const & params) {
 		<< ", _automaton_kind: " << to_string(params._automaton_kind)
 		<< ", _patterns: '" << to_string(params._patterns, ",") << "'"
 		<< ", _search_region: '" << params._search_region << "'"
-		<< ", _expected_hits: " << params._expected_hits
+		<< ", _expected_hits: " << to_string(params._expected_hits)
 		;
 }
 
@@ -114,6 +118,7 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	LG_ErrorPtr		_err;
 
 	void SetUp() override {
+		using		namespace boost;
 		FilePath	bin_path{ boost::dll::program_location().parent_path() / LightGrep::BINARY_NAME };
 
 		try
@@ -133,13 +138,13 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	}
 
 	struct CallbackImpl : public finder::Callback {
-		std::vector<size_t>		_hit_count;
+		Counts			_hit_count;
 
 		CallbackImpl(size_t N) : _hit_count(N) {}
 		void operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
 			++_hit_count.at(keyword_index);
-			AnsiString	text{ region.begin() + start, region.begin() + end };
-			std::cout << "_hit_count[" << keyword_index << "]: " << _hit_count[keyword_index] << ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
+			//AnsiString	text{ region.begin() + start, region.begin() + end };
+			//std::cout << "_hit_count[" << keyword_index << "]: " << _hit_count[keyword_index] << ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
 		}
 	};
 };
@@ -148,16 +153,37 @@ TEST_P(LightGrepTest, Search) {
 	TestParams const  &	params{ GetParam() };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(params._automaton_kind) };
 	char const		  *	beg = &*params._search_region.begin();
-	size_t				N = params._patterns.size() + 1;
-	CallbackImpl		cb(N);
+	CallbackImpl		cb(params._patterns.size());
 
-	std::cout << "_worker: " << std::hex << _worker.get() << "\n";
-	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._default_encodings, prog_opts))) << to_string(_err.get());
-	EXPECT_FALSE((_err = _worker->search(MemoryRegion(beg, beg + params._search_region.length()), 0, cb))) << to_string(_err.get());
-	//EXPECT_EQ(cb._hit_count, params._expected_hits);
+	//std::cout << "_worker: " << std::hex << _worker.get() << "\n";
+	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._default_encodings, prog_opts))) << _worker->to_string(_err);
+	EXPECT_FALSE((_err = _worker->search(MemoryRegion(beg, beg + params._search_region.length()), 0, cb))) << _worker->to_string(_err);
+	EXPECT_EQ(cb._hit_count, params._expected_hits);
 }
 
 std::list<TestParams>	g_params;
+
+void fill_case(AnsiStringArray const& strings, PatternKind kind, CaseSensitive case_sens, TestParams params) {
+	using namespace std;
+	auto		& patterns{ params._patterns };
+	auto		& expected_hits{ params._expected_hits };
+	auto const	& search_region{ params._search_region };
+
+	for (auto const& s : strings) 
+		patterns.push_back({ s, kind, case_sens });
+
+	expected_hits.resize(patterns.size());
+	for (size_t i = 0; i < patterns.size(); ++i) {
+		auto const		  &	pattern{ patterns[i] };
+		regex::flag_type	flags = regex::ECMAScript | (pattern._case_sensitive == CaseSensitive::No ? regex::icase : regex::optimize);
+		regex				re{ pattern._pattern, flags };
+		
+		for (auto it = sregex_iterator(search_region.begin(), search_region.end(), re), end = sregex_iterator(); it != end; ++it)
+			++expected_hits[i];
+	}
+
+	g_params.push_back(params);
+}
 
 struct ParamHelper {
 	ParamHelper() {
@@ -167,21 +193,12 @@ struct ParamHelper {
 		AnsiString			simple_region{ "***** 123 abc ABC *****" };
 		AnsiStringArray		regex_strings{ R"(\d{3})", R"(\D{3})" };
 		AnsiString			regex_region{ "***** 123 abc ABC *****" };
-		size_t				expected_hits{ 3 };
 
 		for (auto const& encoding : encodings) {
 			for (auto automaton : std::set<Automaton>{ Automaton::NFA, Automaton::DFA }) {
 				for (auto case_sens: std::set<CaseSensitive>{ CaseSensitive::No, CaseSensitive::Yes }) {
-					auto	fill_case{ [&](AnsiStringArray const & strings, PatternKind kind, AnsiString const & region) {
-											Patterns	patterns;
-											for (auto const& s : strings) {
-												patterns.push_back({ s, kind, case_sens });
-											}
-											g_params.push_back({ encoding, automaton, patterns, region, expected_hits });
-										} };
-
-					fill_case(regex_strings, PatternKind::GREP, regex_region);
-					fill_case(simple_strings, PatternKind::FixedString, simple_region);
+					fill_case(regex_strings, PatternKind::GREP, case_sens, { encoding, automaton, {}, regex_region, {} });
+					fill_case(simple_strings, PatternKind::FixedString, case_sens, { encoding, automaton, {}, simple_region, {} });
 				}
 			}
 		}
