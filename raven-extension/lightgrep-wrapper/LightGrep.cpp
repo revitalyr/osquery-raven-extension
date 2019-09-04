@@ -145,8 +145,8 @@ namespace finder {
 			if (!err)
 				_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
 
-			std::cerr << "\n" << *(_program->Impl) << "\n";
-			writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
+			//std::cerr << "\n" << *(_program->Impl) << "\n";
+			//writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
 
 			_fsm.reset();
 		}
