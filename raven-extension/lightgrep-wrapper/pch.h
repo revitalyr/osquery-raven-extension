@@ -39,6 +39,8 @@
 #include <boost/range/iterator_range.hpp>
 #include <boost/range/begin.hpp>
 #include <boost/range/end.hpp>
+#include <boost/iostreams/stream_buffer.hpp>
+#include <boost/iostreams/device/mapped_file.hpp>
 
 #undef	max
 #include "basic.h"
