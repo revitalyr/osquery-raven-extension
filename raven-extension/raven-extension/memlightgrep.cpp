@@ -78,6 +78,7 @@ TableColumns LightgrepMem::columns() const {
 		std::make_tuple("offset", UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple("keyword", TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple("context", TEXT_TYPE, ColumnOptions::DEFAULT),
+		std::make_tuple("input_file", TEXT_TYPE, ColumnOptions::DEFAULT),
 	};
 }
 
@@ -156,9 +157,15 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		return res;
 	}
 
+	FilePath	input_file;
+	for (auto const& constraint : constraints.getAll(GLOB)) {
+		input_file = constraint;
+		break;
+	}
+
 	struct LGCB : public finder::Callback {
-		UINT64		_start = 0;
-		QueryData &	_res;
+		UINT64			  _start = 0;
+		QueryData		& _res;
 		finder::Patterns& _patterns;
 
 					LGCB(QueryData &res, finder::Patterns &patterns) : _res {res}, _patterns {patterns} {}
@@ -171,29 +178,39 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 									_res.push_back(r);
 									TRACE("Row: '" << to_string(r) << "'");
 								}
-		}			cb{ res, patterns };
-	auto			ram_callback = [&lightgrep, &cb] (unsigned long long start, void* data, DWORD bytes) -> bool 
+		}			lightgrep_callback{ res, patterns };
+	auto			ram_callback = [&lightgrep, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
 								{
-									cb._start = start;
-									if (auto err = lightgrep->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, cb)) {
+									lightgrep_callback._start = start;
+									if (auto err = lightgrep->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, lightgrep_callback)) {
 										LOG_ERROR(lightgrep->to_string(err));
 									}
 
 									return true; // continue
 								};
 
+	if (!input_file.empty()) {
+		finder::FileMemoryRegion	region(input_file);
+
+		if (auto err = lightgrep->search(region, 0, lightgrep_callback)) {
+			LOG_ERROR(lightgrep->to_string(err));
+		}
+	}
+	else {
 #if defined(_WIN32)
 #ifdef DUMP_PROCESS
-	if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-		LOG_ERROR("can't dump memory on live system!");
-		return res;
-	}
+		if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+			LOG_ERROR("can't dump memory on live system!");
+			return res;
+		}
 #else
-	if (!DumpMemoryToCallback(ram_callback)) {
-		LOG_ERROR("can't dump memory on live system!");
-		return res;
+		if (!DumpMemoryToCallback(ram_callback)) {
+			LOG_ERROR("can't dump memory on live system!");
+			return res;
+		}
+#endif
+#endif
 	}
-#endif
-#endif
+
 	return res;
 }
