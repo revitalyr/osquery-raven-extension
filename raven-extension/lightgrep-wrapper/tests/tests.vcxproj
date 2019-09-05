@@ -15,6 +15,13 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\common\RavenUtils.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\common\TempFiles.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='RelWithDebInfo|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="FileMemoryRegionTest.cpp" />
     <ClCompile Include="LightGrepTest.cpp" />
     <ClCompile Include="RavenMemLightgrepTest.cpp" />
     <ClCompile Include="ShadowLoggerPlugin.cpp" />
