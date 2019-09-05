@@ -44,5 +44,7 @@ struct RavenMemLightgrepTest
 	void			query(AnsiStringArray const&patterns, 
 						  Where					expr,
 						  Rows				   &result);
+	static
+		AnsiString	make_sql(AnsiStringArray const& patterns, Where expr);
 };
 

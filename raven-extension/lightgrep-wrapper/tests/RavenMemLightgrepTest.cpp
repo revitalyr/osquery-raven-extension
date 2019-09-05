@@ -72,51 +72,6 @@ namespace {
 		return false;
 	}
 
-	AnsiString	make_sql(AnsiStringArray const& patterns, Where expr) {
-		AnsiString	result{ "SELECT * FROM lightgrep_mem WHERE" };
-		bool		first{ true };
-
-		switch (expr) {
-			case Where::EQ:
-				for (auto const& p : patterns) {
-					if (first)	first = false;
-					else		result += " OR";
-					result += " keyword='" + p + "'";
-				}
-				break;
-			case Where::IN:
-				result += " keyword in (";
-				for (auto const& p : patterns) {
-					if (first)	first = false;
-					else		result += ",";
-					result += "'" + p + "'";
-				}
-				result += ")";
-				break;
-			case Where::LIKE:
-				for (auto const& p : patterns) {
-					if (first)	first = false;
-					else		result += " OR";
-					result += " keyword LIKE '" + p + "'";
-				}
-				break;
-			case Where::REGEXP:
-				for (auto const& p : patterns) {
-					if (first)	first = false;
-					else		result += " OR";
-					//result += " keyword REGEXP '" + p + "'";
-					result += " regexp('" + p + "', keyword)";
-				}
-				break;
-			default:
-				throw std::runtime_error("Uknown Where=" + std::to_string(static_cast<int>(expr)));
-		}
-
-		result += ";";
-
-		return result;
-	}
-
 	AnsiString	to_string(Duration const& v) {
 		std::stringstream	buf;
 		buf << std::chrono::duration_cast<std::chrono::seconds>(v).count() << "sec";
@@ -200,6 +155,51 @@ void RavenMemLightgrepTest::clean() {
 	boost::system::error_code	ec;
 
 	fs::remove(TRACE_FILENAME, ec);
+}
+
+AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Where expr) {
+	AnsiString	result{ "SELECT * FROM lightgrep_mem WHERE" };
+	bool		first{ true };
+
+	switch (expr) {
+		case Where::EQ:
+			for (auto const& p : patterns) {
+				if (first)	first = false;
+				else		result += " OR";
+				result += " keyword='" + p + "'";
+			}
+			break;
+		case Where::IN:
+			result += " keyword in (";
+			for (auto const& p : patterns) {
+				if (first)	first = false;
+				else		result += ",";
+				result += "'" + p + "'";
+			}
+			result += ")";
+			break;
+		case Where::LIKE:
+			for (auto const& p : patterns) {
+				if (first)	first = false;
+				else		result += " OR";
+				result += " keyword LIKE '" + p + "'";
+			}
+			break;
+		case Where::REGEXP:
+			for (auto const& p : patterns) {
+				if (first)	first = false;
+				else		result += " OR";
+				//result += " keyword REGEXP '" + p + "'";
+				result += " regexp('" + p + "', keyword)";
+			}
+			break;
+		default:
+			throw std::runtime_error("Uknown Where=" + std::to_string(static_cast<int>(expr)));
+	}
+
+	result += ";";
+
+	return result;
 }
 
 void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, Where expr, AnsiString const& targets, Rows& result) {
