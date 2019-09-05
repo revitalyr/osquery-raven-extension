@@ -7,15 +7,14 @@
 
 #include <boost/shared_ptr.hpp>
 #include <boost/make_shared.hpp>
-#include <boost/range/iterator_range.hpp>
 
 #include "lightgrep/api.h"
+#include "MemoryRegions.h"
 #include "base_types.h"
 
 namespace finder {
 	template<typename T>
 	using		SafePtr			= boost::shared_ptr<T>;
-	using		MemoryRegion	= boost::iterator_range<const char*>;
 
 	enum class	PatternKind		{ GREP, FixedString };
 	enum class	CaseSensitive	{ Yes, No };
