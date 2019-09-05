@@ -10,6 +10,9 @@
     <ClCompile Include="LightGrepBinaryName.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="MemoryRegions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\raven-extension\bin_obj.h">
