@@ -1,6 +1,4 @@
 ﻿//MemoryRegions.cpp
-#include "pch.h"
-
 #include "MemoryRegions.h"
 
 namespace finder {
