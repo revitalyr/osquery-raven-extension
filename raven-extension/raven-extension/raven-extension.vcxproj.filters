@@ -33,6 +33,9 @@
     <ClCompile Include="quick_hash.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\lightgrep-wrapper\MemoryRegions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="memlightgrep.h">
