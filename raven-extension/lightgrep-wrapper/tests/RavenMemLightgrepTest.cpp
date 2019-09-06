@@ -158,7 +158,7 @@ void RavenMemLightgrepTest::clean() {
 }
 
 AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Where expr) {
-	AnsiString	result{ "SELECT * FROM lightgrep_mem WHERE" };
+	AnsiString	result{ "SELECT * FROM lightgrep_mem WHERE (" };
 	bool		first{ true };
 
 	switch (expr) {
@@ -197,7 +197,7 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Wher
 			throw std::runtime_error("Uknown Where=" + std::to_string(static_cast<int>(expr)));
 	}
 
-	result += ";";
+	result += ");";
 
 	return result;
 }
