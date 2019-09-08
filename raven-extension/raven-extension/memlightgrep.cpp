@@ -3,8 +3,6 @@
 #include <osquery/sdk.h>
 #include <osquery/system.h>
 
-//#include <boost/dll/import.hpp>
-//#include <boost/dll/runtime_symbol_info.hpp>
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
 
