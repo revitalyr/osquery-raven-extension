@@ -3,6 +3,7 @@
 
 #include "RavenMemLightgrepTest.h"
 #include "TempFiles.h"
+#include "lg_tests_utils.h"
 
 namespace {
 	char const		TEXT_TO_SEARCH[]{ "123 abc ABC" };
@@ -42,5 +43,5 @@ TEST_F(FileMemoryRegionTest, SimpleSearch) {
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
-//	std::cout << to_string(result) << std::endl;
+	std::cout << sql << ":\n" << to_string(result) << std::endl;
 }
