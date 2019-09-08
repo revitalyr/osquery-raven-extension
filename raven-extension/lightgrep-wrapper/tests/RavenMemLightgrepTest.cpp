@@ -12,16 +12,13 @@
 
 #include <boost/process/search_path.hpp>
 #include <boost/dll.hpp>
-#include <boost/format.hpp>
 
 #include "memlightgrep.h"
+#include "lg_tests_utils.h"
 
 using namespace	std::literals;
 //using namespace	boost;
 
-using			Clock		= std::chrono::steady_clock;
-using			Duration	= Clock::duration;
-using			PointInTime	= Clock::time_point;
 using			LogLine		= std::future<AnsiString>;
 
 namespace {
@@ -36,10 +33,6 @@ namespace {
 	Duration	STOP_EXTENSION_TIMEOUT	{ 10s };
 	Duration	LOG_EXTENSION_TIMEOUT	{ 10s };
 	
-	PointInTime	now() {
-		return PointInTime::clock::now();
-	}
-
 	bool get_ext_log_line(AnsiString& line, Duration const &timeout) {
 		using			FileGuard = std::shared_ptr<FILE>;
 		static long		g_last_pos{ 0 };
@@ -72,64 +65,6 @@ namespace {
 		return false;
 	}
 
-	AnsiString	to_string(Duration const& v) {
-		std::stringstream	buf;
-		buf << std::chrono::duration_cast<std::chrono::seconds>(v).count() << "sec";
-		return buf.str();
-	}
-
-	AnsiString	to_string(AnsiStringArray const& v) {
-		return boost::join(v, ",");
-	}
-
-	AnsiString	to_string(osquery::Row const& v) {
-		AnsiString	result;
-
-		for (auto const& kv : v) {
-			result += (boost::format("'%s' = '%s'") % kv.first % kv.second).str();
-		}
-
-		return result;
-	}
-
-	AnsiString	to_string(void const* v) {
-		std::stringstream	buf;
-		buf << "0x" << v << " (" << reinterpret_cast<std::uintmax_t>(v) << ")";
-		return buf.str();
-	}
-
-	template <typename T, typename = typename T::iterator>
-	AnsiString	to_string(T const& container, AnsiString const & delim = "\n") {
-		AnsiString	result;
-
-		for (auto const& v : container) {
-			result += to_string(v) + delim;
-		}
-
-		return result;
-	}
-
-	//template <typename T, typename = typename T::key_type>
-	AnsiString	to_string(osquery::RegistryBroadcast const& map) {
-		AnsiString	result;
-
-		for (auto const& kv : map) {
-			result += kv.first + ", ";
-			//+to_string(kv.second) + delim;
-		}
-
-		return result;
-	}
-
-	std::ostream& operator<<(std::ostream& str, std::future_status v) {
-		switch (v) {
-			case std::future_status::ready:		str << "ready";		break;
-			case std::future_status::timeout:	str << "timeout";	break;
-			case std::future_status::deferred:	str << "deferred";	break;
-			default:							str << static_cast<int>(v) << "???";
-		}
-		return str;
-	}
 
 	bool is_elevated() {
 		using				HandleRef	= std::remove_pointer<HANDLE>::type;
