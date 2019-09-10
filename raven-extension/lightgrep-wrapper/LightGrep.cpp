@@ -85,9 +85,8 @@ namespace {
 #ifdef _WIN32
                     && !IsBadReadPtr(tree.Root->Child.Left, sizeof(int))
 #endif
-               ) {
-
-			}
+               ) 
+			{ }
 			else
 				*err = new LG_Error{ dup("Bad ParseTree"), dup(expr.c_str()), dup(pattern.Encoding.c_str()), nullptr, 0, nullptr };
 		}
@@ -110,8 +109,7 @@ namespace finder {
 	}
 
 	LightGrep::LightGrep()
-		: _fsm{ lg_create_fsm(0), lg_destroy_fsm }
-		, _pattern_map{ lg_create_pattern_map(0), lg_destroy_pattern_map }
+		: _pattern_map{ lg_create_pattern_map(0), lg_destroy_pattern_map }
 	{ }
 
 	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArray const& default_encodings, LG_ProgramOptions const& prog_opts) {
@@ -120,6 +118,8 @@ namespace finder {
 
 		try {
 			ArrCharPtrPtr	def_encs{ c_str_arr(default_encodings) };
+
+			_fsm = FSMHandlePtr{ lg_create_fsm(0), lg_destroy_fsm };
 
 			for (auto const& pd : patterns) {
 				LG_Error	  *	local_err{ nullptr };
@@ -147,6 +147,8 @@ namespace finder {
 
 			//std::cerr << "\n" << *(_program->Impl) << "\n";
 			//writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
+
+			_fsm.reset();
 		}
 		catch (std::exception const& ex) {
 			err = add_error(err, ex, nullptr);
@@ -162,6 +164,7 @@ namespace finder {
 			_context = ContextHandlePtr{ lg_create_context(_program.get(), nullptr), lg_destroy_context };
 
 			lg_search(_context.get(), boost::begin(region), boost::end(region), start_offset, user_data, callback_fn);
+			lg_closeout_search(_context.get(), user_data, callback_fn);
 		}
 		else
 			err = add_error(err, "no program", nullptr, nullptr, -1);
@@ -185,18 +188,17 @@ namespace finder {
 	std::function<Ret(Params...)> CallbackT<Ret(Params...)>::func;
 
 	LG_ErrorPtr LightGrep::search(MemoryRegion const& region, uint64_t start_offset, Callback& callback) {
-		using namespace std::placeholders;
-		using					LG_CB = void(void*, const LG_SearchHit * const);
+		using namespace	std::placeholders;
+		using			LG_CB = void(void*, const LG_SearchHit * const);
 
 		struct CallbackAdapter {
 			MemoryRegion const& _region;
 
-					CallbackAdapter(MemoryRegion const& region) : _region(region) {}
 			void	adapter(void* userData, const LG_SearchHit* const hit) {
-								Callback& callback = *reinterpret_cast<Callback*>(userData);
-								callback(_region, hit->Start, hit->End, hit->KeywordIndex);
+								(*reinterpret_cast<Callback*>(userData))(_region, hit->Start, hit->End, hit->KeywordIndex);
 							}
-		}					cb{ region };
+		}	cb{ region };
+
 		CallbackT<LG_CB>::	func = std::bind(&CallbackAdapter::adapter, &cb, _1, _2);
 		LG_HITCALLBACK_FN	func = CallbackT<LG_CB>::callback;
 
@@ -209,6 +211,10 @@ namespace finder {
 
 	char const* LightGrep::name() const {
 		return "LightGrep";
+	}
+
+	PatternMapHandle LightGrep::get_pmap_h() const {
+		return *_pattern_map;
 	}
 
 	LightGrepPtr create() {

@@ -233,11 +233,12 @@ bool DumpProcessToCallback(std::string const& process_name, memcb_t const& f)
 		if (aProcesses[i] != 0) {
 			if (_stricmp(GetProcessName(aProcesses[i]).c_str(), process_name.c_str()) == 0) {
 				DumpProcessMemory(aProcesses[i], f);
+				return true;
 			}
 		}
 	}
 
-	return true;
+	return false;
 }
 
 #endif

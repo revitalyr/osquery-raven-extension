@@ -7,15 +7,14 @@
 
 #include <boost/shared_ptr.hpp>
 #include <boost/make_shared.hpp>
-#include <boost/range/iterator_range.hpp>
 
 #include "lightgrep/api.h"
+#include "MemoryRegions.h"
 #include "base_types.h"
 
 namespace finder {
 	template<typename T>
 	using		SafePtr			= boost::shared_ptr<T>;
-	using		MemoryRegion	= boost::iterator_range<const char*>;
 
 	enum class	PatternKind		{ GREP, FixedString };
 	enum class	CaseSensitive	{ Yes, No };
@@ -44,28 +43,31 @@ namespace finder {
 	using	ContextHandlePtr= SafePtr <ContextHandle>;
 
 	class LightGrep {
-		FSMHandlePtr		_fsm;
-		PatternMapPtr		_pattern_map;
-		ProgramHandlePtr	_program;
-		ContextHandlePtr	_context;
-
-	private:
 		friend LightGrepPtr	boost::make_shared<LightGrep>();
 
-							LightGrep();
-		virtual LG_ErrorPtr	search(	MemoryRegion const		  &	region, 
-									uint64_t					start_offset,
-									void					  * user_data,
-									LG_HITCALLBACK_FN			callback_fn);
+		FSMHandlePtr			_fsm;
+		PatternMapPtr			_pattern_map;
+		ProgramHandlePtr		_program;
+		ContextHandlePtr		_context;
+
+	private:
+								LightGrep	();
+		virtual LG_ErrorPtr		search		(MemoryRegion const		& region, 
+											uint64_t				  start_offset,
+											void					* user_data,
+											LG_HITCALLBACK_FN		  callback_fn);
 	public:
-		virtual LG_ErrorPtr	setup(	Patterns const			  &	patterns,
-									AnsiStringArray const	  &	default_encodings,
-									LG_ProgramOptions const   &	prog_opts);
-		virtual LG_ErrorPtr	search(	MemoryRegion const		  &	region,
-									uint64_t					start_offset,
-									Callback				  &	callback);
-		virtual AnsiString	to_string(LG_ErrorPtr				err);
-		virtual char const*	name() const;
+		virtual LG_ErrorPtr		setup		(Patterns const			& patterns,
+											AnsiStringArray const	& default_encodings,
+											LG_ProgramOptions const	& prog_opts);
+		virtual LG_ErrorPtr		search		(MemoryRegion const		& region,
+											uint64_t				  start_offset,
+											Callback				& callback);
+		virtual AnsiString		to_string	(LG_ErrorPtr			  err);
+		virtual char const	  *	name		() const;
+
+		PatternMapHandle		get_pmap_h	() const;
+		static AnsiString const	BINARY_NAME;
 	};
 
 	LightGrepPtr			create();

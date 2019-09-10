@@ -1,7 +1,11 @@
-// lightgrep-wrapper-test-msvc.cpp
-//
+// tests_main.cpp
+#include "tests_pch.h"
+
 #include <iostream>
 #include <sstream>
+
+#include <boost/core/noncopyable.hpp>
+#include <osquery/sdk.h>
 
 #include <gtest/gtest.h>
 
