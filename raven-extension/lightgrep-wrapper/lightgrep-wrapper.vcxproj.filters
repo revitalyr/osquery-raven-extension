@@ -42,9 +42,4 @@
       <UniqueIdentifier>{d11f9d0f-2f27-4b35-ae5c-88d8f88d9234}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
-  <ItemGroup>
-    <ResourceCompile Include="lightgrep-wrapper.rc">
-      <Filter>Resource Files</Filter>
-    </ResourceCompile>
-  </ItemGroup>
 </Project>
