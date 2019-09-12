@@ -16,7 +16,7 @@ pipeline {
   }
   post {
     always {
-      archiveArtifacts artifacts: 'osquery/docker/build/*', onlyIfSuccessful: true
+      archiveArtifacts artifacts: 'osquery-3.3.2/docker/build/*', onlyIfSuccessful: true
     }
   }
 }
