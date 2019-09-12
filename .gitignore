@@ -20,6 +20,7 @@ third-party/gtest/googletest/
 third-party/icu/icu/
 third-party/lightgrep/lightgrep/
 third-party/lightgrep/x64/
+third-party/zlib/zlib/
 
 osquery-3.3.2/deps/tsk/src/
 osquery-3.3.2/osquery/

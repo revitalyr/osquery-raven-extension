@@ -7,7 +7,7 @@ BUILD_ARGS_GENERIC='architecture=x86'
 WGET=
 
 LIBRARIES='--with-chrono --with-context --with-coroutine --with-filesystem --with-regex --with-system --with-thread --with-locale --with-program_options'
-BUILD_ARGS_STATIC='link=static cxxflags=-stdlib=libc++'
+BUILD_ARGS_STATIC='link=static'
 BOOTSTRAP_FLAGS='--without-icu'
 
 if [[ -z $OS ]]; then
@@ -37,12 +37,12 @@ fi
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget'
-    BOOTSTRAP_FLAGS+=' --with-toolset=clang'
+    BOOTSTRAP_FLAGS+=' --with-toolset=cc'
     BUILDARGS_GENERIC+=' toolset=clang'
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -O'
-    BUILD_ARGS_GENERIC+=' boost.locale.icu=off cxxstd=14'
+    BUILD_ARGS_GENERIC+=' boost.locale.icu=off'
 else
     echo "Can't detect OS. uname reported $OS."
     exit 1
@@ -76,8 +76,8 @@ build_boost() {
         visibility="cxxflags=-fvisibility=hidden"
     fi
 
-    ./bootstrap.sh $BOOTSTRAP_FLAGS
-    ./bjam --disable-icu boost.locale.icu=off $CROSS_BUILD_FLAGS $LIBRARIES $BUILD_ARGS $visibility $fpic address-model=$addressmodel stage $1
+    CC=/usr/local/osquery/bin/clang CFLAGS="-I /usr/local/osquery/Cellar/linux-headers/4.4.152" ./bootstrap.sh $BOOTSTRAP_FLAGS
+    ./bjam --disable-icu --user-config=user-config.jam boost.locale.icu=off $CROSS_BUILD_FLAGS $LIBRARIES $BUILD_ARGS $visibility $fpic address-model=$addressmodel stage $1
     popd
 
     mkdir -p lib/$OS/x$2

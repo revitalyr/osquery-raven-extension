@@ -25,7 +25,7 @@ include_directories(
 elseif (UNIX)
 include_directories(
   ../../third-party/icu/icu/source/common
-  ../../osquery-3.3.2/usr/local/osquery/include
+  /usr/local/osquery/include
 )
 endif()
 
@@ -43,12 +43,18 @@ elseif (UNIX)
 link_directories(
   ../../third-party/lightgrep/lightgrep/src/lib/.libs
   ../../third-party/icu/icu/source/linux_build/lib
+  ../../third-party/zlib/zlib
   ../../osquery-3.3.2/usr/local/osquery/lib
   ../../osquery-3.3.2/osquery/build/linux/osquery
+  /usr/local/osquery/lib
 )
 endif()
 
+#add_compile_options("-stdlib=libc++")
+link_libraries("-fuse-ld=lld")
+
 add_executable( lightgrep_mem_extension ${extension_SOURCES} ${extension_RES} )
+set_property(TARGET lightgrep_mem_extension PROPERTY CXX_STANDARD_REQUIRED ON)
 set_property(TARGET lightgrep_mem_extension PROPERTY CXX_STANDARD 14)
 
 target_link_libraries( lightgrep_mem_extension
@@ -58,19 +64,19 @@ target_link_libraries( lightgrep_mem_extension
 
 if (WIN32)
 target_link_libraries( lightgrep_mem_extension
-  libboost_atomic-mt-s
-  libboost_chrono-mt-s
-  libboost_context-mt-s
-  libboost_date_time-mt-s
-  libboost_filesystem-mt-s
-  libboost_locale-mt-s
-  libboost_log-mt-s
-  libboost_log_setup-mt-s
-  libboost_regex-mt-s
-  libboost_serialization-mt-s
-  libboost_system-mt-s
-  libboost_thread-mt-s
-  libboost_wserialization-mt-s
+  libboost_atomic-mt
+  libboost_chrono-mt
+  libboost_context-mt
+  libboost_date_time-mt
+  libboost_filesystem-mt
+  libboost_locale-mt
+  libboost_log-mt
+  libboost_log_setup-mt
+  libboost_regex-mt
+  libboost_serialization-mt
+  libboost_system-mt
+  libboost_thread-mt
+  libboost_wserialization-mt
   C:/ProgramData/chocolatey/lib/glog/local/lib/glog.lib
   C:/ProgramData/chocolatey/lib/thrift-dev/local/lib/thriftmt.lib
   C:/ProgramData/chocolatey/lib/gflags-dev/local/lib/gflags_static.lib
@@ -102,5 +108,6 @@ target_link_libraries( lightgrep_mem_extension
   thrift
   dl
   pthread
+  z
 )
 endif()

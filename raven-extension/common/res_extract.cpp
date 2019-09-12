@@ -30,6 +30,8 @@ bool extract_lib(FilePath const& fn, std::string const& res_name)
 	// open the file again, now with the DELETE_ON_CLOSE flag and lose HANDLE
 	(void*)CreateFileW(fn.wstring().c_str(), GENERIC_READ, FILE_SHARE_READ, NULL,
 		OPEN_EXISTING, FILE_FLAG_DELETE_ON_CLOSE, NULL);
+#else
+	fs::permissions(fn, fs::perms::add_perms | fs::perms::owner_exe | fs::perms::group_exe | fs::perms::others_exe, ec);
 #endif
 
 	return true;

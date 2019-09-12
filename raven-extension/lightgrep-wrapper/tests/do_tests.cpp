@@ -19,6 +19,10 @@
 #include "LightGrep.h"
 #include "res_extract.h"
 
+#ifdef __linux__
+RAVEN_INC_BIN_RES(lightgrep_wrapper, "../../lightgrep-wrapper/liblightgrep_wrapper.so");
+#endif
+
 using namespace boost;
 using namespace finder;
 
@@ -95,7 +99,7 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	LG_ErrorPtr		_err;
 
 	void SetUp() override {
-		FilePath			bin_path{ fs::temp_directory_path() / "lightgrep_wrapper.dll" };
+		FilePath			bin_path{ fs::temp_directory_path() / "lightgrep_wrapper" };
 
 		static boost::once_flag once = BOOST_ONCE_INIT;
 		boost::call_once(once, [bin_path]() {

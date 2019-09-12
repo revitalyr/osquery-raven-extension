@@ -7,13 +7,19 @@
 #include <boost/dll/runtime_symbol_info.hpp>
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
+#include <boost/process.hpp>
 
 #include "memlightgrep.h"
 #include "res_extract.h"
 #include "ram_dump.h"
 #include "guards.h"
+#include "bin_obj.h"
 
 #include "LightGrep.h"
+
+#ifdef __linux__
+RAVEN_INC_BIN_RES(lightgrep_wrapper, "../lightgrep-wrapper/liblightgrep_wrapper.so");
+#endif
 
 using namespace osquery;
 
@@ -34,7 +40,6 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		return res;
 	}
 
-	// unpack winpmem.sys
 	boost::system::error_code ec;
 	FilePath tmp_path = fs::temp_directory_path(ec);
 	if (ec) {
@@ -42,6 +47,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		return res;
 	}
 #if defined(_WIN32)
+	// unpack winpmem.sys
 	bool isWindows64bit = false;
 	getWindowsBit(isWindows64bit);
 
@@ -66,6 +72,25 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 	destroy_guard winpmem_uninstall([]() {
 		UninstallDriver();
 	});
+#else
+    //
+    std::string avml_name = "avml";
+    FilePath avml_path = tmp_path / avml_name;
+    if (!extract_lib(avml_path, avml_name)) {
+        LOG(ERROR) << "cannot extract avml from binary resources";
+        return res;
+    }
+    destroy_guard avml_clean([&avml_path]() {
+		boost::system::error_code ec;
+		fs::permissions(avml_path, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
+		fs::remove(avml_path, ec);
+    });
+    int r = boost::process::system(avml_path, "mem.raw");
+    if (r) {
+        LOG(ERROR) << "avml reported error " << r << " during memory dump";
+        return res;
+    }
+    LOG(ERROR) << "dump created: " << avml_path;
 #endif
 	finder::Patterns	patterns;
 
@@ -76,7 +101,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 	assert(patterns.size() == 1);
 
 	using				Creator = boost::function<finder::LightGrepPtr()>;
-	FilePath			bin_path{ tmp_path / "lightgrep_wrapper.dll" };
+	FilePath			bin_path{ tmp_path / "lightgrep_wrapper" };
 
 	static boost::once_flag once = BOOST_ONCE_INIT;
 	boost::call_once(once, [bin_path]() {

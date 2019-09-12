@@ -3,5 +3,10 @@ include_directories(
   include
   ../../third-party/boost
 )
+if (UNIX)
+include_directories(
+  /usr/local/osquery/include
+)
+endif()
+
 add_library( common ${common_SOURCES} )
-set_property(TARGET common PROPERTY CXX_STANDARD 14)

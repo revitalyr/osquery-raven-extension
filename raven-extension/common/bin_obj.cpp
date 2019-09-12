@@ -2,11 +2,8 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 
-#ifdef _LINUX
-#include <linux/fs.h>
-#endif
-
-#include "bin_obj.h"
+#include <string>
+#include <functional>
 
 #ifdef _MSC_VER
 	HMODULE g_hModuleHandle = NULL;
@@ -28,14 +25,18 @@
 
 #else //!_MSC_VER
 
-//RAVEN_INC_BIN_RES(winpmem_x64_sys, "bins/winpmem_x64.sys");
+#include "bin_obj.h"
+
+RAVEN_INC_BIN_RES(avml, "../../raven-extension/bins/avml");
+RAVEN_INC_BIN_RES_EXTERN(lightgrep_wrapper);
 
 	bool res_to_file(std::string const& res_name, std::function<bool(void* buf, size_t size)> store_func)
 	{
 		bool res = false;
-
-		//RAVEN_LOAD_RES(winpmem_x64_sys);
-		return res;
+#define RAVEN_LOAD_RES(name) if (res_name == STR(name)) res = store_func(name ## _ptr, name ## _size)
+		RAVEN_LOAD_RES(avml);
+		RAVEN_LOAD_RES(lightgrep_wrapper);
+        return res;
 	}
 
 #endif // _MSC_VER
