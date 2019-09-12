@@ -2,15 +2,26 @@
 docker build . -t osquery
 rm -rf build ../osquery ../usr
 mkdir build && chmod a+w build
-docker run --rm=true -v ${PWD}/..:/osquery -v ${PWD}/build:/build osquery bash -c "bash << COMMANDS
+docker run -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bash -c "bash << COMMANDS
     set -x
+    (wget https://github.com/Kitware/CMake/releases/download/v3.15.3/cmake-3.15.3.tar.gz && tar -xzvf cmake-3.15.3.tar.gz && pushd cmake-3.15.3 && ./configure && sudo make install && popd && rm -rf cmake-3.15.3*)
     cp -r /osquery/* osquery
-    cd osquery && ./build.sh
-    sudo cp osquery/build/bionic/osquery/osqueryd /build/
-    sudo objcopy --strip-debug /build/osqueryd
-    sudo chown -R $(id -u):$(id -g) /build
-    sudo mkdir -p /osquery/usr/local
-    sudo cp -r /usr/local/osquery /osquery/usr/local
-    sudo cp -r osquery /osquery
-    sudo chown -R $(id -u):$(id -g) /osquery
+    pushd osquery/osquery-3.3.2
+      ./build.sh
+      sudo cp osquery/build/linux/osquery/osqueryd /build/
+      sudo objcopy --strip-debug /build/osqueryd
+      sudo chown -R $(id -u):$(id -g) /build
+    popd
+    pushd osquery/third-party
+    ./build_all.sh
+    popd
+    pushd osquery/raven-extension
+      rm -rf build
+      mkdir build
+      pushd build
+        ../configure.sh
+        cmake --build . -v
+        cp -f raven-extension/lightgrep_mem_extension /build/
+      popd
+    popd
 COMMANDS"

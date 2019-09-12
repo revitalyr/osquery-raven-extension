@@ -13,15 +13,10 @@ pipeline {
         }
       }
     }
-    stage('catching tests') {
-      steps {
-        xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(failureThreshold: '1')], tools: [CTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery/docker/build/Testing/**/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)]
-      }
-    }
   }
   post {
     always {
-      archiveArtifacts artifacts: 'osquery/docker/build/osqueryd', onlyIfSuccessful: true
+      archiveArtifacts artifacts: 'osquery/docker/build/*', onlyIfSuccessful: true
     }
   }
 }

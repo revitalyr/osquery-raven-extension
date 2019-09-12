@@ -22,9 +22,8 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     exit -1
 fi
 
-for d in boost icu lightgrep gtest zlib; do
+for d in icu lightgrep gtest zlib; do
     pushd $d
-    ./build.sh cleanup
-    ./build.sh
+    ./build.sh $CMD
     popd
 done
