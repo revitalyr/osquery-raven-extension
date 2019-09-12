@@ -22,6 +22,9 @@ docker run -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bash -c "bash
         ../configure.sh
         cmake --build . -v
         cp -f raven-extension/lightgrep_mem_extension /build/
+        strip --strip-debug /build/lightgrep_mem_extension
+        cp -f raven-extension/lightgrep_mem_extension /build/lightgrep_mem_extension.dbg
+        strip --only-keep-debug /build/lightgrep_mem_extension.dbg
       popd
     popd
 COMMANDS"
