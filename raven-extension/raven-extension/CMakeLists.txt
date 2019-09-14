@@ -5,11 +5,17 @@ if (UNIX)
   list(REMOVE_ITEM extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ram_dump.cpp)
 endif()
 
+add_compile_definitions(
+    BINARY_FN=\"lightgrep_mem_extension\"
+    DUMP_PROCESS="memkeeper.exe"
+)
+
 include_directories(
   ../common/include
   ../lightgrep-wrapper
   ../../osquery-3.3.2/osquery/include
   ../../osquery-3.3.2/osquery
+  ../../osquery-3.3.2/osquery/third-party/sqlite3
   ../../third-party/lightgrep/lightgrep/include
 )
 
@@ -21,6 +27,8 @@ include_directories(
   C:/ProgramData/chocolatey/lib/gflags-dev/local/include
   C:/ProgramData/chocolatey/lib/glog/local/include
   C:/ProgramData/chocolatey/lib/openssl/local/include
+  C:/ProgramData/chocolatey/lib/thrift-dev/local/include
+  C:/ProgramData/chocolatey/lib/sqlite3/local/include
 )
 elseif (UNIX)
 include_directories(
@@ -33,7 +41,7 @@ if (WIN32)
 link_directories(
   ../../third-party/lightgrep/x64/Release
   ../../third-party/icu/icu/lib64
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../osquery-3.3.2/osquery/build/windows10/osquery/RelWithDebInfo
+  ../../osquery-3.3.2/osquery/build/windows10/osquery/RelWithDebInfo
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/lib
   C:/ProgramData/chocolatey/lib/openssl/local/lib
 )
@@ -44,18 +52,12 @@ link_directories(
   ../../third-party/lightgrep/lightgrep/src/lib/.libs
   ../../third-party/icu/icu/source/linux_build/lib
   ../../third-party/zlib/zlib
-  ../../osquery-3.3.2/usr/local/osquery/lib
   ../../osquery-3.3.2/osquery/build/linux/osquery
   /usr/local/osquery/lib
 )
 endif()
 
-#add_compile_options("-stdlib=libc++")
-link_libraries("-fuse-ld=lld")
-
 add_executable( lightgrep_mem_extension ${extension_SOURCES} ${extension_RES} )
-set_property(TARGET lightgrep_mem_extension PROPERTY CXX_STANDARD_REQUIRED ON)
-set_property(TARGET lightgrep_mem_extension PROPERTY CXX_STANDARD 14)
 
 target_link_libraries( lightgrep_mem_extension
   common
@@ -64,19 +66,20 @@ target_link_libraries( lightgrep_mem_extension
 
 if (WIN32)
 target_link_libraries( lightgrep_mem_extension
-  libboost_atomic-mt
-  libboost_chrono-mt
-  libboost_context-mt
-  libboost_date_time-mt
-  libboost_filesystem-mt
-  libboost_locale-mt
-  libboost_log-mt
-  libboost_log_setup-mt
-  libboost_regex-mt
-  libboost_serialization-mt
-  libboost_system-mt
-  libboost_thread-mt
-  libboost_wserialization-mt
+  libboost_atomic-mt-s
+  libboost_chrono-mt-s
+  libboost_context-mt-s
+  libboost_date_time-mt-s
+  libboost_filesystem-mt-s
+  libboost_locale-mt-s
+  libboost_log-mt-s
+  libboost_log_setup-mt-s
+  libboost_regex-mt-s
+  libboost_serialization-mt-s
+  libboost_system-mt-s
+  libboost_thread-mt-s
+  libboost_wserialization-mt-s
+  libboost_iostreams-mt-s
   C:/ProgramData/chocolatey/lib/glog/local/lib/glog.lib
   C:/ProgramData/chocolatey/lib/thrift-dev/local/lib/thriftmt.lib
   C:/ProgramData/chocolatey/lib/gflags-dev/local/lib/gflags_static.lib
@@ -101,6 +104,7 @@ target_link_libraries( lightgrep_mem_extension
   boost_system-mt
   boost_thread-mt
   boost_wserialization-mt
+  boost_iostreams-mt
   ssl
   crypto
   glog

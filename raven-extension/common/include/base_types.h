@@ -13,6 +13,7 @@
 namespace fs = boost::filesystem;
 
 #ifdef _WIN32
+#include <WinSock2.h>
 #include <windows.h>
 #include <io.h>
 #endif
