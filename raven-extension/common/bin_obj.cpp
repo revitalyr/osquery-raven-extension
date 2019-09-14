@@ -6,6 +6,8 @@
 #include <functional>
 
 #ifdef _MSC_VER
+#include <windows.h>
+
 	HMODULE g_hModuleHandle = NULL;
 
 	bool res_to_file(std::string const& res_name, std::function<bool(void* buf, size_t size)> store_func) {

@@ -258,19 +258,20 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		}
 		else {
 	#if defined(_WIN32)
-		#ifdef DUMP_PROCESS
-			if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-				LOG_ERROR("can't dump memory on live system!");
-				return res;
+			if (strcmp(CMAKE_INTDIR, "Release") == 0) {
+				if (!DumpMemoryToCallback(ram_callback)) {
+					LOG_ERROR("can't dump memory on live system!");
+					return res;
+				}
 			}
-		#else
-			if (!DumpMemoryToCallback(ram_callback)) {
-				LOG_ERROR("can't dump memory on live system!");
-				return res;
+			else {
+				if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+					LOG_ERROR("can't dump memory on live system!");
+					return res;
+				}
 			}
-		#endif
-	#endif
 		}
+	#endif
 	}
 	catch (std::exception const& ex) {
 		LOG(ERROR) << typeid(ex).name() <<  ": '" << ex.what();

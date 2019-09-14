@@ -1,26 +1,32 @@
 file( GLOB lightgrep_wrapper_tests_SOURCES *.cpp )
 file( GLOB lightgrep_wrapper_tests_RES *.rc )
 
+add_compile_definitions(
+    BINARY_FN=\"lightgrep_wrapper_tests\"
+)
 include_directories(
   ..
   ../../common/include
   ../../raven-extension
-  ../../../osquery-3.3.2/osquery/include
-  ../../../osquery-3.3.2/osquery
+  ../../../third-party/boost
   ../../../third-party/lightgrep/lightgrep/include
   ../../../third-party/gtest/googletest/googletest/include
   ../../../common/include
-)
-add_compile_definitions(
-    BINARY_FN=\"lightgrep_wrapper_tests\"
+  ../../../osquery-3.3.2/osquery/include
+  ../../../osquery-3.3.2/osquery
 )
 
 if (WIN32)
 include_directories(
-  ../../../third-party/boost
   ../../../third-party/icu/icu/include
+  C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
+  C:/ProgramData/chocolatey/lib/rapidjson/local/include
+  C:/ProgramData/chocolatey/lib/gflags-dev/local/include
+  C:/ProgramData/chocolatey/lib/glog/local/include
+  C:/ProgramData/chocolatey/lib/openssl/local/include
 )
 link_directories(
+  ../../../osquery-3.3.2/osquery/build/windows10/osquery/RelWithDebInfo
   ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/x64-Release
   ../../../third-party/boost/lib/win/x64
   ../../../third-party/lightgrep/x64/Release
@@ -36,7 +42,6 @@ link_directories(
   ../../../third-party/gtest/googletest/build/googlemock/gtest
   ../../../third-party/lightgrep/lightgrep/src/lib/.libs
   ../../../third-party/icu/icu/source/linux_build/lib
-  ../../../osquery-3.3.2/osquery/build/linux/osquery
   /usr/local/osquery/lib
 )
 endif()
@@ -56,30 +61,26 @@ target_link_libraries( lightgrep_wrapper_tests
   icudt
   libboost_system-mt-s-x64
   libboost_filesystem-mt-s-x64
+  libboost_chrono-mt-s-x64
+  libboost_thread-mt-s-x64
+  libboost_context-mt-s-x64
+  C:/ProgramData/chocolatey/lib/glog/local/lib/glog.lib
+  C:/ProgramData/chocolatey/lib/thrift-dev/local/lib/thriftmt.lib
+  C:/ProgramData/chocolatey/lib/gflags-dev/local/lib/gflags_static.lib
+  C:/ProgramData/chocolatey/lib/openssl/local/lib/ssleay32.lib
+  C:/ProgramData/chocolatey/lib/openssl/local/lib/libeay32.lib
+  Version.lib
+  Netapi32.lib
+  wbemuuid.lib
 )
 elseif (UNIX)
 target_link_libraries( lightgrep_wrapper_tests
-  boost_atomic-mt
-  boost_chrono-mt
-  boost_context-mt
-  boost_date_time-mt
-  boost_filesystem-mt
-  boost_locale-mt
-  boost_log-mt
-  boost_log_setup-mt
-  boost_regex-mt
-  boost_serialization-mt
+  icudata
   boost_system-mt
+  boost_filesystem-mt
   boost_thread-mt
-  boost_wserialization-mt
-  ssl
-  crypto
-  glog
-  gflags
-  thrift
-  dl
+  boost_locale-mt
   pthread
-  z
-
+  dl
 )
 endif()
