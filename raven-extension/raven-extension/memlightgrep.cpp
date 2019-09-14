@@ -161,8 +161,6 @@ void LightgrepMem::tearDown() {
 }
 
 TableColumns LightgrepMem::columns() const {
-	TRACE("LightgrepMem::columns");
-
 	return {
 		std::make_tuple(FLD_OFFSET, UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_KEYWORD, TEXT_TYPE, ColumnOptions::DEFAULT),
@@ -223,7 +221,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 							{
 								Row	r;
 								r[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-								r[FLD_KEYWORD] = _patterns.at(keyword_index)._pattern;
+								r[FLD_KEYWORD] = _patterns.at(/*keyword_index*/0)._pattern;
 								r[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
 								_res.push_back(r);
 								TRACE("Row: '" << to_string(r) << "'");
