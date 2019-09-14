@@ -54,3 +54,13 @@ target_link_libraries( lightgrep_wrapper
   pthread
 )
 endif()
+
+if (WIN32)
+add_custom_command(TARGET lightgrep_wrapper POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$(OutputPath)../Release"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$(OutputPath)lightgrep_wrapper.dll"
+        "$(OutputPath)../Release/"
+)
+endif()
