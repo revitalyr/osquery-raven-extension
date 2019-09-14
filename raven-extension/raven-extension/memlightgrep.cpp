@@ -5,11 +5,17 @@
 
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
+#include <boost/process.hpp>
 
 #include "memlightgrep.h"
 #include "res_extract.h"
 #include "ram_dump.h"
 #include "guards.h"
+#include "bin_obj.h"
+
+#ifdef __linux__
+RAVEN_INC_BIN_RES(lightgrep_wrapper, "../lightgrep-wrapper/liblightgrep_wrapper.so");
+#endif
 
 using namespace osquery;
 using boost::system::error_code;
@@ -75,7 +81,6 @@ namespace {
 }
 
 Status LightgrepMem::setUp() {
-	// unpack winpmem.sys
 	error_code	ec;
 
 	try {
@@ -87,28 +92,37 @@ Status LightgrepMem::setUp() {
 		}
 
 #if defined(_WIN32)
+        // unpack winpmem.sys
 		bool isWindows64bit = false;
 		getWindowsBit(isWindows64bit);
 
 		std::string pmem_name = "winpmem.sys";
 		std::string pmem_res = isWindows64bit ? "winpmem_x64_sys" : "winpmem_x86_sys";
 
-		_pmem_path = tmp_path / pmem_name;
-		if (!fs::exists(_pmem_path, ec)) {
-			if (!extract_lib(_pmem_path, pmem_res)) {
+		_path = tmp_path / pmem_name;
+		if (!fs::exists(_path, ec)) {
+			if (!extract_lib(_path, pmem_res)) {
 				LOG_ERROR("cannot extract winpmem from resource");
 				return Status(Error::extract_from_resource, "cannot extract winpmem from resource");
 			}
 		}
 
-		if (!InstallDriver(_pmem_path)) {
+		if (!InstallDriver(_path)) {
 			LOG_ERROR("cannot install driver");
 			return Status(Error::cannot_install_driver, "cannot install driver");
 		}
+#elif defined(__linux__)
+        // unpack avml
+        std::string avml_name = "avml";
+        _path = tmp_path / avml_name;
+        if (!extract_lib(_path, avml_name)) {
+            LOG(ERROR) << "cannot extract avml from binary resources";
+			return Status(Error::cannot_install_driver, "cannot extract avml from binary resources");
+        }
 #endif
 
 		using		Creator = boost::function<finder::LightGrepPtr()>;
-		FilePath	bin_path{ tmp_path / (finder::LightGrep::BINARY_NAME + ".dll") };
+		FilePath	bin_path{ tmp_path / BINARY_FN };
 		Status		ok;
 
 		static boost::once_flag once = BOOST_ONCE_INIT;
@@ -139,12 +153,11 @@ Status LightgrepMem::setUp() {
 
 void LightgrepMem::tearDown() {
 #if defined(_WIN32)
-	error_code ec;
-	fs::permissions(_pmem_path, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
-	fs::remove(_pmem_path, ec);
-
 	UninstallDriver();
 #endif
+	error_code ec;
+	fs::permissions(_path, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
+	fs::remove(_path, ec);
 }
 
 TableColumns LightgrepMem::columns() const {
@@ -225,7 +238,17 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 
 								return true; // continue
 							};
-
+#if defined(__linux__)
+        if (input_file.empty()) {
+            int r = boost::process::system(_path, "mem.raw");
+            if (r) {
+                LOG(ERROR) << "avml reported error " << r << " during memory dump";
+                return res;
+            }
+            input_file = _path;
+            TRACE("dump created: " << _path);
+        }
+#endif
 		if (!input_file.empty()) {
 			finder::FileMemoryRegion	region(input_file);
 

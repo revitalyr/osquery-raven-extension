@@ -9,7 +9,7 @@ include_directories(
 )
 if (UNIX)
 include_directories(
-  ../../osquery-3.3.2/usr/local/osquery/include
+  /usr/local/osquery/include
 )
 endif()
 
@@ -21,7 +21,7 @@ link_directories(
 )
 elseif (UNIX)
 link_directories(
-  ../../third-party/boost/lib/lin/x64
+  /usr/local/osquery/lib
   ../../third-party/lightgrep/lightgrep/src/lib/.libs
   ../../third-party/icu/icu/source/linux_build/lib
 )
@@ -29,7 +29,6 @@ endif()
 
 
 add_library( lightgrep_wrapper SHARED ${lightgrep_wrapper_SOURCES} )
-set_property(TARGET lightgrep_wrapper PROPERTY CXX_STANDARD 14)
 
 target_link_libraries( lightgrep_wrapper
   common
@@ -45,6 +44,9 @@ target_link_libraries( lightgrep_wrapper
 )
 elseif (UNIX)
 target_link_libraries( lightgrep_wrapper
+  dl
   icudata
+  boost_system-mt
+  pthread
 )
 endif()

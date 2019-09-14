@@ -25,17 +25,17 @@ ENABLE_LANGUAGE(RC)
 elseif (UNIX)
 include_directories(
   ../../../third-party/icu/icu/source/common
+  /usr/local/osquery/include
 )
 link_directories(
   ../../../third-party/gtest/googletest/build/googlemock/gtest
-  ../../../third-party/boost/lib/lin/x64
   ../../../third-party/lightgrep/lightgrep/src/lib/.libs
   ../../../third-party/icu/icu/source/linux_build/lib
+  /usr/local/osquery/lib
 )
 endif()
 
 add_executable( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_SOURCES} ${lightgrep_wrapper_tests_RES} )
-set_property(TARGET lightgrep_wrapper_tests PROPERTY CXX_STANDARD 14)
 
 target_link_libraries( lightgrep_wrapper_tests
   common
@@ -53,10 +53,10 @@ target_link_libraries( lightgrep_wrapper_tests
 elseif (UNIX)
 target_link_libraries( lightgrep_wrapper_tests
   icudata
-  boost_system
-  boost_filesystem
-  boost_thread
-  boost_locale
+  boost_system-mt
+  boost_filesystem-mt
+  boost_thread-mt
+  boost_locale-mt
   pthread
   dl
 )

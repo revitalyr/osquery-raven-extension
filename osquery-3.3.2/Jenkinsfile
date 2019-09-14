@@ -8,20 +8,15 @@ pipeline {
   stages {
     stage('building') {
       steps {
-        dir("osquery/docker") {
+        dir("osquery-3.3.2/docker") {
           sh './docker_build.sh'
         }
-      }
-    }
-    stage('catching tests') {
-      steps {
-        xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(failureThreshold: '1')], tools: [CTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery/docker/build/Testing/**/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)]
       }
     }
   }
   post {
     always {
-      archiveArtifacts artifacts: 'osquery/docker/build/osqueryd', onlyIfSuccessful: true
+      archiveArtifacts artifacts: 'osquery-3.3.2/docker/build/*', onlyIfSuccessful: true
     }
   }
 }
