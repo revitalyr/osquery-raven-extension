@@ -18,8 +18,13 @@
 
 #include "LightGrep.h"
 #include "res_extract.h"
+#include "bin_obj.h"
 
 using namespace finder;
+
+#ifdef __linux__
+RAVEN_INC_BIN_RES(lightgrep_wrapper, "../liblightgrep_wrapper.so");
+#endif
 
 size_t	count(LG_Error const* err) {
 	size_t	cnt{ 0 };
@@ -119,7 +124,7 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 
 	void SetUp() override {
 		using		namespace boost;
-		FilePath	bin_path{ boost::dll::program_location().parent_path() / LightGrep::BINARY_NAME };
+		FilePath	bin_path{ boost::dll::program_location().parent_path() / BINARY_FN };
 
 		try
 		{

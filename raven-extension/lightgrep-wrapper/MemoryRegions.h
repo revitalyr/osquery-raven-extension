@@ -15,6 +15,10 @@ namespace finder {
 		using		MappedFile = boost::iostreams::stream_buffer<boost::iostreams::mapped_file_source>;
 		MappedFile	_mapped_file;
 
-		FileMemoryRegion(FilePath const& fn);
+        FileMemoryRegion(FilePath const& fn)
+            : _mapped_file(fn)
+        {
+            assign(boost::make_iterator_range(_mapped_file->begin(), _mapped_file->end()));
+        }
 	};
 } // namespace finder 

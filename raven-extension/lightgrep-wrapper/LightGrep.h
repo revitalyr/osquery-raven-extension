@@ -67,7 +67,6 @@ namespace finder {
 		virtual char const	  *	name		() const;
 
 		PatternMapHandle		get_pmap_h	() const;
-		static AnsiString const	BINARY_NAME;
 	};
 
 	LightGrepPtr			create();

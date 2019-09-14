@@ -67,6 +67,7 @@ namespace {
 
 
 	bool is_elevated() {
+#ifdef _WIN32
 		using				HandleRef	= std::remove_pointer<HANDLE>::type;
 		using				SafeHandle	= std::unique_ptr<HandleRef, void(*)(HandleRef*)>;
 		bool				yes{ false };
@@ -83,6 +84,9 @@ namespace {
 		}
 
 		return yes;
+#else
+        return true;
+#endif
 	}
 }
 
@@ -207,9 +211,11 @@ void RavenMemLightgrepTest::SetUp() {
 		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
 	ASSERT_EQ(line, "lightgrep_mem_extension started");
 
+#ifdef _WIN32
 	for (auto limit{ now() + START_EXTENSION_TIMEOUT }; now() < limit; std::this_thread::yield())
 		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
 			break;
+#endif
 
 	_osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 }

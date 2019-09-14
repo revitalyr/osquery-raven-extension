@@ -1,5 +1,9 @@
 file( GLOB lightgrep_wrapper_SOURCES *.cpp )
 
+add_compile_definitions(
+    BINARY_FN=\"lightgrep_wrapper\"
+)
+
 include_directories(
   ../common/include
   ../../third-party/boost

@@ -5,14 +5,19 @@ include_directories(
   ..
   ../../common/include
   ../../raven-extension
-  ../../../third-party/boost
+  ../../../osquery-3.3.2/osquery/include
+  ../../../osquery-3.3.2/osquery
   ../../../third-party/lightgrep/lightgrep/include
   ../../../third-party/gtest/googletest/googletest/include
   ../../../common/include
 )
+add_compile_definitions(
+    BINARY_FN=\"lightgrep_wrapper_tests\"
+)
 
 if (WIN32)
 include_directories(
+  ../../../third-party/boost
   ../../../third-party/icu/icu/include
 )
 link_directories(
@@ -31,6 +36,7 @@ link_directories(
   ../../../third-party/gtest/googletest/build/googlemock/gtest
   ../../../third-party/lightgrep/lightgrep/src/lib/.libs
   ../../../third-party/icu/icu/source/linux_build/lib
+  ../../../osquery-3.3.2/osquery/build/linux/osquery
   /usr/local/osquery/lib
 )
 endif()
@@ -39,6 +45,7 @@ add_executable( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_SOURCES} ${lig
 
 target_link_libraries( lightgrep_wrapper_tests
   common
+  osquery
   gtest
   lightgrep
   icuuc
@@ -52,12 +59,27 @@ target_link_libraries( lightgrep_wrapper_tests
 )
 elseif (UNIX)
 target_link_libraries( lightgrep_wrapper_tests
-  icudata
-  boost_system-mt
+  boost_atomic-mt
+  boost_chrono-mt
+  boost_context-mt
+  boost_date_time-mt
   boost_filesystem-mt
-  boost_thread-mt
   boost_locale-mt
-  pthread
+  boost_log-mt
+  boost_log_setup-mt
+  boost_regex-mt
+  boost_serialization-mt
+  boost_system-mt
+  boost_thread-mt
+  boost_wserialization-mt
+  ssl
+  crypto
+  glog
+  gflags
+  thrift
   dl
+  pthread
+  z
+
 )
 endif()

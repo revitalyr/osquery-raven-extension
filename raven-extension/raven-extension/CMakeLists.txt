@@ -5,6 +5,10 @@ if (UNIX)
   list(REMOVE_ITEM extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ram_dump.cpp)
 endif()
 
+add_compile_definitions(
+    BINARY_FN=\"lightgrep_mem_extension\"
+)
+
 include_directories(
   ../common/include
   ../lightgrep-wrapper
@@ -44,7 +48,6 @@ link_directories(
   ../../third-party/lightgrep/lightgrep/src/lib/.libs
   ../../third-party/icu/icu/source/linux_build/lib
   ../../third-party/zlib/zlib
-  ../../osquery-3.3.2/usr/local/osquery/lib
   ../../osquery-3.3.2/osquery/build/linux/osquery
   /usr/local/osquery/lib
 )
@@ -101,6 +104,7 @@ target_link_libraries( lightgrep_mem_extension
   boost_system-mt
   boost_thread-mt
   boost_wserialization-mt
+  boost_iostreams-mt
   ssl
   crypto
   glog

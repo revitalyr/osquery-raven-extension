@@ -7,7 +7,9 @@
 #define BOOST_AUTO_LINK_TAGGED
 #define	NOMINMAX
 
+#ifdef _WIN32
 #include <minwindef.h>
+#endif
 
 #include <memory>
 #include <string>
