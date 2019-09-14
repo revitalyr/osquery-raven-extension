@@ -270,8 +270,8 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 					return res;
 				}
 			}
-		}
 	#endif
+		}
 	}
 	catch (std::exception const& ex) {
 		LOG(ERROR) << typeid(ex).name() <<  ": '" << ex.what();

@@ -42,6 +42,7 @@ link_directories(
   ../../../third-party/gtest/googletest/build/googlemock/gtest
   ../../../third-party/lightgrep/lightgrep/src/lib/.libs
   ../../../third-party/icu/icu/source/linux_build/lib
+  ../../../osquery-3.3.2/osquery/build/linux/osquery
   /usr/local/osquery/lib
 )
 endif()
@@ -77,9 +78,14 @@ elseif (UNIX)
 target_link_libraries( lightgrep_wrapper_tests
   icudata
   boost_system-mt
+  boost_chrono-mt
+  boost_context-mt
   boost_filesystem-mt
   boost_thread-mt
   boost_locale-mt
+  glog
+  gflags
+  thrift
   pthread
   dl
 )
