@@ -159,11 +159,12 @@ void LightgrepMem::tearDown() {
 }
 
 TableColumns LightgrepMem::columns() const {
+	TRACE("LightgrepMem::columns");
 	return {
 		std::make_tuple(FLD_OFFSET, UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_KEYWORD, TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_CONTEXT, TEXT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple("input_file", TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
+		std::make_tuple(FLD_INPUT_FILE, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
 	};
 }
 
@@ -211,44 +212,50 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			return res;
 		}
 
+#if defined(__linux__)
+		if (input_file.empty()) {
+			int r = boost::process::system(_path, "mem.raw");
+			if (r) {
+				LOG(ERROR) << "avml reported error " << r << " during memory dump";
+				return res;
+			}
+			input_file = _path;
+			TRACE("dump created: " << _path);
+		}
+#endif
 		struct LGCB : public finder::Callback {
 			UINT64			  _start = 0;
 			QueryData		& _res;
 			finder::Patterns& _patterns;
+			FilePath        & _input_file;
 
-					LGCB(QueryData &res, finder::Patterns &patterns) : _res {res}, _patterns {patterns} {}
-			void	operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override 
-							{
-								Row	r;
-								r[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-								r[FLD_KEYWORD] = _patterns.at(keyword_index)._pattern;
-								r[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
-								_res.push_back(r);
-								TRACE("Row: '" << to_string(r) << "'");
-							}
-		}			lightgrep_callback{ res, patterns };
-		auto		ram_callback = [&lg, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
-							{
-								lightgrep_callback._start = start;
-								if (auto err = lg->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, lightgrep_callback)) {
-									LOG_ERROR(lg->to_string(err));
-								}
+			LGCB(QueryData &res, finder::Patterns &patterns, FilePath &input_file)
+				: _res{ res }, _patterns{ patterns }, _input_file{ input_file } {}
 
-								return true; // continue
-							};
-#if defined(__linux__)
-        if (input_file.empty()) {
-            int r = boost::process::system(_path, "mem.raw");
-            if (r) {
-                LOG(ERROR) << "avml reported error " << r << " during memory dump";
-                return res;
-            }
-            input_file = _path;
-            TRACE("dump created: " << _path);
-        }
-#endif
+			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override
+			{
+				Row	r;
+				r[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
+				r[FLD_KEYWORD] = _patterns.at(keyword_index)._pattern;
+				r[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
+				if (!_input_file.empty()) {
+					r[FLD_INPUT_FILE] = _input_file.string();
+				}
+				_res.push_back(r);
+				TRACE("Row: '" << to_string(r) << "'");
+			}
+		} lightgrep_callback { res, patterns, input_file };
+		auto ram_callback = [&lg, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
+			{
+				lightgrep_callback._start = start;
+				if (auto err = lg->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, lightgrep_callback)) {
+					LOG_ERROR(lg->to_string(err));
+				}
+
+				return true; // continue
+			};
 		if (!input_file.empty()) {
-			finder::FileMemoryRegion	region(input_file);
+			finder::FileMemoryRegion region(input_file);
 
 			if (auto err = lg->search(region, 0, lightgrep_callback)) {
 				LOG_ERROR(lg->to_string(err));

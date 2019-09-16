@@ -26,7 +26,7 @@ namespace {
 	AnsiString	PIPE_PATH				{ R"(\\.\pipe\shell.em)" };
 	FilePath	BIN_PATH				{ boost::dll::program_location().parent_path().string() };
 	char const	MEMKEEPER_BINARY[]		{ "memkeeper" };
-	char const	LGM_EXTENSION_BINARY[]	{ "lightgrep-mem-extension" };
+	char const	LGM_EXTENSION_BINARY[]	{ "lightgrep_mem_extension" };
 	char const	LGM_EXTENSION_NAME[]	{ "lightgrep_mem_extension" };
 
 	Duration	START_EXTENSION_TIMEOUT	{ 10h };
