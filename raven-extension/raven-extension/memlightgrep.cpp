@@ -141,8 +141,6 @@ Status LightgrepMem::setUp() {
 			LOG_ERROR("cannot load lightgrep_wrapper");
 			Status(Error::cannot_load_lightgrep_wrapper, "cannot load lightgrep_wrapper");
 		}
-
-		_lightgrep = boost::dll::import_alias<finder::LightGrepPtr()>(_module, "create_instance")();
 	}
 	catch (std::exception const& ex) {
 		return Status(Error::exception, ex.what());
@@ -176,8 +174,10 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		FilePath			input_file;
 		finder::Patterns	patterns;
 
-		if (!_lightgrep) {
-			LOG_ERROR("_lightgrep is not ready");
+		finder::LightGrepPtr lg = boost::dll::import_alias<finder::LightGrepPtr()>(_module, "create_instance")();
+
+		if (!lg) {
+			LOG_ERROR("can't load lightgrep instance");
 			return res;
 		}
 
@@ -206,8 +206,8 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		AnsiStringArray		default_encodings{ "UTF-8" };
 		LG_ProgramOptions	prog_opts{ static_cast<char>(finder::Automaton::NFA) };
 
-		if (auto err = _lightgrep->setup(patterns, default_encodings, prog_opts)) {
-			LOG(ERROR) << "lightgrep->setup failed: '" << _lightgrep->to_string(err) << "'";
+		if (auto err = lg->setup(patterns, default_encodings, prog_opts)) {
+			LOG(ERROR) << "lightgrep->setup failed: '" << lg->to_string(err) << "'";
 			return res;
 		}
 
@@ -221,17 +221,17 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 							{
 								Row	r;
 								r[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-								r[FLD_KEYWORD] = _patterns.at(/*keyword_index*/0)._pattern;
+								r[FLD_KEYWORD] = _patterns.at(keyword_index)._pattern;
 								r[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
 								_res.push_back(r);
 								TRACE("Row: '" << to_string(r) << "'");
 							}
 		}			lightgrep_callback{ res, patterns };
-		auto		ram_callback = [this, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
+		auto		ram_callback = [&lg, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
 							{
 								lightgrep_callback._start = start;
-								if (auto err = _lightgrep->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, lightgrep_callback)) {
-									LOG_ERROR(_lightgrep->to_string(err));
+								if (auto err = lg->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, lightgrep_callback)) {
+									LOG_ERROR(lg->to_string(err));
 								}
 
 								return true; // continue
@@ -250,8 +250,8 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		if (!input_file.empty()) {
 			finder::FileMemoryRegion	region(input_file);
 
-			if (auto err = _lightgrep->search(region, 0, lightgrep_callback)) {
-				LOG_ERROR(_lightgrep->to_string(err));
+			if (auto err = lg->search(region, 0, lightgrep_callback)) {
+				LOG_ERROR(lg->to_string(err));
 			}
 		}
 		else {

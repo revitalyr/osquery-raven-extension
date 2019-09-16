@@ -20,7 +20,6 @@
 class LightgrepMem : public osquery::TablePlugin {
 	using 					shared_library = boost::dll::shared_library;
 	shared_library			_module;
-	finder::LightGrepPtr	_lightgrep;
 	FilePath				_path;
 
 	osquery::TableColumns	columns() const override;
