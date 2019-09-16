@@ -214,13 +214,13 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 
 #if defined(__linux__)
 		if (input_file.empty()) {
-			int r = boost::process::system(_path, "mem.raw");
+			input_file = "/tmp/mem.raw";
+			int r = boost::process::system(_path, input_file);
 			if (r) {
 				LOG(ERROR) << "avml reported error " << r << " during memory dump";
 				return res;
 			}
-			input_file = _path;
-			TRACE("dump created: " << _path);
+			TRACE("dump created: " << input_file);
 		}
 #endif
 		struct LGCB : public finder::Callback {
