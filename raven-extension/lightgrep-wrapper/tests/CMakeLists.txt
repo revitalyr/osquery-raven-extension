@@ -8,12 +8,12 @@ include_directories(
   ..
   ../../common/include
   ../../raven-extension
-  ../../../third-party/boost
   ../../../third-party/lightgrep/lightgrep/include
   ../../../third-party/gtest/googletest/googletest/include
   ../../../common/include
   ../../../osquery-3.3.2/osquery/include
   ../../../osquery-3.3.2/osquery
+  C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
 )
 
 if (WIN32)
@@ -28,9 +28,9 @@ include_directories(
 link_directories(
   ../../../osquery-3.3.2/osquery/build/windows10/osquery/RelWithDebInfo
   ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/x64-Release
-  ../../../third-party/boost/lib/win/x64
   ../../../third-party/lightgrep/x64/Release
   ../../../third-party/icu/icu/lib64
+  C:/ProgramData/chocolatey/lib/boost-msvc14/local/lib
 )
 ENABLE_LANGUAGE(RC)
 elseif (UNIX)
@@ -60,11 +60,11 @@ target_link_libraries( lightgrep_wrapper_tests
 if (WIN32)
 target_link_libraries( lightgrep_wrapper_tests
   icudt
-  libboost_system-mt-s-x64
-  libboost_filesystem-mt-s-x64
-  libboost_chrono-mt-s-x64
-  libboost_thread-mt-s-x64
-  libboost_context-mt-s-x64
+  libboost_system-mt-s
+  libboost_filesystem-mt-s
+  libboost_chrono-mt-s
+  libboost_thread-mt-s
+  libboost_context-mt-s
   C:/ProgramData/chocolatey/lib/glog/local/lib/glog.lib
   C:/ProgramData/chocolatey/lib/thrift-dev/local/lib/thriftmt.lib
   C:/ProgramData/chocolatey/lib/gflags-dev/local/lib/gflags_static.lib

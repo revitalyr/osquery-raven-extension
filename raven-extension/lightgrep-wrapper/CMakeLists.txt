@@ -6,10 +6,10 @@ add_compile_definitions(
 
 include_directories(
   ../common/include
-  ../../third-party/boost
   ../../third-party/icu/icu/include
   ../../third-party/lightgrep/lightgrep/include
   ../../third-party/gtest/googletest/googletest/include
+  C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
 )
 if (UNIX)
 include_directories(
@@ -19,9 +19,9 @@ endif()
 
 if (WIN32)
 link_directories(
-  ../../third-party/boost/lib/win/x64
   ../../third-party/lightgrep/x64/Release
   ../../third-party/icu/icu/lib64
+  C:/ProgramData/chocolatey/lib/boost-msvc14/local/lib
 )
 elseif (UNIX)
 link_directories(
@@ -50,7 +50,7 @@ elseif (UNIX)
 target_link_libraries( lightgrep_wrapper
   dl
   icudata
-  boost_system-mt
+  boost_system-mt-s
   pthread
 )
 endif()

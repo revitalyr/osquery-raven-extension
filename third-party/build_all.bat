@@ -12,7 +12,7 @@ goto %CMD%
 
 :build
 setlocal enableDelayedExpansion
-for %%x in (boost icu gtest lightgrep) do (
+for %%x in (icu gtest lightgrep) do (
 	pushd %%x
 	cmd /c build.bat
 	if !ERRORLEVEL! neq 0 (

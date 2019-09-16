@@ -1,7 +1,7 @@
 file( GLOB common_SOURCES *.cpp )
 include_directories(
   include
-  ../../third-party/boost
+  C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
 )
 if (UNIX)
 include_directories(
