@@ -50,7 +50,7 @@ elseif (UNIX)
 target_link_libraries( lightgrep_wrapper
   dl
   icudata
-  boost_system-mt-s
+  boost_system-mt
   pthread
 )
 endif()
