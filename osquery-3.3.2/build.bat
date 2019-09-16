@@ -61,8 +61,8 @@ IF %ERRORLEVEL% neq 0 (exit -1)
 mkdir osquery\build\windows10
 pushd osquery\build\windows10
 cmake ../../ -G "Visual Studio 16 2019" -A x64 -T v142
-msbuild /p:Configuration=Release,Platform=x64 /m /target:libosquery OSQUERY.sln
-msbuild /p:Configuration=RelWithDebInfo,Platform=x64 /m /target:libosquery OSQUERY.sln
+msbuild /p:Configuration=Release,Platform=x64 /m /target:libosquery,shell OSQUERY.sln
+msbuild /p:Configuration=RelWithDebInfo,Platform=x64 /m /target:libosquery,shell OSQUERY.sln
 popd
 
 exit /b 0

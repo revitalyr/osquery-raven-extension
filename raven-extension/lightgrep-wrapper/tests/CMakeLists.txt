@@ -26,7 +26,7 @@ include_directories(
   C:/ProgramData/chocolatey/lib/openssl/local/include
 )
 link_directories(
-  ../../../osquery-3.3.2/osquery/build/windows10/osquery/RelWithDebInfo
+  ../../../osquery-3.3.2/osquery/build/windows10/osquery/Release
   ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/x64-Release
   ../../../third-party/lightgrep/x64/Release
   ../../../third-party/icu/icu/lib64

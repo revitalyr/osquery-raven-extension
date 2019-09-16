@@ -41,7 +41,7 @@ if (WIN32)
 link_directories(
   ../../third-party/lightgrep/x64/Release
   ../../third-party/icu/icu/lib64
-  ../../osquery-3.3.2/osquery/build/windows10/osquery/RelWithDebInfo
+  ../../osquery-3.3.2/osquery/build/windows10/osquery/Release
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/lib
   C:/ProgramData/chocolatey/lib/openssl/local/lib
 )
