@@ -2,7 +2,7 @@
 docker build . -t osquery
 rm -rf build ../osquery ../usr
 mkdir build && chmod a+w build
-docker run -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bash -c "bash << COMMANDS
+docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bash -c "bash << COMMANDS
     set -x
     (wget https://github.com/Kitware/CMake/releases/download/v3.15.3/cmake-3.15.3.tar.gz && tar -xzvf cmake-3.15.3.tar.gz && pushd cmake-3.15.3 && ./configure && sudo make install && popd && rm -rf cmake-3.15.3*)
     cp -r /osquery/* osquery
