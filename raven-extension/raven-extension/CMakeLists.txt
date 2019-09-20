@@ -5,10 +5,17 @@ if (UNIX)
   list(REMOVE_ITEM extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ram_dump.cpp)
 endif()
 
+if (WIN32)
 add_compile_definitions(
     BINARY_FN=\"lightgrep_mem_extension\"
     DUMP_PROCESS="memkeeper.exe"
 )
+elseif (UNIX)
+add_compile_definitions(
+    BINARY_FN=\"lightgrep_wrapper\"
+    DUMP_PROCESS="memkeeper"
+)
+endif()
 
 include_directories(
   ../common/include

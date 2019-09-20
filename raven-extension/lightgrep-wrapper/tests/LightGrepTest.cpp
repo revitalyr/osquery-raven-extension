@@ -154,7 +154,31 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	};
 };
 
-TEST_P(LightGrepTest, Search) {
+TEST_F(LightGrepTest, DISABLED_Crash) {
+	using namespace boost;
+	AnsiStringArray	patterns{ "123", "abc", "ABC" };
+	AnsiStringArray	encodings{ "UTF-8", "UTF-16LE" };
+	AnsiString		search_region{ "***** 123 abc ABC *****" };
+
+	LG_ProgramOptions	prog_opts{ static_cast<char>(Automaton::NFA) };
+	char const* beg = &*search_region.begin();
+	CallbackImpl		cb(patterns.size());
+	Patterns p;
+	for (auto const& s : patterns)
+		p.push_back({ s, PatternKind::FixedString, CaseSensitive::Yes });
+
+	using			Creator = boost::function<LightGrepPtr()>;
+	Creator			creator = dll::import_alias<LightGrepPtr()>(boost::dll::program_location().parent_path() / BINARY_FN,
+		"create_instance", dll::load_mode::append_decorations);
+	LightGrepPtr	worker = creator();
+	LG_ErrorPtr err;
+	EXPECT_FALSE((err = _worker->setup(p, encodings, prog_opts))) << _worker->to_string(err);
+	EXPECT_FALSE((err = _worker->search(MemoryRegion(beg, beg + search_region.length()), 0, cb))) << _worker->to_string(err);
+	Counts expected_hits{ 1,1,1 };
+	EXPECT_EQ(cb._hit_count, expected_hits);
+}
+
+TEST_P(LightGrepTest, DISABLED_Search) {
 	TestParams const  &	params{ GetParam() };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(params._automaton_kind) };
 	char const		  *	beg = &*params._search_region.begin();

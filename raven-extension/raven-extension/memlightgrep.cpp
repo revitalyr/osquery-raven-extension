@@ -264,6 +264,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		else {
 	#if defined(_WIN32)
 			if (strcmp(CMAKE_INTDIR, "Release") == 0) {
+				LOG_ERROR("Live memory dump!");
 				if (!DumpMemoryToCallback(ram_callback)) {
 					LOG_ERROR("can't dump memory on live system!");
 					return res;
@@ -271,7 +272,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			}
 			else {
 				if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-					LOG_ERROR("can't dump memory on live system!");
+					LOG_ERROR("can't dump memory process " DUMP_PROCESS);
 					return res;
 				}
 			}

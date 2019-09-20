@@ -1,8 +1,14 @@
 file( GLOB lightgrep_wrapper_SOURCES *.cpp )
 
+if (WIN32)
+add_compile_definitions(
+    BINARY_FN=\"lightgrep_wrapper.dll\"
+)
+elseif (UNIX)
 add_compile_definitions(
     BINARY_FN=\"lightgrep_wrapper\"
 )
+endif()
 
 include_directories(
   ../common/include
