@@ -25,11 +25,15 @@ using			LogLine		= std::future<AnsiString>;
 namespace {
 	char const	OSQUERY_SHELL[]			{ "osqueryi" };
 	char const	MEMKEEPER_SHELL[]		{ "memkeeper" };
-	AnsiString	PIPE_PATH				{ R"(\\.\pipe\shell.em)" };
 	FilePath	BIN_PATH				{ boost::dll::program_location().parent_path().string() };
 	char const	MEMKEEPER_BINARY[]		{ "memkeeper" };
 	char const	LGM_EXTENSION_BINARY[]	{ "lightgrep_mem_extension" };
 	char const	LGM_EXTENSION_NAME[]	{ "lightgrep_mem_extension" };
+#ifdef _WIN32
+    AnsiString	PIPE_PATH				{ R"(\\.\pipe\shell.em)" };
+#else
+	AnsiString	PIPE_PATH				{ R"(/tmp/shell.em)" };
+#endif
 
 	Duration	START_EXTENSION_TIMEOUT	{ 10h };
 	Duration	STOP_EXTENSION_TIMEOUT	{ 10s };
