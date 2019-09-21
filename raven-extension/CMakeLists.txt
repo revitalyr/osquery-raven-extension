@@ -41,6 +41,4 @@ add_dependencies( lightgrep_wrapper_tests lightgrep_wrapper )
 add_dependencies( lightgrep_mem_extension common )
 add_dependencies( lightgrep_mem_extension lightgrep_wrapper )
 
-if (WIN32)
-  add_subdirectory( memkeeper )
-endif()
+add_subdirectory( memkeeper )
