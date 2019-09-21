@@ -4,6 +4,10 @@
 
 #ifdef _WIN32
 #define sleep _sleep
+#define POINTER "0x%p"
+#else
+#include <unistd.h>
+#define POINTER "%p"
 #endif
 
 int main(int argc, char* argv[])
@@ -19,7 +23,7 @@ int main(int argc, char* argv[])
 		char* p = (char*)malloc(strlen(s) + 1);
 		memcpy(p, s, strlen(s) + 1);
 
-		printf("0x%p\n", p);
+		printf(POINTER "\n", p);
 		fflush(stdout);
 	}
 
