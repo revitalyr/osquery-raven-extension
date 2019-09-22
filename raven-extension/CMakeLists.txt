@@ -16,6 +16,7 @@ if (UNIX)
   )
 elseif(WIN32)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  set(CMAKE_CXX_FLAGS "/EHsc")
   add_compile_definitions(
     OSQUERY_BUILD_PLATFORM=windows
     OSQUERY_BUILD_DISTRO=windows10
