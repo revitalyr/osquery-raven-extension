@@ -14,7 +14,6 @@ include_directories(
   ../common/include
   ../../third-party/icu/icu/include
   ../../third-party/lightgrep/lightgrep/include
-  ../../third-party/gtest/googletest/googletest/include
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
 )
 if (UNIX)
@@ -25,7 +24,7 @@ endif()
 
 if (WIN32)
 link_directories(
-  ../../third-party/lightgrep/x64/Release
+  ../../third-party/lightgrep/$(Platform)/$(Configuration)
   ../../third-party/icu/icu/lib64
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/lib
 )
@@ -43,12 +42,12 @@ add_library( lightgrep_wrapper SHARED ${lightgrep_wrapper_SOURCES} )
 target_link_libraries( lightgrep_wrapper
   common
   lightgrep
-  icuuc
+  icuuc$<$<CONFIG:Debug>:d>
 )
 
 if (WIN32)
 target_link_libraries( lightgrep_wrapper
-  icudt
+  icudt$<$<CONFIG:Debug>:d>
   C:/ProgramData/chocolatey/lib/openssl/local/lib/ssleay32.lib
   C:/ProgramData/chocolatey/lib/openssl/local/lib/libeay32.lib
 )
@@ -64,9 +63,9 @@ endif()
 if (WIN32)
 add_custom_command(TARGET lightgrep_wrapper POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory
-        "$(OutputPath)../Release"
+        "$(OutputPath)../$(Configuration)"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "$(OutputPath)lightgrep_wrapper.dll"
-        "$(OutputPath)../Release/"
+        "$(OutputPath)../$(Configuration)/"
 )
 endif()
