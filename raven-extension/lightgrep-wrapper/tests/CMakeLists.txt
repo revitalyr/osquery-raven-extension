@@ -33,9 +33,9 @@ include_directories(
   C:/ProgramData/chocolatey/lib/openssl/local/include
 )
 link_directories(
-  ../../../osquery-3.3.2/osquery/build/windows10/osquery/Release
-  ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/x64-Release
-  ../../../third-party/lightgrep/x64/Release
+  ../../../osquery-3.3.2/osquery/build/windows10/osquery/$(Configuration)
+  ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/$(Platform)-$(Configuration)
+  ../../../third-party/lightgrep/$(Platform)/$(Configuration)
   ../../../third-party/icu/icu/lib64
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/lib
 )
@@ -59,9 +59,9 @@ add_executable( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_SOURCES} ${lig
 target_link_libraries( lightgrep_wrapper_tests
   common
   osquery
-  gtest
+  gtest$<$<CONFIG:Debug>:d>
   lightgrep
-  icuuc
+  icuuc$<$<CONFIG:Debug>:d>
 )
 
 if (WIN32)
