@@ -187,7 +187,7 @@ void RavenMemLightgrepTest::SetUp() {
 	clean();
 	ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
 	ASSERT_FALSE(memkeeper_path.empty()) << "Could not find path to '" << MEMKEEPER_SHELL << "'";
-	ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << LGM_EXTENSION_BINARY << "'";
+	ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << LGM_EXTENSION_BINARY << "' relative to '" << BIN_PATH.string() << "'";
 
 	_osqueryi = bp::child(	  shell_path
 							, bp::args += {	  "--allow_unsafe"
