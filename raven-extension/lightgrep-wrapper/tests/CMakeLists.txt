@@ -65,21 +65,24 @@ target_link_libraries( lightgrep_wrapper_tests
 )
 
 if (WIN32)
+target_link_options(lightgrep_wrapper_tests PRIVATE /ignore:4099)
+
 target_link_libraries( lightgrep_wrapper_tests
   icudt
-  libboost_system-mt-s
-  libboost_filesystem-mt-s
-  libboost_chrono-mt-s
-  libboost_thread-mt-s
-  libboost_context-mt-s
-  C:/ProgramData/chocolatey/lib/glog/local/lib/glog.lib
-  C:/ProgramData/chocolatey/lib/thrift-dev/local/lib/thriftmt.lib
-  C:/ProgramData/chocolatey/lib/gflags-dev/local/lib/gflags_static.lib
+  libboost_system-mt-s$<$<CONFIG:Debug>:gd>
+  libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>
+  libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>
+  libboost_thread-mt-s$<$<CONFIG:Debug>:gd>
+  libboost_context-mt-s$<$<CONFIG:Debug>:gd>
+  C:/ProgramData/chocolatey/lib/glog/local/lib/glog$<$<CONFIG:Debug>:_dbg>.lib
+  C:/ProgramData/chocolatey/lib/thrift-dev/local/lib/thriftmt$<$<CONFIG:Debug>:d_dbg>.lib
+  C:/ProgramData/chocolatey/lib/gflags-dev/local/lib/gflags_static$<$<CONFIG:Debug>:_dbg>.lib
   C:/ProgramData/chocolatey/lib/openssl/local/lib/ssleay32.lib
   C:/ProgramData/chocolatey/lib/openssl/local/lib/libeay32.lib
   Version.lib
   Netapi32.lib
   wbemuuid.lib
+  bcrypt.lib
 )
 elseif (UNIX)
 target_link_libraries( lightgrep_wrapper_tests
