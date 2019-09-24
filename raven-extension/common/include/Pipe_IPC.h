@@ -1,0 +1,27 @@
+//Pipe_IPC.h
+#pragma once
+
+#include <boost/interprocess/ipc/message_queue.hpp>
+
+#include "base_types.h"
+
+namespace raven_ipc_ns {
+	namespace ipc = boost::interprocess;
+
+	struct Pipe {
+		ipc::message_queue	_pipe;
+		size_t				_size;
+
+							Pipe	(AnsiString const & name, size_t size, size_t max_msg);
+							Pipe	(AnsiString const & name, size_t size);
+							~Pipe	();
+		bool				send	(AnsiString const & msg, TimeSpan time_out);
+		bool				receive	(AnsiString       & msg, TimeSpan time_out);
+		static void			remove	(AnsiString const & name);
+	};
+
+	template<typename T>
+	inline Pipe& operator<<(Pipe& pipe, T const& x) {
+		return pipe;
+	}
+} //namespace raven_ipc_ns
