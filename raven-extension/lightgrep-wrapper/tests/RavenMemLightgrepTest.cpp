@@ -175,10 +175,12 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, Where expr, P
 
 void RavenMemLightgrepTest::SetUp() {
 	using namespace	boost;
+	using			PATH = std::vector<FilePath>;
 	AnsiString		line;
+	PATH			path{ BIN_PATH };
 	FilePath		shell_path{ bp::search_path(OSQUERY_SHELL) };
-	FilePath		memkeeper_path{ bp::search_path(MEMKEEPER_SHELL) };
-	FilePath		extension_path{ bp::search_path(LGM_EXTENSION_BINARY, {BIN_PATH}) };
+	FilePath		memkeeper_path{ bp::search_path(MEMKEEPER_SHELL, path) };
+	FilePath		extension_path{ bp::search_path(LGM_EXTENSION_BINARY, path) };
 
 	_memkeeper_dir = TempDir::create("memkeeper");
 
