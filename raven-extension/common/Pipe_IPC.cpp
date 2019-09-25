@@ -13,18 +13,19 @@ inline ptime deadline(TimeSpan time_out) {
 	return from_time_t(SystemClock::to_time_t(SystemClock::now() + time_out));
 }
 
-Pipe::Pipe(AnsiString const & name, size_t size, size_t max_msg) 
-	: _pipe(ipc::create_only, name.c_str(), max_msg, size)
-	, _size(size)
+Pipe::Pipe(AnsiString const & name, size_t size_buf, size_t max_msg)
+	: _name{ name }
+	, _pipe{ ipc::create_only, name.c_str(), max_msg, size_buf }
+	, _size_buf{ size_buf }
 { }
 
-Pipe::Pipe(AnsiString const & name, size_t size)
-	: _pipe(ipc::open_only, name.c_str())
-	, _size(size)
+Pipe::Pipe(AnsiString const & name, size_t size_buf)
+	: _name{ name }
+	, _pipe{ ipc::open_only, name.c_str() }
+	, _size_buf{ size_buf }
 { }
 
 Pipe::~Pipe(){
-	*this << std::endl;
 }
 
 bool Pipe::send(AnsiString const & msg, TimeSpan time_out) {
@@ -32,7 +33,7 @@ bool Pipe::send(AnsiString const & msg, TimeSpan time_out) {
 }
 
 bool Pipe::receive(AnsiString & msg, TimeSpan time_out) {
-	std::vector<char>				buffer(_size);
+	std::vector<char>				buffer(_size_buf);
 	unsigned int					priority;
 	ipc::message_queue::size_type	recvd_size;
 
@@ -45,6 +46,7 @@ bool Pipe::receive(AnsiString & msg, TimeSpan time_out) {
 }
 
 void Pipe::remove(AnsiString const & name) {
+	ipc::message_queue::remove(name.c_str());
 }
 
 } //namespace raven_ipc_ns
