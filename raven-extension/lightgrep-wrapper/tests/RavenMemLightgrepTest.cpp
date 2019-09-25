@@ -18,9 +18,6 @@
 #include "TempFiles.h"
 
 using namespace	std::literals;
-//using namespace	boost;
-
-using			LogLine		= std::future<AnsiString>;
 
 namespace {
 	char const	OSQUERY_SHELL[]			{ "osqueryi" };
@@ -35,43 +32,9 @@ namespace {
 	AnsiString	PIPE_PATH				{ R"(/tmp/shell.em)" };
 #endif
 
-	Duration	START_EXTENSION_TIMEOUT	{ 10h };
-	Duration	STOP_EXTENSION_TIMEOUT	{ 10s };
-	Duration	LOG_EXTENSION_TIMEOUT	{ 10s };
-
-	long		g_last_pos              { 0 };
-
-	bool get_ext_log_line(AnsiString& line, Duration const &timeout) {
-		using			FileGuard = std::shared_ptr<FILE>;
-		
-		for (auto limit = now() + timeout; now() < limit; std::this_thread::yield()) {
-			FileGuard	ext_log{ fopen(TRACE_FILENAME, "rt"), &fclose };
-
-			if (FILE * file = ext_log.get()) {
-				if (fseek(file, g_last_pos, SEEK_SET) == 0) {
-
-					line.resize(0);
-
-					while (!feof(file)) {
-						auto	ch = fgetc(file);
-
-						if (ch == '\n') {
-							std::cout << line << std::endl;
-							g_last_pos = ftell(file);
-							return true;
-						}
-
-						line += ch;
-					}
-				}
-			}
-			else
-				throw std::runtime_error("Could not open '" TRACE_FILENAME "'");
-		}
-
-		return false;
-	}
-
+	TimeSpan	START_EXTENSION_TIMEOUT	{ Minutes(100) };
+	TimeSpan	STOP_EXTENSION_TIMEOUT	{ Seconds(10) };
+	TimeSpan	LOG_EXTENSION_TIMEOUT	{ Seconds(10) };
 
 	bool is_elevated() {
 #ifdef _WIN32
@@ -98,9 +61,7 @@ namespace {
 }
 
 void RavenMemLightgrepTest::clean() {
-	boost::system::error_code	ec;
-
-	fs::remove(TRACE_FILENAME, ec);
+	Pipe::remove(TRACE_PIPENAME);
 }
 
 AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Where expr) {
@@ -173,6 +134,17 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, Where expr, P
 	ASSERT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
 }
 
+RavenMemLightgrepTest::RavenMemLightgrepTest() 
+	: _memkeeper_dir{ TempDir::create("memkeeper") }
+{ 
+	clean();
+	_report_pipe = std::move(std::make_unique<Pipe>(TRACE_PIPENAME, PIPESIZE, 1));
+}
+
+RavenMemLightgrepTest::~RavenMemLightgrepTest() {
+	clean();
+}
+
 void RavenMemLightgrepTest::SetUp() {
 	using namespace	boost;
 	using			PATH = std::vector<FilePath>;
@@ -182,11 +154,7 @@ void RavenMemLightgrepTest::SetUp() {
 	FilePath		memkeeper_path{ bp::search_path(MEMKEEPER_SHELL, path) };
 	FilePath		extension_path{ bp::search_path(LGM_EXTENSION_BINARY, path) };
 
-	_memkeeper_dir = TempDir::create("memkeeper");
-
 	ASSERT_TRUE(is_elevated());
-
-	clean();
 	ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
 	ASSERT_FALSE(memkeeper_path.empty()) << "Could not find path to '" << MEMKEEPER_SHELL << "'";
 	ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << LGM_EXTENSION_BINARY << "' relative to '" << BIN_PATH.string() << "'";
@@ -203,22 +171,16 @@ void RavenMemLightgrepTest::SetUp() {
 
 	ASSERT_TRUE(_osqueryi.running());
 
-	g_last_pos = 0;
+	ASSERT_TRUE(_report_pipe->receive(line, START_EXTENSION_TIMEOUT))
+		<< "'" << _report_pipe->_name << "' no messages within " << to_string(START_EXTENSION_TIMEOUT);
+	ASSERT_EQ(line, "LightgrepMem::columns\n");
 
-	auto	ext_log_ready{ std::async([]() {while (!fs::exists(TRACE_FILENAME)) std::this_thread::yield(); }) };
-	ASSERT_EQ(ext_log_ready.wait_for(START_EXTENSION_TIMEOUT), std::future_status::ready)
-		<< "'" << TRACE_FILENAME << "' not ready within " << to_string(START_EXTENSION_TIMEOUT);
-
-	ASSERT_TRUE(get_ext_log_line(line, START_EXTENSION_TIMEOUT))
-		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
-	ASSERT_EQ(line, "LightgrepMem::columns");
-
-	ASSERT_TRUE(get_ext_log_line(line, START_EXTENSION_TIMEOUT))
-		<< "'" << TRACE_FILENAME << "' no output within " << to_string(START_EXTENSION_TIMEOUT);
-	ASSERT_EQ(line, "lightgrep_mem_extension started");
+	ASSERT_TRUE(_report_pipe->receive(line, START_EXTENSION_TIMEOUT))
+		<< "'" << _report_pipe->_name << "' no messages within " << to_string(START_EXTENSION_TIMEOUT);
+	ASSERT_EQ(line, "lightgrep_mem_extension started\n");
 
 #ifdef _WIN32
-	for (auto limit{ now() + START_EXTENSION_TIMEOUT }; now() < limit; std::this_thread::yield())
+	for (auto limit{ SystemClock::now() + START_EXTENSION_TIMEOUT }; SystemClock::now() < limit; std::this_thread::yield())
 		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
 			break;
 #endif

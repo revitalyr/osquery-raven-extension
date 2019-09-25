@@ -9,7 +9,7 @@
 
 #include "base_types.h"
 #include "TempFiles.h"
-//#include "ShadowLoggerPlugin.h"
+#include "Pipe_IPC.h"
 
 namespace	bp = boost::process;
 using		Rows = osquery::QueryData;
@@ -22,32 +22,34 @@ enum class Where {
 struct RavenMemLightgrepTest 
 	: public ::testing::Test 
 {
-	using           Pointers = std::set<void const*>;
+	using           Pointers	= std::set<void const*>;
 	using			CmdStream	= bp::opstream;
 	using			OutStream	= bp::ipstream;
 	using			ClientOSQPtr= std::unique_ptr<osquery::ExtensionManagerClient>;
-	//using			Logger		= osquery_ext::ShadowLoggerPlugin;
-	//using			LoggerPtr	= std::unique_ptr<Logger>;
+	using			PipePtr		= std::unique_ptr<raven_ipc_ns::Pipe>;
 
 	bp::child		_osqueryi;
 	bp::child		_memkeeper;
 	CmdStream		_osq_cmd;
 	ClientOSQPtr	_osq_client;
-	//LoggerPtr		_logger;
+	PipePtr			_report_pipe;
 
 	TempDir::Ptr	_memkeeper_dir;
 	
 
+					RavenMemLightgrepTest();
+					~RavenMemLightgrepTest();
 	void			SetUp()	override;
 	void			TearDown() override;
 
 	void			start_memkeeper(AnsiStringArray const& args, Pointers& pointers);
 
-	void			clean();
 	void			query(AnsiStringArray const&patterns, 
 						  Where					expr, 
-						  Pointers const&		known,
+						  Pointers const	   &known,
 						  Rows				   &result);
+
+	static void		clean();
 	static
 		AnsiString	make_sql(AnsiStringArray const& patterns, Where expr);
 };
