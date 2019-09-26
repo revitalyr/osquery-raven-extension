@@ -233,7 +233,7 @@ TEST_F(RavenMemLightgrepTest, DISABLED_RegexSearch) {
 		"\nresult: '" << to_string(result) << "'";
 }
 
-TEST_F(RavenMemLightgrepTest, SimpleSearch) {
+TEST_F(RavenMemLightgrepTest, DISABLED_SimpleSearch) {
 	using			RowsSet = std::set<Rows::value_type>;
 	auto			is_same{ [](Rows const& r1, Rows const& r2) {
 									return RowsSet{r1.begin(), r1.end()} == RowsSet{r2.begin(), r2.end()};
