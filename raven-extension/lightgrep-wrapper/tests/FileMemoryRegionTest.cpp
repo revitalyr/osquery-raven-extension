@@ -33,7 +33,7 @@ void FileMemoryRegionTest::SetUp() {
 	}
 }
 
-TEST_F(FileMemoryRegionTest, SimpleSearch) {
+TEST_F(FileMemoryRegionTest, DISABLED_SimpleSearch) {
 	Rows		result;
 	AnsiString	sql{ make_sql({PAT1/*, PAT2, PAT3*/}, Where::EQ) };
 
