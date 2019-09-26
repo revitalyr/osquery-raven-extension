@@ -145,8 +145,8 @@ namespace finder {
 			if (!err)
 				_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
 
-			//std::cerr << "\n" << *(_program->Impl) << "\n";
-			//writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
+			std::cerr << "\n" << *(_program->Impl) << "\n";
+			writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
 
 			_fsm.reset();
 		}
@@ -159,11 +159,14 @@ namespace finder {
 
 	LG_ErrorPtr LightGrep::search(MemoryRegion const& region, uint64_t start_offset, void* user_data, LG_HITCALLBACK_FN callback_fn) {
 		LG_ErrorPtr			err{ nullptr, lg_free_error };
+		char const		  *	start{ boost::begin(region) };
+		char const		  *	end{ boost::end(region) };
+		LG_ContextOptions	options{ start_offset,  std::distance(start, end) };
 
 		if (_program) {
-			_context = ContextHandlePtr{ lg_create_context(_program.get(), nullptr), lg_destroy_context };
+			_context = ContextHandlePtr{ lg_create_context(_program.get(), &options), lg_destroy_context };
 
-			lg_search(_context.get(), boost::begin(region), boost::end(region), start_offset, user_data, callback_fn);
+			lg_search(_context.get(), start, end, start_offset, user_data, callback_fn);
 			lg_closeout_search(_context.get(), user_data, callback_fn);
 		}
 		else
