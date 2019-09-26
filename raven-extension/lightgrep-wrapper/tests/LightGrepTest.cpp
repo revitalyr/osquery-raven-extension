@@ -148,33 +148,35 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 		CallbackImpl(size_t N) : _hit_count(N) {}
 		void operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
 			++_hit_count.at(keyword_index);
-			//AnsiString	text{ region.begin() + start, region.begin() + end };
-			//std::cout << "_hit_count[" << keyword_index << "]: " << _hit_count[keyword_index] << ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
+			AnsiString	text{ region.begin() + start, region.begin() + end };
+			std::cout << std::dec << "\n_hit_count[" << keyword_index << "]: " << _hit_count[keyword_index] << ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
 		}
 	};
 };
 
-TEST_F(LightGrepTest, DISABLED_Crash) {
-	using namespace boost;
-	AnsiStringArray	patterns{ "123", "abc", "ABC" };
-	AnsiStringArray	encodings{ "UTF-8", "UTF-16LE" };
-	AnsiString		search_region{ "***** 123 abc ABC *****" };
+TEST_F(LightGrepTest, FixedStringNFA) {
+	using namespace		boost;
 
+	AnsiStringArray		patterns{ /*"abc", */"123", "ABC" };
+	AnsiStringArray		encodings{ "UTF-8", "UTF-16LE" };
+	AnsiString			search_region{ "***** 123 abc ABC *****" };
+	Counts				expected_hits{ /*1, */1, 1 };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(Automaton::NFA) };
-	char const* beg = &*search_region.begin();
+	char const		  *	beg = &*search_region.begin();
 	CallbackImpl		cb(patterns.size());
-	Patterns p;
-	for (auto const& s : patterns)
-		p.push_back({ s, PatternKind::FixedString, CaseSensitive::Yes });
+	Patterns			patts;
 
-	using			Creator = boost::function<LightGrepPtr()>;
-	Creator			creator = dll::import_alias<LightGrepPtr()>(boost::dll::program_location().parent_path() / BINARY_FN,
-		"create_instance", dll::load_mode::append_decorations);
-	LightGrepPtr	worker = creator();
-	LG_ErrorPtr err;
-	EXPECT_FALSE((err = _worker->setup(p, encodings, prog_opts))) << _worker->to_string(err);
+	for (auto const& s : patterns)
+		patts.push_back({ s, PatternKind::FixedString, CaseSensitive::Yes });
+
+	using				Creator = boost::function<LightGrepPtr()>;
+	Creator				creator = dll::import_alias<LightGrepPtr()>(boost::dll::program_location().parent_path() / BINARY_FN,
+																	"create_instance", dll::load_mode::append_decorations);
+	LightGrepPtr		worker = creator();
+	LG_ErrorPtr			err;
+
+	EXPECT_FALSE((err = _worker->setup(patts, encodings, prog_opts))) << _worker->to_string(err);
 	EXPECT_FALSE((err = _worker->search(MemoryRegion(beg, beg + search_region.length()), 0, cb))) << _worker->to_string(err);
-	Counts expected_hits{ 1,1,1 };
 	EXPECT_EQ(cb._hit_count, expected_hits);
 }
 
