@@ -154,16 +154,16 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	};
 };
 
-TEST_F(LightGrepTest, FixedStringNFA) {
+TEST_F(LightGrepTest, NFAFixedStringTwoEncodings) {
 	using namespace		boost;
 
-	AnsiStringArray		patterns{ /*"abc", */"123", "ABC" };
-	AnsiStringArray		encodings{ "UTF-8", "UTF-16LE" };
+	AnsiStringArray		patterns{ "abc", "123", "ABC" };
+	AnsiStringArray		encodings{ "UTF-8", "UTF-16LE"};
 	AnsiString			search_region{ "***** 123 abc ABC *****" };
-	Counts				expected_hits{ /*1, */1, 1 };
+	Counts				expected_hits{ 1, 0, 1, 0, 1, 0};
 	LG_ProgramOptions	prog_opts{ static_cast<char>(Automaton::NFA) };
 	char const		  *	beg = &*search_region.begin();
-	CallbackImpl		cb(patterns.size());
+	CallbackImpl		cb(patterns.size() * encodings.size());
 	Patterns			patts;
 
 	for (auto const& s : patterns)
