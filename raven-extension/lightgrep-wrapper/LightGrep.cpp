@@ -145,8 +145,8 @@ namespace finder {
 			if (!err)
 				_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
 
-			std::cerr << "\n" << *(_program->Impl) << "\n";
-			writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
+			//std::cerr << "\n" << *(_program->Impl) << "\n";
+			//writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
 
 			_fsm.reset();
 		}
@@ -162,9 +162,10 @@ namespace finder {
 		char const		  *	start{ boost::begin(region) };
 		char const		  *	end{ boost::end(region) };
 		LG_ContextOptions	options{ start_offset,  std::distance(start, end) };
+		LG_ContextOptions * options_ptr = nullptr; //&options
 
 		if (_program) {
-			_context = ContextHandlePtr{ lg_create_context(_program.get(), &options), lg_destroy_context };
+			_context = ContextHandlePtr{ lg_create_context(_program.get(), options_ptr), lg_destroy_context };
 
 			lg_search(_context.get(), start, end, start_offset, user_data, callback_fn);
 			lg_closeout_search(_context.get(), user_data, callback_fn);
