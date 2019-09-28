@@ -22,6 +22,7 @@
 
 using	ArrCharPtrPtr = std::unique_ptr<const char* []>;
 using	size_t2uint = boost::numeric::converter<unsigned int, size_t>;	//TODO: move it into some generic utilities
+using	dist2uint64 = boost::numeric::converter<uint64_t, decltype(std::distance<char*>(0,0))>;
 
 namespace {
 	using namespace finder;
@@ -161,7 +162,7 @@ namespace finder {
 		LG_ErrorPtr			err{ nullptr, lg_free_error };
 		char const		  *	start{ boost::begin(region) };
 		char const		  *	end{ boost::end(region) };
-		LG_ContextOptions	options{ start_offset,  std::distance(start, end) };
+		LG_ContextOptions	options{ start_offset,  dist2uint64::convert(std::distance(start, end)) };
 		LG_ContextOptions * options_ptr = nullptr; //&options
 
 		if (_program) {
