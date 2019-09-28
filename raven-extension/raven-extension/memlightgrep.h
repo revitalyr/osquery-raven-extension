@@ -9,19 +9,21 @@
 
 
 #ifndef RELEASE
-#	include		<fstream>
-#	define		TRACE_FILENAME	"LightgrepMem.log"
-#	define		TRACE(x)		{ std::ofstream(TRACE_FILENAME, std::ios::out | std::ios::ate | std::ios::app) << x << std::endl; }
+#	include <sstream>
+#	include "Pipe_IPC.h"
+	using namespace raven_ipc_ns;
+#	define	TRACE_PIPENAME	"LightgrepMem"
+#	define	PIPESIZE		1024
+#	define	TRACE(x)		{std::ostringstream	buf; buf << x << std::endl; Pipe{TRACE_PIPENAME, PIPESIZE}.send(buf.str(), Seconds(1)); }
 #else
-#	define		TRACE(x)
+#	define	TRACE(x)
 #endif // !RELEASE
 
 
 class LightgrepMem : public osquery::TablePlugin {
 	using 					shared_library = boost::dll::shared_library;
 	shared_library			_module;
-	finder::LightGrepPtr	_lightgrep;
-	FilePath				_pmem_path;
+	FilePath				_path;
 
 	osquery::TableColumns	columns() const override;
 	osquery::QueryData		generate(osquery::QueryContext& request) override;

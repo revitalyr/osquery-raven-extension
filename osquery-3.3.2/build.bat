@@ -47,6 +47,7 @@ dos2unix ..\patches\*.patch
 patch -p1 < ..\patches\provision.ps1.patch
 patch -p1 < ..\patches\osquery_utils.ps1.patch
 patch -p1 < ..\patches\flags_boost.patch
+patch -p1 < ..\patches\regexp.patch
 set SKIP_TESTS_RUN=1
 cmd /c tools\make-win64-dev-env.bat
 IF %ERRORLEVEL% neq 0 (exit -1)
@@ -61,8 +62,8 @@ IF %ERRORLEVEL% neq 0 (exit -1)
 mkdir osquery\build\windows10
 pushd osquery\build\windows10
 cmake ../../ -G "Visual Studio 16 2019" -A x64 -T v142
-msbuild /p:Configuration=Release,Platform=x64 /m /target:libosquery OSQUERY.sln
-msbuild /p:Configuration=RelWithDebInfo,Platform=x64 /m /target:libosquery OSQUERY.sln
+msbuild /p:Configuration=Release,Platform=x64 /m /target:libosquery,shell OSQUERY.sln
+msbuild /p:Configuration=RelWithDebInfo,Platform=x64 /m /target:libosquery,shell OSQUERY.sln
 popd
 
 exit /b 0

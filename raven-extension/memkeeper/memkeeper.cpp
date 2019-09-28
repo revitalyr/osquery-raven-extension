@@ -1,64 +1,35 @@
-// A short program to demonstrate dynamic memory allocation
-// using a structured exception handler.
-
-#include <windows.h>
-#include <tchar.h>
 #include <stdio.h>
-#include <stdlib.h>             // For exit
+#include <stdlib.h>
+#include <string.h>
 
-size_t dwPages = 0;              // Count of pages gotten so far
-size_t dwPageSize;               // Page size on this computer
+#ifdef _WIN32
+#define sleep _sleep
+#define POINTER "0x%p"
+#else
+#include <unistd.h>
+#define POINTER "%p"
+#endif
 
-VOID ErrorExit(LPCTSTR lpMsg)
+int main(int argc, char* argv[])
 {
-	_tprintf(TEXT("Error! %s with error code of %ld.\n"),
-		lpMsg, GetLastError());
-	exit(0);
-}
-
-int _tmain(int argc, PTCHAR* argv)
-{
-	LPVOID lpvBase;               // Base address of the test memory
-	LPTSTR lpPtr;                 // Generic character pointer
-	BOOL bSuccess;                // Flag
-	SYSTEM_INFO sSysInfo;         // Useful information about the system
-
-	if (argc != 2) {
-		ErrorExit(TEXT("arg1 required - string to store in memory"));
+	if (argc < 2) {
+		printf("arg1 required - string to store in memory");
+		return -1;
 	}
 
-	GetSystemInfo(&sSysInfo);     // Initialize the structure.
+	for (int i = 1; i < argc; i++) {
 
-	_tprintf(TEXT("This computer has page size %d.\n"), sSysInfo.dwPageSize);
+		char* s = argv[i];
+		char* p = (char*)malloc(strlen(s) + 1);
+		memcpy(p, s, strlen(s) + 1);
 
-	dwPageSize = sSysInfo.dwPageSize;
+		printf(POINTER "\n", p);
+		fflush(stdout);
+	}
 
-	PTCHAR str = argv[1];
-	dwPages = (_tcslen(str) + dwPageSize) / dwPageSize;
-
-	lpvBase = VirtualAlloc(
-		NULL,
-		dwPages * dwPageSize,
-		MEM_RESERVE | MEM_COMMIT,
-		PAGE_READWRITE);
-	if (lpvBase == NULL)
-		ErrorExit(TEXT("VirtualAlloc reserve failed."));
-
-	lpPtr = (LPTSTR)lpvBase;
-
-	CopyMemory(lpPtr, str, _tcslen(str));
-
-	_tprintf(TEXT("string at 0x%p\n"), lpPtr);
-	system("pause");
-
-	// Release the block of pages when you are finished using them.
-
-	bSuccess = VirtualFree(
-		lpvBase,       // Base address of block
-		0,             // Bytes of committed pages
-		MEM_RELEASE);  // Decommit the pages
-
-	_tprintf(TEXT("Release %s.\n"), bSuccess ? TEXT("succeeded") : TEXT("failed"));
+	while (1) {
+		sleep(100);
+	}
 
 	return 0;
 }

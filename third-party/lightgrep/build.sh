@@ -59,11 +59,14 @@ mv $LIGHTGREP lightgrep
 build_lightgrep() {
     pushd lightgrep
     sh bootstrap.sh
+     CC="/usr/local/osquery/bin/clang" \
+     CXX="/usr/local/osquery/bin/clang++" \
+     CFLAGS="-I/usr/local/osquery/Cellar/linux-headers/4.4.152/include" \
+     CXXFLAGS="-fPIC -I/usr/local/osquery/include -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/include/c++/v1 -std=c++14 -stdlib=libc++ -static -static-libstdc++" \
      ICU_CFLAGS="-I$CWD/../icu/icu/source/common" \
      ICU_LIBS="$CWD/../icu/icu/source/linux_build/lib/libicuuc.a $CWD/../icu/icu/source/linux_build/lib/libicudata.a" \
-     CPPFLAGS="-fPIC -I$CWD/../boost" \
     ./configure --enable-static --disable-shared \
-        --with-boost-libdir=$CWD/../boost/lib/$OS/x64 && \
+        --with-boost-libdir=/usr/local/osquery/lib && \
     make src/lib/liblightgrep.la
     popd
 }

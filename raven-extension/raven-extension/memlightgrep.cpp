@@ -5,11 +5,17 @@
 
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
+#include <boost/process.hpp>
 
 #include "memlightgrep.h"
 #include "res_extract.h"
 #include "ram_dump.h"
 #include "guards.h"
+#include "bin_obj.h"
+
+#ifdef __linux__
+RAVEN_INC_BIN_RES(lightgrep_wrapper, "../lightgrep-wrapper/liblightgrep_wrapper.so");
+#endif
 
 using namespace osquery;
 using boost::system::error_code;
@@ -75,7 +81,6 @@ namespace {
 }
 
 Status LightgrepMem::setUp() {
-	// unpack winpmem.sys
 	error_code	ec;
 
 	try {
@@ -87,28 +92,37 @@ Status LightgrepMem::setUp() {
 		}
 
 #if defined(_WIN32)
+        // unpack winpmem.sys
 		bool isWindows64bit = false;
 		getWindowsBit(isWindows64bit);
 
 		std::string pmem_name = "winpmem.sys";
 		std::string pmem_res = isWindows64bit ? "winpmem_x64_sys" : "winpmem_x86_sys";
 
-		_pmem_path = tmp_path / pmem_name;
-		if (!fs::exists(_pmem_path, ec)) {
-			if (!extract_lib(_pmem_path, pmem_res)) {
+		_path = tmp_path / pmem_name;
+		if (!fs::exists(_path, ec)) {
+			if (!extract_lib(_path, pmem_res)) {
 				LOG_ERROR("cannot extract winpmem from resource");
 				return Status(Error::extract_from_resource, "cannot extract winpmem from resource");
 			}
 		}
 
-		if (!InstallDriver(_pmem_path)) {
+		if (!InstallDriver(_path)) {
 			LOG_ERROR("cannot install driver");
 			return Status(Error::cannot_install_driver, "cannot install driver");
 		}
+#elif defined(__linux__)
+        // unpack avml
+        std::string avml_name = "avml";
+        _path = tmp_path / avml_name;
+        if (!extract_lib(_path, avml_name)) {
+            LOG(ERROR) << "cannot extract avml from binary resources";
+			return Status(Error::cannot_install_driver, "cannot extract avml from binary resources");
+        }
 #endif
 
 		using		Creator = boost::function<finder::LightGrepPtr()>;
-		FilePath	bin_path{ tmp_path / (finder::LightGrep::BINARY_NAME + ".dll") };
+		FilePath	bin_path{ tmp_path / BINARY_FN };
 		Status		ok;
 
 		static boost::once_flag once = BOOST_ONCE_INIT;
@@ -127,8 +141,6 @@ Status LightgrepMem::setUp() {
 			LOG_ERROR("cannot load lightgrep_wrapper");
 			Status(Error::cannot_load_lightgrep_wrapper, "cannot load lightgrep_wrapper");
 		}
-
-		_lightgrep = boost::dll::import_alias<finder::LightGrepPtr()>(_module, "create_instance")();
 	}
 	catch (std::exception const& ex) {
 		return Status(Error::exception, ex.what());
@@ -139,22 +151,20 @@ Status LightgrepMem::setUp() {
 
 void LightgrepMem::tearDown() {
 #if defined(_WIN32)
-	error_code ec;
-	fs::permissions(_pmem_path, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
-	fs::remove(_pmem_path, ec);
-
 	UninstallDriver();
 #endif
+	error_code ec;
+	fs::permissions(_path, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
+	fs::remove(_path, ec);
 }
 
 TableColumns LightgrepMem::columns() const {
 	TRACE("LightgrepMem::columns");
-
 	return {
 		std::make_tuple(FLD_OFFSET, UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_KEYWORD, TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_CONTEXT, TEXT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple("input_file", TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
+		std::make_tuple(FLD_INPUT_FILE, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
 	};
 }
 
@@ -165,8 +175,10 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		FilePath			input_file;
 		finder::Patterns	patterns;
 
-		if (!_lightgrep) {
-			LOG_ERROR("_lightgrep is not ready");
+		finder::LightGrepPtr lg = boost::dll::import_alias<finder::LightGrepPtr()>(_module, "create_instance")();
+
+		if (!lg) {
+			LOG_ERROR("can't load lightgrep instance");
 			return res;
 		}
 
@@ -195,57 +207,75 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		AnsiStringArray		default_encodings{ "UTF-8" };
 		LG_ProgramOptions	prog_opts{ static_cast<char>(finder::Automaton::NFA) };
 
-		if (auto err = _lightgrep->setup(patterns, default_encodings, prog_opts)) {
-			LOG(ERROR) << "lightgrep->setup failed: '" << _lightgrep->to_string(err) << "'";
+		if (auto err = lg->setup(patterns, default_encodings, prog_opts)) {
+			LOG(ERROR) << "lightgrep->setup failed: '" << lg->to_string(err) << "'";
 			return res;
 		}
 
+#if defined(__linux__)
+		if (input_file.empty()) {
+			input_file = "/tmp/mem.raw";
+			int r = boost::process::system(_path, input_file);
+			if (r) {
+				LOG(ERROR) << "avml reported error " << r << " during memory dump";
+				return res;
+			}
+			TRACE("dump created: " << input_file);
+		}
+#endif
 		struct LGCB : public finder::Callback {
 			UINT64			  _start = 0;
 			QueryData		& _res;
 			finder::Patterns& _patterns;
+			FilePath        & _input_file;
 
-					LGCB(QueryData &res, finder::Patterns &patterns) : _res {res}, _patterns {patterns} {}
-			void	operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override 
-							{
-								Row	r;
-								r[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-								r[FLD_KEYWORD] = _patterns.at(keyword_index)._pattern;
-								r[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
-								_res.push_back(r);
-								TRACE("Row: '" << to_string(r) << "'");
-							}
-		}			lightgrep_callback{ res, patterns };
-		auto		ram_callback = [this, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
-							{
-								lightgrep_callback._start = start;
-								if (auto err = _lightgrep->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, lightgrep_callback)) {
-									LOG_ERROR(_lightgrep->to_string(err));
-								}
+			LGCB(QueryData &res, finder::Patterns &patterns, FilePath &input_file)
+				: _res{ res }, _patterns{ patterns }, _input_file{ input_file } {}
 
-								return true; // continue
-							};
+			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override
+			{
+				Row	r;
+				r[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
+				r[FLD_KEYWORD] = _patterns.at(keyword_index)._pattern;
+				r[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
+				if (!_input_file.empty()) {
+					r[FLD_INPUT_FILE] = _input_file.string();
+				}
+				_res.push_back(r);
+				TRACE("Row: '" << to_string(r) << "'");
+			}
+		} lightgrep_callback { res, patterns, input_file };
+		auto ram_callback = [&lg, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
+			{
+				lightgrep_callback._start = start;
+				if (auto err = lg->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, lightgrep_callback)) {
+					LOG_ERROR(lg->to_string(err));
+				}
 
+				return true; // continue
+			};
 		if (!input_file.empty()) {
-			finder::FileMemoryRegion	region(input_file);
+			finder::FileMemoryRegion region(input_file);
 
-			if (auto err = _lightgrep->search(region, 0, lightgrep_callback)) {
-				LOG_ERROR(_lightgrep->to_string(err));
+			if (auto err = lg->search(region, 0, lightgrep_callback)) {
+				LOG_ERROR(lg->to_string(err));
 			}
 		}
 		else {
 	#if defined(_WIN32)
-		#ifdef DUMP_PROCESS
-			if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-				LOG_ERROR("can't dump memory on live system!");
-				return res;
+			if (strcmp(CMAKE_INTDIR, "Release") == 0) {
+				LOG_ERROR("Live memory dump!");
+				if (!DumpMemoryToCallback(ram_callback)) {
+					LOG_ERROR("can't dump memory on live system!");
+					return res;
+				}
 			}
-		#else
-			if (!DumpMemoryToCallback(ram_callback)) {
-				LOG_ERROR("can't dump memory on live system!");
-				return res;
+			else {
+				if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+					LOG_ERROR("can't dump memory process " DUMP_PROCESS);
+					return res;
+				}
 			}
-		#endif
 	#endif
 		}
 	}

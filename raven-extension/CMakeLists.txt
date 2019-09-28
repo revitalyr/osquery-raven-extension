@@ -2,33 +2,35 @@ cmake_minimum_required(VERSION 3.15)
 cmake_policy(SET CMP0091 NEW)
 
 project( lightgrep_mem_extension )
-
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 if (UNIX)
   set(CMAKE_POSITION_INDEPENDEND_CODE ON)
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -stdlib=libc++")
-  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fuse-ld=lld")
-
+  set(GENERIC_LINKER_FLAGS "-std=c++14 -stdlib=libc++ -static-libstdc++ -rtlib=compiler-rt -fuse-ld=lld /usr/local/osquery/lib/libc++abi.a /usr/local/osquery/lib/libunwind.a /usr/local/osquery/lib/libaws-cpp-sdk-core.a /usr/local/osquery/lib/libzstd.a")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14 -stdlib=libc++ -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64 -I/home/agile/Projects/osquery_new/osquery-3.3.2/osquery/third-party/sysroots/linux -I/usr/local/osquery/include/c++/v1 -I/usr/local/osquery/legacy/include -I/usr/local/osquery/include -I/usr/local/osquery/lib/clang/4.0.0/include")
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")
+  set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")
   add_compile_definitions(
-    OSQUERY_BUILD_SDK_VERSION=3.3.2
     OSQUERY_BUILD_PLATFORM=ubuntu
-    OSQUERY_BUILD_DISTRO=bionic
+    OSQUERY_BUILD_DISTRO=disco
     OSQUERY_POSIX
   )
 elseif(WIN32)
-add_compile_definitions(
-  OSQUERY_BUILD_SDK_VERSION=3.3.2
-  OSQUERY_BUILD_PLATFORM=windows
-  OSQUERY_BUILD_DISTRO=windows10
-  _CRT_SECURE_NO_WARNINGS
-)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+  set(CMAKE_CXX_FLAGS "/EHsc")
+  add_compile_definitions(
+    OSQUERY_BUILD_PLATFORM=windows
+    OSQUERY_BUILD_DISTRO=windows10
+    _CRT_SECURE_NO_WARNINGS
+  )
 endif()
 
 add_compile_definitions(
+  OSQUERY_BUILD_SDK_VERSION=3.3.2
   BOOST_ALL_NO_LIB
   BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE
   RAPIDJSON_NO_SIZETYPEDEFINE
+  #NDEBUG
 )
 
 add_subdirectory( common )
@@ -41,6 +43,4 @@ add_dependencies( lightgrep_wrapper_tests lightgrep_wrapper )
 add_dependencies( lightgrep_mem_extension common )
 add_dependencies( lightgrep_mem_extension lightgrep_wrapper )
 
-if (WIN32)
-  add_subdirectory( memkeeper )
-endif()
+add_subdirectory( memkeeper )

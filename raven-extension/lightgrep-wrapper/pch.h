@@ -50,6 +50,4 @@
 #include "pattern.h"
 #include "lightgrep/api.h"
 
-#include "gtest/gtest.h"
-
 #endif //PCH_H

@@ -159,11 +159,16 @@ namespace finder {
 
 	LG_ErrorPtr LightGrep::search(MemoryRegion const& region, uint64_t start_offset, void* user_data, LG_HITCALLBACK_FN callback_fn) {
 		LG_ErrorPtr			err{ nullptr, lg_free_error };
+		char const		  *	start{ boost::begin(region) };
+		char const		  *	end{ boost::end(region) };
+		LG_ContextOptions	options{ start_offset,  std::distance(start, end) };
+		LG_ContextOptions * options_ptr = nullptr; //&options
 
 		if (_program) {
-			_context = ContextHandlePtr{ lg_create_context(_program.get(), nullptr), lg_destroy_context };
+			_context = ContextHandlePtr{ lg_create_context(_program.get(), options_ptr), lg_destroy_context };
 
-			lg_search(_context.get(), boost::begin(region), boost::end(region), start_offset, user_data, callback_fn);
+			lg_search(_context.get(), start, end, start_offset, user_data, callback_fn);
+			lg_closeout_search(_context.get(), user_data, callback_fn);
 			lg_closeout_search(_context.get(), user_data, callback_fn);
 		}
 		else
