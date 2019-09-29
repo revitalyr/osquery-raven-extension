@@ -14,10 +14,13 @@
 #include <boost/tokenizer.hpp>
 #include <boost/thread.hpp>
 
+#include "unicode/ucnv.h"
 #include "gtest/gtest.h"
 
 #include "LightGrep.h"
 #include "res_extract.h"
+#include "colored_ostream.h"
+using namespace raven_color_ns;
 
 using namespace finder;
 
@@ -125,12 +128,11 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 		{
 			_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
 			_worker = _creator();
-
-			std::cout << "loaded '" << _worker->name() << "' " << std::hex << _worker.get() << "\n";
+			//std::cout << "loaded '" << _worker->name() << "' " << std::hex << _worker.get() << "\n";
 		}
 		catch (const std::exception & ex)
 		{
-			FAIL() << typeid(ex).name() << ": " << ex.what() << "(bin_path '" << bin_path.string() << "')" << std::endl;
+			FAIL() << Ctrl(Color::FG_RED) << typeid(ex).name() << ": " << ex.what() << "(bin_path '" << bin_path.string() << "')" << std::endl;
 		}
 	}
 	void TearDown() override {
@@ -153,11 +155,13 @@ TEST_P(LightGrepTest, Search) {
 	TestParams const  &	params{ GetParam() };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(params._automaton_kind) };
 	char const		  *	beg = &*params._search_region.begin();
-	CallbackImpl		cb(params._patterns.size());
+	CallbackImpl		cb(params._patterns.size() * params._default_encodings.size());
 
 	//std::cout << "_worker: " << std::hex << _worker.get() << "\n";
-	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._default_encodings, prog_opts))) << _worker->to_string(_err);
-	EXPECT_FALSE((_err = _worker->search(MemoryRegion(beg, beg + params._search_region.length()), 0, cb))) << _worker->to_string(_err);
+	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._default_encodings, prog_opts))) 
+				<< Ctrl(Color::FG_RED) << _worker->to_string(_err);
+	EXPECT_FALSE((_err = _worker->search(MemoryRegion(beg, beg + params._search_region.length()), 0, cb))) 
+				<< Ctrl(Color::FG_RED) << _worker->to_string(_err);
 	EXPECT_EQ(cb._hit_count, params._expected_hits);
 }
 
@@ -168,18 +172,21 @@ void fill_case(AnsiStringArray const& strings, PatternKind kind, CaseSensitive c
 	auto		& patterns{ params._patterns };
 	auto		& expected_hits{ params._expected_hits };
 	auto const	& search_region{ params._search_region };
+	auto		  encodings_cnt{ params._default_encodings.size() };
 
 	for (auto const& s : strings) 
 		patterns.push_back({ s, kind, case_sens });
 
-	expected_hits.resize(patterns.size());
+	expected_hits.resize(patterns.size() * encodings_cnt);
 	for (size_t i = 0; i < patterns.size(); ++i) {
 		auto const		  &	pattern{ patterns[i] };
 		regex::flag_type	flags = regex::ECMAScript | (pattern._case_sensitive == CaseSensitive::No ? regex::icase : regex::optimize);
 		regex				re{ pattern._pattern, flags };
 		
-		for (auto it = sregex_iterator(search_region.begin(), search_region.end(), re), end = sregex_iterator(); it != end; ++it)
-			++expected_hits[i];
+		for (size_t j = 0; j < encodings_cnt; ++j) {
+			for (auto it = sregex_iterator(search_region.begin(), search_region.end(), re), end = sregex_iterator(); it != end; ++it)
+				++expected_hits[i];
+		}
 	}
 
 	g_params.push_back(params);
