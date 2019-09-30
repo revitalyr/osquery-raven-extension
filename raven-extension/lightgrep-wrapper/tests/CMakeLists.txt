@@ -27,6 +27,7 @@ include_directories(
   ../../common/include
   ../../raven-extension
   ../../../third-party/lightgrep/lightgrep/include
+  ../../../third-party/icu/icu/source/i18n
   ../../../third-party/gtest/googletest/googletest/include
   ../../../common/include
   ../../../osquery-3.3.2/osquery/include
@@ -36,6 +37,7 @@ include_directories(
 if (WIN32)
   add_compile_definitions(
       BINARY_FN=\"lightgrep_wrapper.dll\"
+      U_STATIC_IMPLEMENTATION
   )
   include_directories(
     ../../../third-party/icu/icu/include
@@ -45,7 +47,9 @@ if (WIN32)
   target_link_options(lightgrep_wrapper_tests PRIVATE /ignore:4099)
 
   target_link_libraries( lightgrep_wrapper_tests
-    icudt
+    icudt$<$<CONFIG:Debug>:d>
+    icuin$<$<CONFIG:Debug>:d>
+    icuuc$<$<CONFIG:Debug>:d>
     libboost_system-mt-s$<$<CONFIG:Debug>:gd>
     libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>
     libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>
