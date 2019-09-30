@@ -14,7 +14,10 @@
 #include <boost/tokenizer.hpp>
 #include <boost/thread.hpp>
 
-#include "unicode/ucnv.h"
+#include <unicode/ucnv.h>
+#include <unicode/stringpiece.h>
+#include <unicode/regex.h>
+
 #include "gtest/gtest.h"
 
 #include "LightGrep.h"
@@ -168,7 +171,13 @@ TEST_P(LightGrepTest, Search) {
 std::list<TestParams>	g_params;
 
 void fill_case(AnsiStringArray const& strings, PatternKind kind, CaseSensitive case_sens, TestParams params) {
-	using namespace std;
+	using		  namespace icu;
+	auto		  get_flags{ [case_sens, kind]()->uint32_t {
+								uint32_t flags = 0;
+								if (case_sens == CaseSensitive::No)		flags |= UREGEX_CASE_INSENSITIVE;
+								if (kind == PatternKind::FixedString)	flags |= UREGEX_LITERAL;
+								return flags;
+							} };
 	auto		& patterns{ params._patterns };
 	auto		& expected_hits{ params._expected_hits };
 	auto const	& search_region{ params._search_region };
@@ -178,14 +187,25 @@ void fill_case(AnsiStringArray const& strings, PatternKind kind, CaseSensitive c
 		patterns.push_back({ s, kind, case_sens });
 
 	expected_hits.resize(patterns.size() * encodings_cnt);
-	for (size_t i = 0; i < patterns.size(); ++i) {
-		auto const		  &	pattern{ patterns[i] };
-		regex::flag_type	flags = regex::ECMAScript | (pattern._case_sensitive == CaseSensitive::No ? regex::icase : regex::optimize);
-		regex				re{ pattern._pattern, flags };
+	for (size_t pat_no = 0; pat_no < patterns.size(); ++pat_no) {
+		auto const		  &	pattern	{ patterns[pat_no] };
+		UErrorCode			status	{ U_ZERO_ERROR };
+		uint32_t			flags	{ get_flags() };
+		UnicodeString		re_str	{ UnicodeString::fromUTF8(pattern._pattern) };
+		RegexMatcher		re		{ re_str, flags, status };
 		
-		for (size_t j = 0; j < encodings_cnt; ++j) {
-			for (auto it = sregex_iterator(search_region.begin(), search_region.end(), re), end = sregex_iterator(); it != end; ++it)
-				++expected_hits[i];
+		ASSERT_TRUE(U_SUCCESS(status));
+		for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
+			UnicodeString	str		{ UnicodeString::fromUTF8(search_region) };
+			uint32_t		offs	{ 0 };
+
+			re.reset(str);
+			while (re.find(offs, status)) {
+				ASSERT_TRUE(U_SUCCESS(status));
+				++expected_hits[pat_no * encodings_cnt + enc_no];
+				offs = re.end(status);
+				ASSERT_TRUE(U_SUCCESS(status));
+			}
 		}
 	}
 
@@ -197,7 +217,7 @@ struct ParamHelper {
 		using				ListOfArrays = std::list<AnsiStringArray>;
 		ListOfArrays		encodings{ {"ASCII"}, {"UTF-8", "UTF-16LE"} };
 		AnsiStringArray		simple_strings{ "123", "abc", "ABC" };
-		AnsiString			simple_region{ "***** 123 abc ABC *****" };
+		AnsiString			simple_region{ "***** 123 abc ABC aBc *****" };
 		AnsiStringArray		regex_strings{ R"(\d{3})", R"(\D{3})" };
 		AnsiString			regex_region{ "***** 123 abc ABC *****" };
 
