@@ -103,7 +103,7 @@ struct TestParams {
 	AnsiStringArray	_default_encodings;
 	Automaton		_automaton_kind;
 	Patterns		_patterns;
-	AnsiString		_search_region;
+	MemoryRegion	_search_region;
 	Counts			_expected_hits;
 };
 
@@ -157,13 +157,12 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 TEST_P(LightGrepTest, Search) {
 	TestParams const  &	params{ GetParam() };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(params._automaton_kind) };
-	char const		  *	beg = &*params._search_region.begin();
 	CallbackImpl		cb(params._patterns.size() * params._default_encodings.size());
 
 	//std::cout << "_worker: " << std::hex << _worker.get() << "\n";
 	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._default_encodings, prog_opts))) 
 				<< Ctrl(Color::FG_RED) << _worker->to_string(_err);
-	EXPECT_FALSE((_err = _worker->search(MemoryRegion(beg, beg + params._search_region.length()), 0, cb))) 
+	EXPECT_FALSE((_err = _worker->search(params._search_region, 0, cb))) 
 				<< Ctrl(Color::FG_RED) << _worker->to_string(_err);
 	EXPECT_EQ(cb._hit_count, params._expected_hits);
 }
@@ -196,7 +195,7 @@ void fill_case(AnsiStringArray const& strings, PatternKind kind, CaseSensitive c
 		
 		ASSERT_TRUE(U_SUCCESS(status));
 		for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
-			UnicodeString	str		{ UnicodeString::fromUTF8(search_region) };
+			UnicodeString	str		{ UnicodeString::fromUTF8(search_region.get_utf8()) };
 			uint32_t		offs	{ 0 };
 
 			re.reset(str);
