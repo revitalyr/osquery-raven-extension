@@ -55,6 +55,7 @@ if (WIN32)
     libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>
     libboost_thread-mt-s$<$<CONFIG:Debug>:gd>
     libboost_context-mt-s$<$<CONFIG:Debug>:gd>
+    libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>
 	glog$<$<CONFIG:Debug>:_dbg>.lib
 	thriftmt$<$<CONFIG:Debug>:d_dbg>.lib
 	gflags_static$<$<CONFIG:Debug>:_dbg>.lib
