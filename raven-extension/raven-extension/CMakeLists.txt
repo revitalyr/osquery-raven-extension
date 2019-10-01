@@ -1,11 +1,9 @@
 file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
-if (UNIX)
-  list(REMOVE_ITEM extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/ram_dump.cpp)
-endif()
-
 if (WIN32)
+list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump.cpp)
+
 add_compile_definitions(
     BINARY_FN=\"lightgrep_mem_extension\"
     DUMP_PROCESS="memkeeper.exe"
