@@ -26,6 +26,7 @@ include_directories(
 
 if (WIN32)
 include_directories(
+  .
   ../../third-party/icu/icu/include
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
   C:/ProgramData/chocolatey/lib/rapidjson/local/include
