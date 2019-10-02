@@ -21,10 +21,11 @@
 #include "gtest/gtest.h"
 
 #include "LightGrep.h"
+#include "RavenUtils.h"
 #include "res_extract.h"
 #include "colored_ostream.h"
-using namespace raven_color_ns;
 
+using namespace raven_color_ns;
 using namespace finder;
 
 size_t	count(LG_Error const* err) {
@@ -97,22 +98,23 @@ AnsiString	to_string(Container const& container, const char * delim = "\n") {
 }
 
 //----------------------------------------------------------------------------------------------
-using	Counts = std::vector<size_t>;
+using	Counts	= std::vector<size_t>;
+using	Data	= std::vector<char>;
 
 struct TestParams {
-	AnsiStringArray	_default_encodings;
+	AnsiStringArray	_encodings;
 	Automaton		_automaton_kind;
 	Patterns		_patterns;
-	MemoryRegion	_search_region;
+	Data			_data_holder;
 	Counts			_expected_hits;
 };
 
-std::ostream& operator<<(std::ostream& os, TestParams const & params) {
-	return os	
-		<< "encodings: '" << to_string(params._default_encodings, ",") << "'"
+std::ostream& operator<<(std::ostream& os, TestParams const& params) {
+	return os
+		<< "encodings: '" << to_string(params._encodings, ",") << "'"
 		<< ", _automaton_kind: " << to_string(params._automaton_kind)
 		<< ", _patterns: '" << to_string(params._patterns, ",") << "'"
-		<< ", _search_region: '" << params._search_region << "'"
+		<< ", _search_region: '" << AnsiString{params._data_holder.begin(), params._data_holder.end()} << "'"
 		<< ", _expected_hits: " << to_string(params._expected_hits)
 		;
 }
@@ -157,20 +159,23 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 TEST_P(LightGrepTest, Search) {
 	TestParams const  &	params{ GetParam() };
 	LG_ProgramOptions	prog_opts{ static_cast<char>(params._automaton_kind) };
-	CallbackImpl		cb(params._patterns.size() * params._default_encodings.size());
+	CallbackImpl		cb(params._patterns.size() * params._encodings.size());
+	MemoryRegion		search_region{ &*params._data_holder.begin(), &*params._data_holder.begin() + params._data_holder.size() };
 
 	//std::cout << "_worker: " << std::hex << _worker.get() << "\n";
-	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._default_encodings, prog_opts))) 
+	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._encodings, prog_opts))) 
 				<< Ctrl(Color::FG_RED) << _worker->to_string(_err);
-	EXPECT_FALSE((_err = _worker->search(params._search_region, 0, cb))) 
+	EXPECT_FALSE((_err = _worker->search(search_region, 0, cb))) 
 				<< Ctrl(Color::FG_RED) << _worker->to_string(_err);
 	EXPECT_EQ(cb._hit_count, params._expected_hits);
 }
 
 std::list<TestParams>	g_params;
 
-void fill_case(AnsiStringArray const& strings, PatternKind kind, CaseSensitive case_sens, TestParams params) {
+void fill_case(AnsiStringArray const& strings, PatternKind kind, CaseSensitive case_sens, AnsiString const& search_area, TestParams params) {
 	using		  namespace icu;
+	using		  namespace raven_utils_ns;
+	using		  ConverterPtr = std::shared_ptr<UConverter>;
 	auto		  get_flags{ [case_sens, kind]()->uint32_t {
 								uint32_t flags = 0;
 								if (case_sens == CaseSensitive::No)		flags |= UREGEX_CASE_INSENSITIVE;
@@ -179,8 +184,14 @@ void fill_case(AnsiStringArray const& strings, PatternKind kind, CaseSensitive c
 							} };
 	auto		& patterns{ params._patterns };
 	auto		& expected_hits{ params._expected_hits };
-	auto const	& search_region{ params._search_region };
-	auto		  encodings_cnt{ params._default_encodings.size() };
+	auto		& data_holder{ params._data_holder };
+	auto const	& encodings{ params._encodings };
+	auto		  encodings_cnt{ encodings.size() };
+	const UChar	* source;
+	const UChar	* sourceLimit;
+	char		* recoded;
+	char		* target;
+	char		* targetLimit;
 
 	for (auto const& s : strings) 
 		patterns.push_back({ s, kind, case_sens });
@@ -193,17 +204,30 @@ void fill_case(AnsiStringArray const& strings, PatternKind kind, CaseSensitive c
 		UnicodeString		re_str	{ UnicodeString::fromUTF8(pattern._pattern) };
 		RegexMatcher		re		{ re_str, flags, status };
 		
-		ASSERT_TRUE(U_SUCCESS(status));
+		ASSERT_TRUE(U_SUCCESS(status)) << "RegexMatcher fail";
 		for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
-			UnicodeString	str		{ UnicodeString::fromUTF8(search_region.get_utf8()) };
-			uint32_t		offs	{ 0 };
+			ConverterPtr	conv{ ucnv_open(encodings[enc_no].c_str(), &status), ucnv_close };
+			UnicodeString	str{ UnicodeString::fromUTF8(search_area) };
+
+			ASSERT_TRUE(U_SUCCESS(status)) << "Converter fail";
+
+			data_holder.resize(search_area.length() * ucnv_getMaxCharSize(conv.get()));
+
+			source = str.getBuffer();
+			sourceLimit = source + str.length();
+			target = recoded = &*data_holder.begin();
+			targetLimit = target + data_holder.size();
+
+			ucnv_fromUnicode(conv.get(), &target, targetLimit,
+							 &source, sourceLimit, NULL,
+							 TRUE, &status);
+
+			ASSERT_TRUE(U_SUCCESS(status)) << "ucnv_fromUnicode fail";
 
 			re.reset(str);
-			while (re.find(offs, status)) {
+			while (re.find(status)) {
 				ASSERT_TRUE(U_SUCCESS(status));
 				++expected_hits[pat_no * encodings_cnt + enc_no];
-				offs = re.end(status);
-				ASSERT_TRUE(U_SUCCESS(status));
 			}
 		}
 	}
@@ -223,8 +247,8 @@ struct ParamHelper {
 		for (auto const& encoding : encodings) {
 			for (auto automaton : std::set<Automaton>{ Automaton::NFA, Automaton::DFA }) {
 				for (auto case_sens: std::set<CaseSensitive>{ CaseSensitive::No, CaseSensitive::Yes }) {
-					fill_case(regex_strings, PatternKind::GREP, case_sens, { encoding, automaton, {}, regex_region, {} });
-					fill_case(simple_strings, PatternKind::FixedString, case_sens, { encoding, automaton, {}, simple_region, {} });
+					fill_case(regex_strings, PatternKind::GREP, case_sens, regex_region, { encoding, automaton });
+					fill_case(simple_strings, PatternKind::FixedString, case_sens, simple_region, { encoding, automaton });
 				}
 			}
 		}
