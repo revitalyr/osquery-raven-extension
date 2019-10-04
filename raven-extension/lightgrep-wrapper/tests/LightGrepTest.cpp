@@ -117,10 +117,10 @@ struct TestParams {
 inline std::ostream& operator<<(std::ostream& os, TestParams const& params) {
 	return os
 		<< "encodings: '" << to_string(params._encodings, ",") << "'"
-		<< ", _search_region: " << as_MemoryRegion(params._search_region)
-		<< ", _automaton_kind: " << to_string(params._automaton_kind)
-		<< ", _patterns: '" << to_string(params._patterns, ",") << "'"
-		<< ", _expected_hits: " << to_string(params._expected_hits)
+		<< "\n_search_region: " << as_MemoryRegion(params._search_region)
+		<< "\n_automaton_kind: " << to_string(params._automaton_kind)
+		<< "\n_patterns: '" << to_string(params._patterns, ",") << "'"
+		<< "\n_expected_hits: " << to_string(params._expected_hits, ",")
 		;
 }
 
@@ -150,13 +150,22 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	}
 
 	struct CallbackImpl : public finder::Callback {
-		Counts			_hit_count;
+		Counts					_hit_count;
+		AnsiStringArray const&	_encodings;
+		Patterns const&			_patterns;
 
-		CallbackImpl(size_t N) : _hit_count(N) {}
+		CallbackImpl(AnsiStringArray const& encodings, Patterns const& patterns) 
+			: _encodings{ encodings }
+			, _patterns{ patterns }
+		{
+			_hit_count.resize(encodings.size() * patterns.size());
+		}
 		void operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
 			++_hit_count.at(keyword_index);
-			//AnsiString	text{ region.begin() + start, region.begin() + end };
-			//std::cout << "_hit_count[" << keyword_index << "]: " << _hit_count[keyword_index] << ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
+			AnsiString	text{ region.begin() + start, region.begin() + end };
+			size_t		enc_no{ keyword_index % _encodings.size() };
+			size_t		pat_no{ keyword_index / _encodings.size() };
+			std::clog << "_hit_count[" << _encodings[enc_no] << ": " << _patterns[pat_no]._pattern << "]: " << _hit_count[keyword_index] << ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
 		}
 	};
 };
@@ -166,7 +175,9 @@ TEST_P(LightGrepTest, Search) {
 	LG_ProgramOptions	prog_opts{ static_cast<char>(params._automaton_kind) };
 	auto				encodings_cnt{ params._encodings.size() };
 	MemoryRegion		search_region{ as_MemoryRegion(params._search_region) };
-	CallbackImpl		cb(params._patterns.size() * encodings_cnt);
+	CallbackImpl		cb(params._encodings, params._patterns);
+
+	std::clog << search_region << std::endl;
 
 	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._encodings, prog_opts)))
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
@@ -178,47 +189,61 @@ TEST_P(LightGrepTest, Search) {
 std::list<TestParams>	g_params;
 
 void fill_case(AnsiStringArray const& str_patterns, PatternKind kind, CaseSensitive case_sens, AnsiString const& search_area, TestParams params) {
-	using		  namespace icu;
-	using		  namespace raven_utils_ns;
-	using		  ConverterPtr = std::shared_ptr<UConverter>;
-	auto		  get_flags{ [case_sens, kind]()->uint32_t {
-								uint32_t flags = 0;
-								if (case_sens == CaseSensitive::No)		flags |= UREGEX_CASE_INSENSITIVE;
-								if (kind == PatternKind::FixedString)	flags |= UREGEX_LITERAL;
-								return flags;
-							} };
-	auto		& patterns		{ params._patterns };
-	auto const	& encodings		{ params._encodings };
-	auto		& data_holder	{ params._search_region};
-	auto		& expected_hits	{ params._expected_hits };
-	UErrorCode	  status		{ U_ZERO_ERROR };
-	UnicodeString u_str			{ UnicodeString::fromUTF8(search_area) };
-	auto		  encodings_cnt	{ encodings.size() };
-	size_t		  max_char_size	{ 4 };
-	size_t		  holder_size	{ 0 };
-	const UChar	* sourceLimit	{ u_str.getBuffer() + u_str.length() };
-	char		* recorded;
-	char		* targetLimit;
+	using			namespace icu;
+	using			namespace raven_utils_ns;
+	using			ConverterPtr = std::shared_ptr<UConverter>;
+
+	struct EncodedZone
+	{
+		AnsiString	_encoding;
+		char const*	_begin;
+		char const*	_end;
+	};
+	using			EncodedZones = std::vector<EncodedZone>;
+
+	auto			get_flags		{ [case_sens, kind]()->uint32_t {
+										uint32_t flags = 0;
+										if (case_sens == CaseSensitive::No)		flags |= UREGEX_CASE_INSENSITIVE;
+										if (kind == PatternKind::FixedString)	flags |= UREGEX_LITERAL;
+										return flags;
+									} };
+	auto		  &	patterns		{ params._patterns };
+	auto const	  &	encodings		{ params._encodings };
+	auto		  &	data_holder		{ params._search_region};
+	auto		  &	expected_hits	{ params._expected_hits };
+	UErrorCode		status			{ U_ZERO_ERROR };
+	UnicodeString	u_str			{ UnicodeString::fromUTF8(search_area) };
+	auto			encodings_cnt	{ encodings.size() };
+	size_t			max_char_size	{ 4 };
+	size_t			holder_size		{ 0 };
+	const UChar	  *	sourceLimit		{ u_str.getBuffer() + u_str.length() };
 
 	expected_hits.resize(str_patterns.size() * encodings_cnt);
-
 	data_holder.resize(search_area.length() * encodings_cnt * max_char_size);
-	recorded = &*data_holder.begin();
-	targetLimit = recorded + data_holder.size();
 
 	for (auto const& pat : str_patterns)
 		patterns.push_back({ pat, kind, case_sens });
 
+	char		  *	recorded		{ &*data_holder.begin() };
+	char		  *	targetLimit		{ recorded + data_holder.size() };
+	EncodedZones	zones			{ encodings_cnt };
+
 	for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
-		ConverterPtr	conv		{ ucnv_open(encodings[enc_no].c_str(), &status), ucnv_close };
-		const UChar	  *	source		{ u_str.getBuffer() };
-		char		  *	target		{ recorded + holder_size };
-		char		  *	targetLimit	{ recorded + data_holder.size() };
+		AnsiString const  &	encoding	{ encodings[enc_no] };
+		ConverterPtr		conv		{ ucnv_open(encoding.c_str(), &status), ucnv_close };
+		const UChar		  *	source		{ u_str.getBuffer() };
+		char			  *	target		{ recorded + holder_size };
+		char			  *	targetLimit	{ recorded + data_holder.size() };
 
 		ASSERT_TRUE(U_SUCCESS(status)) << "Converter fail";
 
+		zones[enc_no]._encoding = encoding;
+		zones[enc_no]._begin = target;
+
 		ucnv_fromUnicode(conv.get(), &target, targetLimit, &source, sourceLimit, NULL, TRUE, &status);
 		ASSERT_TRUE(U_SUCCESS(status)) << "ucnv_fromUnicode fail";
+
+		zones[enc_no]._end = target;
 		holder_size = std::distance(recorded, target);
 	}
 
@@ -248,7 +273,7 @@ void fill_case(AnsiStringArray const& str_patterns, PatternKind kind, CaseSensit
 struct ParamHelper {
 	ParamHelper() {
 		using				ListOfArrays = std::list<AnsiStringArray>;
-		ListOfArrays		encodings		{ {u8"ASCII"}, {u8"UTF-8", u8"UTF-16LE"} };
+		ListOfArrays		encodings		{ {u8"UTF-8", u8"UTF-16LE"}, {u8"ASCII"} };
 		AnsiStringArray		simple_strings	{ u8"123", u8"abc", u8"ABC" };
 		AnsiString			simple_region	{ u8"***** 123 abc ABC aBc *****" };
 		AnsiStringArray		regex_strings	{ u8R"(\d{3})", u8R"(\D{3})" };
