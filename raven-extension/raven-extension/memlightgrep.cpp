@@ -212,7 +212,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			return res;
 		}
 
-#if defined(__linux__)
+#if defined(__linux__) && !defined(DUMP_PROCESS)
 		if (input_file.empty()) {
 			input_file = "/tmp/mem.raw";
 			int r = boost::process::system(_path, input_file);
@@ -262,7 +262,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			}
 		}
 		else {
-	#if defined(_WIN32)
+#if defined(_WIN32)
 			if (strcmp(CMAKE_INTDIR, "Release") == 0) {
 				LOG_ERROR("Live memory dump!");
 				if (!DumpMemoryToCallback(ram_callback)) {
@@ -276,7 +276,12 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 					return res;
 				}
 			}
-	#endif
+#elif defined (__linux__) && defined (DUMP_PROCESS)
+            if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+                LOG_ERROR("can't dump memory process " DUMP_PROCESS);
+                return res;
+            }
+#endif
 		}
 	}
 	catch (std::exception const& ex) {

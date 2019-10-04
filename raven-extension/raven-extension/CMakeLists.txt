@@ -9,6 +9,8 @@ add_compile_definitions(
     DUMP_PROCESS="memkeeper.exe"
 )
 elseif (UNIX)
+list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/lin/ram_dump.cpp)
+
 add_compile_definitions(
     BINARY_FN=\"lightgrep_wrapper\"
     DUMP_PROCESS="memkeeper"
@@ -16,6 +18,7 @@ add_compile_definitions(
 endif()
 
 include_directories(
+  .
   ../common/include
   ../lightgrep-wrapper
   ../../osquery-3.3.2/osquery/include
@@ -26,7 +29,6 @@ include_directories(
 
 if (WIN32)
 include_directories(
-  .
   ../../third-party/icu/icu/include
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
   C:/ProgramData/chocolatey/lib/rapidjson/local/include
