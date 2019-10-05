@@ -6,7 +6,7 @@ set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} ../Light
 if (WIN32)
   link_directories(
     ../../../osquery-3.3.2/osquery/build/windows10/osquery/$(Configuration)
-    ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/$(Platform)-$(Configuration)
+    ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/$(Platform)-$<$<CONFIG:Debug>:Debug>$<$<CONFIG:RelWithDebInfo>:Release>$<$<CONFIG:Release>:Release>$<$<CONFIG:MinSizeRel>:Release>
     ../../../third-party/lightgrep/$(Platform)/$(Configuration)
     ../../../third-party/icu/icu/lib64
   )
