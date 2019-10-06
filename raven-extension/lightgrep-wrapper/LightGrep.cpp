@@ -1,6 +1,13 @@
 //LightGrep.cpp
 #include "pch.h"
 
+#include "parser.h"
+#include "program.h"
+#include "parsetree.h"
+#include "pattern.h"
+#include "utility.h"
+#include "handles.h"
+
 #include <memory>
 #include <vector>
 
@@ -12,13 +19,6 @@
 
 #include "LightGrep.h"
 #include "RavenUtils.h"
-
-#include "parser.h"
-#include "program.h"
-#include "parsetree.h"
-#include "pattern.h"
-#include "utility.h"
-#include "handles.h"
 
 //#define	DEBUGGING_LightGrep
 

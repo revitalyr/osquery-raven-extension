@@ -38,7 +38,7 @@ namespace raven_color_ns {
 			::SetConsoleTextAttribute(::GetStdHandle(STD_OUTPUT_HANDLE),  
 									  static_cast<WORD>(ctrl._code) | (ctrl._bright == Bright::YES ? FOREGROUND_INTENSITY : 0));
 #else
-			os << "\033[" << ctrl._code << "m";
+			os << "\033[" << std::to_string((int)ctrl._code) << "m";
 			if (ctrl._bright == Bright::YES)
 				os << "\033[1m";
 #endif

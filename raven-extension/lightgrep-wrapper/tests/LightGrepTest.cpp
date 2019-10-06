@@ -26,6 +26,10 @@
 #include "res_extract.h"
 #include "colored_ostream.h"
 
+#ifdef __linux__
+RAVEN_INC_BIN_RES(lightgrep_wrapper, "../liblightgrep_wrapper.so");
+#endif
+
 using namespace raven_color_ns;
 using namespace finder;
 

@@ -68,7 +68,7 @@ if (WIN32)
   )
 elseif (UNIX)
   add_compile_definitions(
-      BINARY_FN=\"lightgrep_wrapper\"
+      BINARY_FN=\"liblightgrep_wrapper.so\"
   )
   include_directories(
     ../../../third-party/icu/icu/source/common
@@ -76,17 +76,20 @@ elseif (UNIX)
   )
   target_link_libraries( lightgrep_wrapper_tests
     icudata
+    icui18n
     boost_system-mt
     boost_chrono-mt
     boost_context-mt
     boost_filesystem-mt
     boost_thread-mt
     boost_locale-mt
+    boost_iostreams-mt
     glog
     gflags
     thrift
     pthread
     dl
+    rt
   )
 endif()
 
