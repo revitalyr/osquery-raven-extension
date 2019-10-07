@@ -13,6 +13,8 @@
 #include "TempFiles.h"
 #include "RavenUtils.h"
 
+using namespace raven_utils_ns;
+
 TempFile::TempFile(FilePath const & full_path) 
 	: _full_path(full_path)
 { }

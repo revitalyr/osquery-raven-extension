@@ -5,13 +5,18 @@
 #include <boost/property_tree/ptree.hpp>
 #include <boost/static_assert.hpp>
 #include <boost/system/error_code.hpp>
+#include <boost/numeric/conversion/converter.hpp>
 
 #include "base_types.h"
 
 namespace raven_utils_ns {
 
-namespace		pt		= boost::property_tree;
-using			ptree	= pt::ptree;
+namespace		pt			= boost::property_tree;
+using			ptree		= pt::ptree;
+
+using			size_t2uint = boost::numeric::converter<unsigned int, size_t>;
+using			dist2uint64 = boost::numeric::converter<uint64_t, decltype(std::distance<char*>(0,0))>;
+using			int642int32_t=boost::numeric::converter<int32_t, int64_t>;
 
 AnsiString		to_string		(boost::system::error_code const	& ec);
 AnsiString		to_string		(TimeSpan const						& duration);
@@ -66,4 +71,4 @@ inline void unused(T&&...) {
 #endif //_LINUX
 } //namespace raven_utils_ns 
 
-using namespace raven_utils_ns;
+//using namespace raven_utils_ns;

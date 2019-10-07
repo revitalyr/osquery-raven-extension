@@ -1,18 +1,6 @@
 //LightGrep.cpp
 #include "pch.h"
 
-#include <memory>
-#include <vector>
-
-#include <boost/dll/alias.hpp>
-#include <boost/algorithm/string.hpp>
-#include <boost/numeric/conversion/converter.hpp>
-#include <boost/range/iterator_range.hpp>
-#include <boost/range/begin.hpp>
-#include <boost/range/end.hpp>
-
-#include "LightGrep.h"
-
 #include "parser.h"
 #include "program.h"
 #include "parsetree.h"
@@ -20,8 +8,21 @@
 #include "utility.h"
 #include "handles.h"
 
+#include <memory>
+#include <vector>
+
+#include <boost/dll/alias.hpp>
+#include <boost/algorithm/string.hpp>
+#include <boost/range/iterator_range.hpp>
+#include <boost/range/begin.hpp>
+#include <boost/range/end.hpp>
+
+#include "LightGrep.h"
+#include "RavenUtils.h"
+
+//#define	DEBUGGING_LightGrep
+
 using	ArrCharPtrPtr = std::unique_ptr<const char* []>;
-using	size_t2uint = boost::numeric::converter<unsigned int, size_t>;	//TODO: move it into some generic utilities
 
 namespace {
 	using namespace finder;
@@ -112,12 +113,13 @@ namespace finder {
 		: _pattern_map{ lg_create_pattern_map(0), lg_destroy_pattern_map }
 	{ }
 
-	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArray const& default_encodings, LG_ProgramOptions const& prog_opts) {
+	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArray const& encodings, LG_ProgramOptions const& prog_opts) {
 		using namespace		boost;
+		using namespace		raven_utils_ns;
 		LG_ErrorPtr			err{ nullptr, lg_free_error };
 
 		try {
-			ArrCharPtrPtr	def_encs{ c_str_arr(default_encodings) };
+			ArrCharPtrPtr	encoding_ptrs{ c_str_arr(encodings) };
 
 			_fsm = FSMHandlePtr{ lg_create_fsm(0), lg_destroy_fsm };
 
@@ -131,7 +133,7 @@ namespace finder {
 					}
 					else {
 						lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern.c_str(), nullptr,
-							def_encs.get(), size_t2uint::convert(default_encodings.size()), &key_opts, &local_err);
+											encoding_ptrs.get(), size_t2uint::convert(encodings.size()), &key_opts, &local_err);
 
 						if (local_err)
 							err = add_error(err, local_err);
@@ -145,8 +147,10 @@ namespace finder {
 			if (!err)
 				_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
 
-			//std::cerr << "\n" << *(_program->Impl) << "\n";
-			//writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
+#ifdef DEBUGGING_LightGrep
+			std::cerr << "\n" << *(_program->Impl) << "\n";
+			writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
+#endif //DEBUGGING_LightGrep
 
 			_fsm.reset();
 		}
@@ -158,12 +162,23 @@ namespace finder {
 	}
 
 	LG_ErrorPtr LightGrep::search(MemoryRegion const& region, uint64_t start_offset, void* user_data, LG_HITCALLBACK_FN callback_fn) {
+		using namespace		raven_utils_ns;
 		LG_ErrorPtr			err{ nullptr, lg_free_error };
+		char const		  *	start{ boost::begin(region) };
+		char const		  *	end{ boost::end(region) };
+		LG_ContextOptions	options{ start_offset,  dist2uint64::convert(std::distance(start, end)) };
+#ifndef DEBUGGING_LightGrep
+		LG_ContextOptions *	options_ptr = nullptr;
+#else
+		LG_ContextOptions *	options_ptr = &options;
+
+		std::cerr << region << std::endl;
+#endif //DEBUGGING_LightGrep
 
 		if (_program) {
-			_context = ContextHandlePtr{ lg_create_context(_program.get(), nullptr), lg_destroy_context };
+			_context = ContextHandlePtr{ lg_create_context(_program.get(), options_ptr), lg_destroy_context };
 
-			lg_search(_context.get(), boost::begin(region), boost::end(region), start_offset, user_data, callback_fn);
+			lg_search(_context.get(), start, end, start_offset, user_data, callback_fn);
 			lg_closeout_search(_context.get(), user_data, callback_fn);
 		}
 		else
@@ -188,21 +203,32 @@ namespace finder {
 	std::function<Ret(Params...)> CallbackT<Ret(Params...)>::func;
 
 	LG_ErrorPtr LightGrep::search(MemoryRegion const& region, uint64_t start_offset, Callback& callback) {
-		using namespace	std::placeholders;
-		using			LG_CB = void(void*, const LG_SearchHit * const);
+		using		std::placeholders::_1;
+		using		std::placeholders::_2;
+		using		LG_CB = void(void*, const LG_SearchHit * const);
 
 		struct CallbackAdapter {
 			MemoryRegion const& _region;
+			LG_ErrorPtr			_err;
 
 			void	adapter(void* userData, const LG_SearchHit* const hit) {
-								(*reinterpret_cast<Callback*>(userData))(_region, hit->Start, hit->End, hit->KeywordIndex);
+								try {
+									(*reinterpret_cast<Callback*>(userData))(_region, hit->Start, hit->End, hit->KeywordIndex);
+								}
+								catch (std::exception const& ex) {
+									add_error(_err, ex, nullptr);
+								}
 							}
 		}	cb{ region };
 
 		CallbackT<LG_CB>::	func = std::bind(&CallbackAdapter::adapter, &cb, _1, _2);
 		LG_HITCALLBACK_FN	func = CallbackT<LG_CB>::callback;
+		LG_ErrorPtr			result = search(region, start_offset, static_cast<void*>(&callback), func);
 
-		return search(region, start_offset, static_cast<void*>(&callback), func);
+		if (cb._err)
+			add_error(result, to_string(cb._err).c_str(), nullptr, nullptr, -1);
+
+		return result;
 	}
 
 	AnsiString LightGrep::to_string(LG_ErrorPtr err) {

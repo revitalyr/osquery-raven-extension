@@ -7,7 +7,17 @@
 #include "base_types.h"
 
 namespace finder {
-	using		MemoryRegion	= boost::iterator_range<const char*>;
+	using	CharRange = boost::iterator_range<const char*>;
+
+	struct	MemoryRegion
+		: public CharRange
+	{
+					MemoryRegion() = default;
+					MemoryRegion(AnsiString const& s);
+					MemoryRegion(CharRange::const_iterator begin, CharRange::const_iterator end);
+
+		AnsiString	get_utf8() const;
+	};
 
 	struct FileMemoryRegion
 		: public MemoryRegion
@@ -15,10 +25,6 @@ namespace finder {
 		using		MappedFile = boost::iostreams::stream_buffer<boost::iostreams::mapped_file_source>;
 		MappedFile	_mapped_file;
 
-        FileMemoryRegion(FilePath const& fn)
-            : _mapped_file(fn)
-        {
-            assign(boost::make_iterator_range(_mapped_file->begin(), _mapped_file->end()));
-        }
+					FileMemoryRegion(FilePath const& fn);
 	};
 } // namespace finder 

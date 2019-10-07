@@ -58,7 +58,7 @@ namespace finder {
 											LG_HITCALLBACK_FN		  callback_fn);
 	public:
 		virtual LG_ErrorPtr		setup		(Patterns const			& patterns,
-											AnsiStringArray const	& default_encodings,
+											AnsiStringArray const	& encodings,
 											LG_ProgramOptions const	& prog_opts);
 		virtual LG_ErrorPtr		search		(MemoryRegion const		& region,
 											uint64_t				  start_offset,
@@ -67,6 +67,7 @@ namespace finder {
 		virtual char const	  *	name		() const;
 
 		PatternMapHandle		get_pmap_h	() const;
+		static AnsiString const	BINARY_NAME;
 	};
 
 	LightGrepPtr			create();
