@@ -20,7 +20,7 @@
 #include "utility.h"
 #include "handles.h"
 
-//#define	DEBUGGING_LightGrep
+#define	DEBUGGING_LightGrep
 
 using	ArrCharPtrPtr = std::unique_ptr<const char* []>;
 
@@ -113,7 +113,7 @@ namespace finder {
 		: _pattern_map{ lg_create_pattern_map(0), lg_destroy_pattern_map }
 	{ }
 
-	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArray const& encodings, LG_ProgramOptions const& prog_opts) {
+	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArray const& encodings, Automaton automaton) {
 		using namespace		boost;
 		using namespace		raven_utils_ns;
 		LG_ErrorPtr			err{ nullptr, lg_free_error };
@@ -144,8 +144,10 @@ namespace finder {
 				}
 			}
 
-			if (!err)
+			if (!err) {
+				LG_ProgramOptions	prog_opts{ automaton == Automaton::DFA };
 				_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
+			}
 
 #ifdef DEBUGGING_LightGrep
 			std::cerr << "\n" << *(_program->Impl) << "\n";

@@ -59,7 +59,7 @@ namespace finder {
 	public:
 		virtual LG_ErrorPtr		setup		(Patterns const			& patterns,
 											AnsiStringArray const	& encodings,
-											LG_ProgramOptions const	& prog_opts);
+											Automaton				  automaton);
 		virtual LG_ErrorPtr		search		(MemoryRegion const		& region,
 											uint64_t				  start_offset,
 											Callback				& callback);

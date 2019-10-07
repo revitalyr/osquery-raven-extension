@@ -204,10 +204,9 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			}
 		}
 	
-		AnsiStringArray		default_encodings{ "UTF-8" };
-		LG_ProgramOptions	prog_opts{ static_cast<char>(finder::Automaton::NFA) };
+		AnsiStringArray		encodings{ "UTF-8" };
 
-		if (auto err = lg->setup(patterns, default_encodings, prog_opts)) {
+		if (auto err = lg->setup(patterns, encodings, finder::Automaton::NFA)) {
 			LOG(ERROR) << "lightgrep->setup failed: '" << lg->to_string(err) << "'";
 			return res;
 		}
