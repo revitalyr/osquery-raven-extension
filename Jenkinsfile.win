@@ -45,7 +45,7 @@ pipeline {
         stage('catching raven-extension tests') {
             steps {
                 xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(unstableThreshold: '3')], tools: [
-                    GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'raven-extension/build/lightgrep-wrapper/tests/RelWithDebInfo/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)
+                    GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'raven-extension/build/bin/RelWithDebInfo/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)
                 ]
             }
         }
