@@ -13,6 +13,13 @@ pipeline {
         }
       }
     }
+    stage('catching raven-extension tests') {
+      steps {
+        xunit testTimeMargin: '300', thresholdMode: 1, thresholds: [failed(unstableThreshold: '4')], tools: [
+          GoogleTest(deleteOutputFiles: true, failIfNotNew: false, pattern: 'osquery-3.3.2/docker/build/tests/*.xml', skipNoTestFiles: false, stopProcessingIfError: true)
+                ]
+      }
+    }
   }
   post {
     always {
@@ -20,4 +27,3 @@ pipeline {
     }
   }
 }
-
