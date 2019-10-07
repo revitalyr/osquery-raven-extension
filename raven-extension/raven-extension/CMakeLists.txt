@@ -2,12 +2,16 @@ file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
 if (WIN32)
+  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump.cpp)
+
   link_directories(
     ../../third-party/lightgrep/$(Platform)/$(Configuration)
     ../../third-party/icu/icu/lib64
     ../../osquery-3.3.2/osquery/build/windows10/osquery/$(Configuration)
   )
 elseif (UNIX)
+  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/lin/ram_dump.cpp)
+
   link_directories(
     ../../third-party/lightgrep/lightgrep/src/lib/.libs
     ../../third-party/icu/icu/source/linux_build/lib
