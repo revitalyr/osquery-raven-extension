@@ -27,7 +27,6 @@ docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bas
         strip --only-keep-debug /build/lightgrep_mem_extension.dbg
       popd
       ./tests.sh
-      cp -f build/bin/osqueryi /build/
       mkdir /build/tests
       cp -f build/bin/sysinfo.xml /build/tests/
     popd
