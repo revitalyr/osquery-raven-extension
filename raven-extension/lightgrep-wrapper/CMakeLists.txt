@@ -33,7 +33,7 @@ if (WIN32)
   )
 elseif (UNIX)
   add_compile_definitions(
-      BINARY_FN=\"lightgrep_wrapper\"
+      BINARY_FN=\"liblightgrep_wrapper.so\"
   )
   include_directories(
     /usr/local/osquery/include

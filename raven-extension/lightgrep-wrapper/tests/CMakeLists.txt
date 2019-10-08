@@ -6,7 +6,7 @@ set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} ../Light
 if (WIN32)
   link_directories(
     ../../../osquery-3.3.2/osquery/build/windows10/osquery/$(Configuration)
-    ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/$(Platform)-$(Configuration)
+    ../../../third-party/gtest/googletest/googletest/msvc/2019/gtest/$(Platform)-$<$<CONFIG:Debug>:Debug>$<$<CONFIG:RelWithDebInfo>:Release>$<$<CONFIG:Release>:Release>$<$<CONFIG:MinSizeRel>:Release>
     ../../../third-party/lightgrep/$(Platform)/$(Configuration)
     ../../../third-party/icu/icu/lib64
   )
@@ -68,7 +68,7 @@ if (WIN32)
   )
 elseif (UNIX)
   add_compile_definitions(
-      BINARY_FN=\"lightgrep_wrapper\"
+      BINARY_FN=\"liblightgrep_wrapper.so\"
   )
   include_directories(
     ../../../third-party/icu/icu/source/common
@@ -76,17 +76,20 @@ elseif (UNIX)
   )
   target_link_libraries( lightgrep_wrapper_tests
     icudata
+    icui18n
     boost_system-mt
     boost_chrono-mt
     boost_context-mt
     boost_filesystem-mt
     boost_thread-mt
     boost_locale-mt
+    boost_iostreams-mt
     glog
     gflags
     thrift
     pthread
     dl
+    rt
   )
 endif()
 

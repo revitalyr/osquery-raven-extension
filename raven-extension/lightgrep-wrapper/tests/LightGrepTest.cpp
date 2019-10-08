@@ -17,14 +17,19 @@
 #include <unicode/ucnv.h>
 #include <unicode/stringpiece.h>
 #include <unicode/regex.h>
+#include <unicode/udata.h>
 
 #include "gtest/gtest.h"
-
+#include "bin_obj.h"
 #include "LightGrep.h"
 #include "RavenUtils.h"
 #include "lg_tests_utils.h"
 #include "res_extract.h"
 #include "colored_ostream.h"
+
+#ifdef __linux__
+RAVEN_INC_BIN_RES(lightgrep_wrapper, "../liblightgrep_wrapper.so");
+#endif
 
 using namespace raven_color_ns;
 using namespace finder;
@@ -100,6 +105,18 @@ TEST_P(LightGrepTest, Search) {
 std::list<TestParams>	g_params;
 
 void fill_case(AnsiStringArray const& str_patterns, PatternKind kind, CaseSensitive case_sens, AnsiString const& search_area, TestParams params) {
+
+	// init icu data
+	static boost::once_flag once = BOOST_ONCE_INIT;
+	boost::call_once(once, [&]() {
+		return res_to_file("icudata", [](void* buf, size_t size) -> bool {
+			UErrorCode  status = U_ZERO_ERROR;
+			udata_setCommonData(buf, &status);
+			assert(status == U_ZERO_ERROR);
+			return true;
+		});
+	});
+
 	using			namespace icu;
 	using			namespace raven_utils_ns;
 	using			ConverterPtr = std::shared_ptr<UConverter>;
