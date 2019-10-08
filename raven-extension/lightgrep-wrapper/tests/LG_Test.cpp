@@ -42,29 +42,29 @@ struct LG_Test
 };
 
 TEST_F(LG_Test, NotADigitUTF16LE) {
-	Patterns			patterns	{ { u8"[\\D]" } };
-	AnsiStringArray		encodings	{ u8"UTF-16LE" };
-	MemoryRegion		search_region{ L"1" };
+	Patterns			patterns		{ { u8"[^0-9]" } };
+	AnsiStringArray		encodings		{ u8"UTF-16LE" };
+	WideString			to_search		{ L"1" };
+	MemoryRegion		search_region	{ to_search };
 	CallbackImpl		cb(encodings, patterns);
-	
+
 	EXPECT_FALSE((_err = _worker->setup(patterns, encodings, Automaton::NFA)))
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_FALSE((_err = _worker->search(search_region, 0, cb)))
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
-	EXPECT_EQ(cb._hit_count[0], 1);
-
+	EXPECT_EQ(cb._hit_count[0], 0);
 }
 
 TEST_F(LG_Test, NotADigitUTF8) {
-	Patterns			patterns	{ { u8"[\\D]" } };
-	AnsiStringArray		encodings	{ u8"UTF-8" };
-	MemoryRegion		search_region{ u8"1" };
+	Patterns			patterns		{ { u8"[\\D]" } };
+	AnsiStringArray		encodings		{ u8"UTF-8" };
+	AnsiString			to_search		{ u8"1" };
+	MemoryRegion		search_region	{ to_search };
 	CallbackImpl		cb(encodings, patterns);
 
 	EXPECT_FALSE((_err = _worker->setup(patterns, encodings, Automaton::NFA)))
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_FALSE((_err = _worker->search(search_region, 0, cb)))
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
-	EXPECT_EQ(cb._hit_count[0], 1);
-
+	EXPECT_EQ(cb._hit_count[0], 0);
 }
