@@ -10,7 +10,6 @@ docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bas
       ./build.sh
       sudo cp osquery/build/linux/osquery/osqueryd /build/
       sudo objcopy --strip-debug /build/osqueryd
-      sudo chown -R $(id -u):$(id -g) /build
     popd
     pushd osquery/third-party
     ./build_all.sh
@@ -29,5 +28,6 @@ docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bas
       ./tests.sh
       mkdir /build/tests
       cp -f build/bin/sysinfo.xml /build/tests/
+      sudo chown -R $(id -u):$(id -g) /build
     popd
 COMMANDS"
