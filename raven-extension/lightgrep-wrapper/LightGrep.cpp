@@ -4,6 +4,7 @@
 #include "parser.h"
 #include "program.h"
 #include "parsetree.h"
+#include "unparser.h"
 #include "pattern.h"
 #include "utility.h"
 #include "handles.h"
@@ -82,12 +83,17 @@ namespace {
 		ParseTree	tree;
 
 		if (parse(pattern, tree)) {
-			if (tree.Root && tree.Root->Child.Left
+			if (tree.Root	&& tree.Root->Child.Left
 #ifdef _WIN32
-                    && !IsBadReadPtr(tree.Root->Child.Left, sizeof(int))
+							&& !IsBadReadPtr(tree.Root->Child.Left, sizeof(int))
 #endif
                ) 
-			{ }
+			{
+#ifdef DEBUGGING_LightGrep
+				AnsiString	buf{ unparse(tree) };
+				std::cout << buf << std::endl;
+#endif // DEBUGGING_LightGrep
+			}
 			else
 				*err = new LG_Error{ dup("Bad ParseTree"), dup(expr.c_str()), dup(pattern.Encoding.c_str()), nullptr, 0, nullptr };
 		}
