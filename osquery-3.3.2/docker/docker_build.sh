@@ -25,9 +25,14 @@ docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bas
         cp -f bin/lightgrep_mem_extension /build/lightgrep_mem_extension.dbg
         strip --only-keep-debug /build/lightgrep_mem_extension.dbg
       popd
+      mkdir build_RelWithDebInfo
+      pushd build_RelWithDebInfo
+        ../configure.sh RelWithDebInfo
+        cmake --build . -v
+      popd
       ./tests.sh
       mkdir /build/tests
-      cp -f build/bin/sysinfo.xml /build/tests/
+      cp -f build_RelWithDebInfo/bin/sysinfo.xml /build/tests/
       sudo chown -R $(id -u):$(id -g) /build
     popd
 COMMANDS"

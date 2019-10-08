@@ -65,7 +65,7 @@ if (WIN32)
 elseif (UNIX)
   add_compile_definitions(
       BINARY_FN=\"liblightgrep_wrapper.so\"
-      DUMP_PROCESS="memkeeper"
+      $<$<CONFIG:RelWithDebInfo>:DUMP_PROCESS="memkeeper">
   )
   include_directories(
     ../../third-party/icu/icu/source/common
