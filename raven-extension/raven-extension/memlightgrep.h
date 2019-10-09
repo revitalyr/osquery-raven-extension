@@ -15,7 +15,7 @@ using namespace raven_ipc_ns;
 #define	TRACE_PIPENAME	"LightgrepMem"
 #define	PIPESIZE		1024
 
-#ifndef NDEBUG
+#ifdef TRACE_TO_PIPE
 #	define	TRACE(x)		{std::ostringstream	buf; buf << x << std::endl; Pipe{TRACE_PIPENAME, PIPESIZE}.send(buf.str(), Seconds(1)); }
 #else
 #	define	TRACE(x)

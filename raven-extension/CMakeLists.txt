@@ -48,7 +48,9 @@ add_compile_definitions(
   BOOST_ALL_NO_LIB
   BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE
   RAPIDJSON_NO_SIZETYPEDEFINE
-  $<$<CONFIG:Release>:NDEBUG>
+  $<$<CONFIG:RelWithDebInfo>:TRACE_TO_PIPE>
+  $<$<CONFIG:Debug>:TRACE_TO_PIPE>
+  $<$<CONFIG:MinSizeRel>:TRACE_TO_PIPE>
 )
 
 add_subdirectory( common )
