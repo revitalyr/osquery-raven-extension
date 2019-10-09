@@ -42,7 +42,7 @@ struct LG_Test
 };
 
 TEST_F(LG_Test, NotADigitUTF16LE) {
-	Patterns			patterns		{ { u8"[^0-9]" } };
+	Patterns			patterns		{ { u8"[\\D]" } };
 	AnsiStringArray		encodings		{ u8"UTF-16LE" };
 	WideString			to_search		{ L"1" };
 	MemoryRegion		search_region	{ to_search };
@@ -55,10 +55,10 @@ TEST_F(LG_Test, NotADigitUTF16LE) {
 	EXPECT_EQ(cb._hit_count[0], 0);
 }
 
-TEST_F(LG_Test, NotADigitUTF8) {
+TEST_F(LG_Test, NotADigitUTF32LE) {
 	Patterns			patterns		{ { u8"[\\D]" } };
-	AnsiStringArray		encodings		{ u8"UTF-8" };
-	AnsiString			to_search		{ u8"1" };
+	AnsiStringArray		encodings		{ u8"UTF-32LE" };
+	WideString			to_search		{ L"1" };
 	MemoryRegion		search_region	{ to_search };
 	CallbackImpl		cb(encodings, patterns);
 
@@ -68,3 +68,4 @@ TEST_F(LG_Test, NotADigitUTF8) {
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_EQ(cb._hit_count[0], 0);
 }
+
