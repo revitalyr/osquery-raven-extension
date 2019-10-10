@@ -1,0 +1,115 @@
+diff -r -u -N -w a/osquery/sql/sqlite_util.cpp b/osquery/sql/sqlite_util.cpp
+--- a/osquery/sql/sqlite_util.cpp	2018-10-29 23:24:29.000000000 +0200
++++ b/osquery/sql/sqlite_util.cpp	2019-09-25 18:56:52.657361900 +0300
+@@ -267,12 +267,12 @@
+   return RecursiveLock(attach_mutex_);
+ }
+ 
+-void SQLiteDBInstance::addAffectedTable(VirtualTableContent* table) {
++void SQLiteDBInstance::addAffectedTable(VirtualTableContent::Ptr table) {
+   // An xFilter/scan was requested for this virtual table.
+   affected_tables_.insert(std::make_pair(table->name, table));
+ }
+ 
+-bool SQLiteDBInstance::tableCalled(VirtualTableContent* table) {
++bool SQLiteDBInstance::tableCalled(VirtualTableContent::Ptr table) {
+   return (affected_tables_.count(table->name) > 0);
+ }
+ 
+diff -r -u -N -w a/osquery/sql/sqlite_util.h" b/osquery/sql/sqlite_util.h
+--- a/osquery/sql/sqlite_util.h	2018-10-29 23:24:29.000000000 +0200
++++ b/osquery/sql/sqlite_util.h	2019-09-25 18:57:22.099663300 +0300
+@@ -64,13 +64,13 @@
+   }
+ 
+   /// Allow a virtual table implementation to record use/access of a table.
+-  void addAffectedTable(VirtualTableContent* table);
++  void addAffectedTable(VirtualTableContent::Ptr table);
+ 
+   /// Clear per-query state of a table affected by the use of this instance.
+   void clearAffectedTables();
+ 
+   /// Check if a virtual table had been called already.
+-  bool tableCalled(VirtualTableContent* table);
++  bool tableCalled(VirtualTableContent::Ptr table);
+ 
+   /// Request that virtual tables use a warm cache for their results.
+   void useCache(bool use_cache);
+@@ -124,7 +124,7 @@
+   static RecursiveMutex kPrimaryAttachMutex;
+ 
+   /// Vector of tables that need their constraints cleared after execution.
+-  std::map<std::string, VirtualTableContent*> affected_tables_;
++  std::map<std::string, VirtualTableContent::Ptr> affected_tables_;
+ 
+  private:
+   friend class SQLiteDBManager;
+diff -r -u -N -w a/osquery/sql/virtual_table.cpp b/osquery/sql/virtual_table.cpp
+--- a/osquery/sql/virtual_table.cpp	2018-10-29 23:24:29.000000000 +0200
++++ b/osquery/sql/virtual_table.cpp	2019-09-25 18:55:37.321690700 +0300
+@@ -322,7 +322,7 @@
+ 
+ int xDestroy(sqlite3_vtab* p) {
+   auto* pVtab = (VirtualTable*)p;
+-  delete pVtab->content;
++  //delete pVtab->content;
+   delete pVtab;
+   return SQLITE_OK;
+ }
+@@ -377,7 +377,7 @@
+   auto argument_count = static_cast<size_t>(argc);
+   auto* pVtab = (VirtualTable*)p;
+ 
+-  auto* content = pVtab->content;
++  auto  content = pVtab->content;
+   const auto& columnDescriptors = content->columns;
+ 
+   std::string table_name = pVtab->content->name;
+@@ -560,7 +560,7 @@
+   }
+ 
+   memset(pVtab, 0, sizeof(VirtualTable));
+-  pVtab->content = new VirtualTableContent;
++  pVtab->content = VirtualTableContent::create();
+   pVtab->instance = (SQLiteDBInstance*)pAux;
+ 
+   // Create a TablePlugin Registry call, expect column details as the response.
+@@ -572,7 +572,7 @@
+   auto status =
+       Registry::call("table", name, {{"action", "columns"}}, response);
+   if (!status.ok() || response.size() == 0) {
+-    delete pVtab->content;
++    //delete pVtab->content;
+     delete pVtab;
+     return SQLITE_ERROR;
+   }
+@@ -592,7 +592,7 @@
+                << "): " << getStringForSQLiteReturnCode(rc);
+ 
+     VLOG(1) << "Cannot create virtual table using: " << statement;
+-    delete pVtab->content;
++    //delete pVtab->content;
+     delete pVtab;
+     return (rc != SQLITE_OK) ? rc : SQLITE_ERROR;
+   }
+@@ -886,7 +886,7 @@
+                    sqlite3_value** argv) {
+   BaseCursor* pCur = (BaseCursor*)pVtabCursor;
+   auto* pVtab = (VirtualTable*)pVtabCursor->pVtab;
+-  auto* content = pVtab->content;
++  auto  content = pVtab->content;
+   if (FLAGS_table_delay > 0 && pVtab->instance->tableCalled(content)) {
+     // Apply an optional sleep between table calls.
+     sleepFor(FLAGS_table_delay);
+diff -r -u -N -w a/osquery/sql/virtual_table.h b/osquery/sql/virtual_table.h
+--- a/osquery/sql/virtual_table.h	2018-10-29 23:24:29.000000000 +0200
++++ b/osquery/sql/virtual_table.h	2019-09-25 18:54:10.471101500 +0300
+@@ -72,7 +72,7 @@
+   sqlite3_vtab base;
+ 
+   /// Added structure: A content structure with metadata about the table.
+-  VirtualTableContent* content{nullptr};
++  VirtualTableContent::Ptr content;
+ 
+   /// Added structure: The thread-local DB instance associated with the query.
+   SQLiteDBInstance* instance{nullptr};
