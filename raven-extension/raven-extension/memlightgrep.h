@@ -8,13 +8,15 @@
 #include "LightGrep.h"
 
 
-#ifndef RELEASE
-#	include <sstream>
-#	include "Pipe_IPC.h"
-	using namespace raven_ipc_ns;
-#	define	TRACE_PIPENAME	"LightgrepMem"
-#	define	PIPESIZE		1024
-#	define	TRACE(x)		{std::ostringstream	buf; buf << x << std::endl; Pipe{TRACE_PIPENAME, PIPESIZE}.send(buf.str(), Seconds(1)); }
+#include <sstream>
+#include "Pipe_IPC.h"
+using namespace raven_ipc_ns;
+
+#define	TRACE_PIPENAME	"LightgrepMem"
+#define	PIPESIZE		1024
+
+#ifdef TRACE_TO_PIPE
+#	define	TRACE(x)		{std::ostringstream	buf; buf << x << std::endl; Pipe{TRACE_PIPENAME, PIPESIZE, 1, true}.send(buf.str(), Seconds(1)); }
 #else
 #	define	TRACE(x)
 #endif // !RELEASE

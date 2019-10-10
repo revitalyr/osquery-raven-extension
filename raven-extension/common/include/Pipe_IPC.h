@@ -13,8 +13,9 @@ namespace raven_ipc_ns {
 		ipc::message_queue	_pipe;
 		size_t				_size_buf;
 
-							Pipe	(AnsiString const & name, size_t size_buf, size_t max_msg);	///< Server
-							Pipe	(AnsiString const & name, size_t size_buf);					///< Client
+							Pipe	(AnsiString const & name, size_t size_buf, size_t max_msg);	                        ///< Server
+                            Pipe    (AnsiString const & name, size_t size_buf, size_t max_msg, bool open_or_create);    ///< Client-Server
+							Pipe	(AnsiString const & name, size_t size_buf);					                        ///< Client
 							~Pipe	();
 		bool				send	(AnsiString const & msg, TimeSpan time_out);
 		bool				receive	(AnsiString       & msg, TimeSpan time_out);

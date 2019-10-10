@@ -1,5 +1,5 @@
 #!/bin/bash
-pushd build/bin
+pushd build_RelWithDebInfo/bin
 cp -f ../lightgrep-wrapper/liblightgrep_wrapper.so .
 cp -f ../../../osquery-3.3.2/osquery/build/linux/osquery/osqueryi .
 PATH=`pwd`:$PATH

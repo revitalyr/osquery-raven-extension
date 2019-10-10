@@ -19,6 +19,13 @@ Pipe::Pipe(AnsiString const & name, size_t size_buf, size_t max_msg)
 	, _size_buf{ size_buf }
 { }
 
+Pipe::Pipe(AnsiString const & name, size_t size_buf, size_t max_msg, bool open_or_create)
+	: _name{ name }
+	, _pipe{ ipc::open_or_create, name.c_str(), max_msg, size_buf }
+	, _size_buf{ size_buf }
+{ }
+
+
 Pipe::Pipe(AnsiString const & name, size_t size_buf)
 	: _name{ name }
 	, _pipe{ ipc::open_only, name.c_str() }
