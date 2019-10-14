@@ -42,7 +42,7 @@ struct LG_Test
 };
 
 TEST_F(LG_Test, NotADigitUTF16LE) {
-	Patterns			patterns		{ { u8"[\\D]" } };
+	Patterns			patterns		{ { u8"[^0-9]" } };
 	AnsiStringArray		encodings		{ u8"UTF-16LE" };
 	WideString			to_search		{ L"1" };
 	MemoryRegion		search_region	{ to_search };
@@ -56,7 +56,7 @@ TEST_F(LG_Test, NotADigitUTF16LE) {
 }
 
 TEST_F(LG_Test, NotADigitUTF32LE) {
-	Patterns			patterns		{ { u8"[\\D]" } };
+	Patterns			patterns		{ { u8"[^0-9]" } };
 	AnsiStringArray		encodings		{ u8"UTF-32LE" };
 	WideString			to_search		{ L"1" };
 	MemoryRegion		search_region	{ to_search };
