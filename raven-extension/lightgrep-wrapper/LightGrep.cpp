@@ -90,8 +90,7 @@ namespace {
                ) 
 			{
 #ifdef DEBUGGING_LightGrep
-				AnsiString	buf{ unparse(tree) };
-				std::cout << buf << std::endl;
+				std::cout << tree << std::endl;
 #endif // DEBUGGING_LightGrep
 			}
 			else
