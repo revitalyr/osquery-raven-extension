@@ -125,3 +125,19 @@ diff -r -u -N -w a/osquery/tests/test_util.cpp b/osquery/tests/test_util.cpp
    QueryContext context(vtc);
    RowGenerator::pull_type generator(std::bind(&EventSubscriberPlugin::genTable,
                                                sub,
+@@ -466,7 +466,6 @@ QueryData genRows(EventSubscriberPlugin* sub) {
+
+   QueryData results;
+   if (!generator) {
+-    delete vtc;
+     return results;
+   }
+
+@@ -474,7 +473,6 @@ QueryData genRows(EventSubscriberPlugin* sub) {
+     results.push_back(generator.get());
+     generator();
+   }
+-  delete vtc;
+   return results;
+ }
+
