@@ -1,27 +1,71 @@
 //LG_CharClassTest.cpp
+#include <string>
+
 #include "encoders/encoderfactory.h"
+#include "parser.h"
+#include "nfabuilder.h"
 
 #include "gtest/gtest.h"
 #include "base_types.h"
 
 using	EncRanges	= std::vector<std::vector<ByteSet>>;
 using	EncoderPtr	= std::shared_ptr<Encoder>;
+using	Vertex_ID	= NFA::VertexDescriptor;
 
-inline std::ostream& operator<<(std::ostream& out, EncRanges const& enc_ranges) {
-	for (size_t range_no = 0; range_no < enc_ranges.size(); ++range_no) {
-		auto const&	byte_sets{ enc_ranges[range_no] };
+void do_build(NFABuilder* builder, ParseTree *tree, char const *enc) {
+	EncoderFactory	encoder_factory;
+	bool			fixed{ false };
+	bool			insensitive{ false };
+	std::string		expr{ "[^0-9]" };
+	Pattern			pattern{ expr.c_str(), fixed, insensitive, enc };
 
-		out << "\nrange " << range_no << ":" ;
-		for (size_t byte_set_no = 0; byte_set_no < byte_sets.size(); ++byte_set_no) {
-			ByteSet	const & bits{ byte_sets[byte_set_no] };
+	std::cout << enc << "\n";
+	ASSERT_TRUE(parse(pattern, *tree));
 
-			out << "\nbyte_set " << byte_set_no << ":";
-			for (size_t i = 0; i < bits.size(); ++i) {
-				out << (i % 32 ? ' ' : '\n') << bits[i] ; 
-			}
+	builder->setCurLabel(0);
+	builder->setEncoder(encoder_factory.get(enc));
+	ASSERT_TRUE(builder->build(*tree));
+
+}
+
+size_t find_paths(NFA const& nfa, Vertex_ID head, char what) {
+	ByteSet		bs;
+	size_t		cnt{ 0 };
+
+	for (size_t i{ 0 }; i < nfa.outDegree(head); ++i) {
+		Vertex_ID		out{ nfa.outVertex(head, i) };
+		Glushkov const&	vertex{ nfa[out] };
+		
+		vertex.Trans->getBytes(bs);
+
+		if (!bs[what]) {
+			if (vertex.IsMatch) 
+				++cnt;
+			else				
+				cnt += find_paths(nfa, out, what);
 		}
 	}
-	return out;
+
+	return cnt;
+}
+
+TEST(LG_CharClassTest, NFA_builder8_16_32) {
+	NFABuilder		builder8, builder16, builder32;
+	ParseTree		tree8, tree16, tree32;
+	std::string		enc8{ "UTF-8" };
+	std::string		enc16{ "UTF-16LE" };
+	std::string		enc32{ "UTF-32LE" };
+
+	do_build(&builder8,  &tree8,  enc8.c_str());
+	do_build(&builder16, &tree16, enc16.c_str());
+	do_build(&builder32, &tree32, enc32.c_str());
+
+	ASSERT_EQ(tree8,  tree16);
+	ASSERT_EQ(tree16, tree32);
+
+	size_t			cnt8 = find_paths(*builder8.getFsm(), 0, '1');
+	size_t			cnt16 = find_paths(*builder16.getFsm(), 0, '1');
+	size_t			cnt32 = find_paths(*builder32.getFsm(), 0, '1');
 }
 
 TEST(LG_CharClassTest, utf8_16_32) {
