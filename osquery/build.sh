@@ -1,8 +1,8 @@
 #!/bin/bash
 
-URL=https://github.com/facebook/osquery.git
-# 4.0.0
-REV=2addb876023e670a732701408ebe4afd04956eda
+URL=https://github.com/osquery/osquery.git
+# 4.0.2
+REV=4f9f63a667105ad6e998de5119fc1a1c09834eb8
 
 WGET=
 CWD=$(pwd)
@@ -40,7 +40,7 @@ build_osquery() {
     cp -rf ../tools/*       tools
     cp -rf ../mode/*        mode
     cp -rf ../osquery/*     osquery
-    cp -rf ../specs/*       specs
+#    cp -rf ../specs/*       specs
     cp -rf ../third-party/* third-party
     pushd third-party/boost
     ./build.sh cleanup
