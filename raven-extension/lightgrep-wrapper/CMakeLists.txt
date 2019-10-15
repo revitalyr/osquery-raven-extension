@@ -13,7 +13,7 @@ elseif (UNIX)
   )
 endif()
 
-add_library( lightgrep_wrapper SHARED ${lightgrep_wrapper_SOURCES} )
+add_library( lightgrep_wrapper ${lightgrep_wrapper_SOURCES} )
 
 include_directories(
   ../common/include
@@ -21,34 +21,8 @@ include_directories(
   ../../third-party/lightgrep/lightgrep/include
 )
 
-if (WIN32)
-  add_compile_definitions(
-      BINARY_FN=\"lightgrep_wrapper.dll\"
-  )
-  target_link_libraries( lightgrep_wrapper
-    icudt$<$<CONFIG:Debug>:d>
-    ssleay32.lib
-    libeay32.lib
-    libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>
-  )
-elseif (UNIX)
-  add_compile_definitions(
-      BINARY_FN=\"liblightgrep_wrapper.so\"
-  )
+if (UNIX)
   include_directories(
     /usr/local/osquery/include
   )
-  target_link_libraries( lightgrep_wrapper
-    dl
-    icudata
-    boost_system-mt
-    pthread
-  )
 endif()
-
-target_link_libraries( lightgrep_wrapper
-  common
-  lightgrep
-  icuuc$<$<CONFIG:Debug>:d>
-)
-

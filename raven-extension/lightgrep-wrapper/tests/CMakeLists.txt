@@ -1,7 +1,7 @@
 file( GLOB lightgrep_wrapper_tests_SOURCES *.cpp )
 file( GLOB lightgrep_wrapper_tests_RES *.rc )
 
-set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} ../LightGrepBinaryName.cpp )
+set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} )
 
 if (WIN32)
   link_directories(
@@ -36,7 +36,6 @@ include_directories(
 
 if (WIN32)
   add_compile_definitions(
-      BINARY_FN=\"lightgrep_wrapper.dll\"
       U_STATIC_IMPLEMENTATION
   )
   include_directories(
@@ -49,7 +48,6 @@ if (WIN32)
   target_link_libraries( lightgrep_wrapper_tests
     icudt$<$<CONFIG:Debug>:d>
     icuin$<$<CONFIG:Debug>:d>
-    icuuc$<$<CONFIG:Debug>:d>
     libboost_system-mt-s$<$<CONFIG:Debug>:gd>
     libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>
     libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>
@@ -67,9 +65,6 @@ if (WIN32)
     bcrypt.lib
   )
 elseif (UNIX)
-  add_compile_definitions(
-      BINARY_FN=\"liblightgrep_wrapper.so\"
-  )
   include_directories(
     ../../../third-party/icu/icu/source/common
     /usr/local/osquery/include
@@ -95,8 +90,9 @@ endif()
 
 target_link_libraries( lightgrep_wrapper_tests
   common
+  lightgrep_wrapper
+  lightgrep
   osquery
   gtest$<$<CONFIG:Debug>:d>
-  lightgrep
   icuuc$<$<CONFIG:Debug>:d>
 )

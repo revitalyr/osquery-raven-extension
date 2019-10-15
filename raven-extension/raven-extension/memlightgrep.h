@@ -23,8 +23,6 @@ using namespace raven_ipc_ns;
 
 
 class LightgrepMem : public osquery::TablePlugin {
-	using 					shared_library = boost::dll::shared_library;
-	shared_library			_module;
 	FilePath				_path;
 
 	osquery::TableColumns	columns() const override;

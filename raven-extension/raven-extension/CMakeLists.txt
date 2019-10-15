@@ -6,6 +6,7 @@ if (WIN32)
 
   link_directories(
     ../../third-party/lightgrep/$(Platform)/$(Configuration)
+
     ../../third-party/icu/icu/lib64
     ../../osquery-3.3.2/osquery/build/windows10/osquery/$(Configuration)
   )
@@ -35,7 +36,6 @@ include_directories(
 
 if (WIN32)
   add_compile_definitions(
-      BINARY_FN=\"lightgrep_mem_extension\"
       DUMP_PROCESS="memkeeper.exe"
   )
   include_directories(
@@ -52,6 +52,7 @@ if (WIN32)
     libboost_thread-mt-s$<$<CONFIG:Debug>:gd>
     libboost_context-mt-s$<$<CONFIG:Debug>:gd>
     libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>
+    icudt$<$<CONFIG:Debug>:d>
     glog$<$<CONFIG:Debug>:_dbg>.lib
     thriftmt$<$<CONFIG:Debug>:d_dbg>.lib
     gflags_static$<$<CONFIG:Debug>:_dbg>.lib
@@ -64,7 +65,6 @@ if (WIN32)
   )
 elseif (UNIX)
   add_compile_definitions(
-      BINARY_FN=\"liblightgrep_wrapper.so\"
       $<$<CONFIG:RelWithDebInfo>:DUMP_PROCESS="memkeeper">
   )
   include_directories(
@@ -86,6 +86,7 @@ elseif (UNIX)
     boost_thread-mt
     boost_wserialization-mt
     boost_iostreams-mt
+    icudata
     ssl
     crypto
     glog
@@ -100,5 +101,8 @@ endif()
 
 target_link_libraries( lightgrep_mem_extension
   common
+  lightgrep_wrapper
+  lightgrep
+  icuuc$<$<CONFIG:Debug>:d>
   osquery
 )

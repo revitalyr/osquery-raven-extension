@@ -120,27 +120,6 @@ Status LightgrepMem::setUp() {
 			return Status(Error::cannot_install_driver, "cannot extract avml from binary resources");
         }
 #endif
-
-		using		Creator = boost::function<finder::LightGrepPtr()>;
-		FilePath	bin_path{ tmp_path / BINARY_FN };
-		Status		ok;
-
-		static boost::once_flag once = BOOST_ONCE_INIT;
-		boost::call_once(once, [&bin_path, &ok]() {
-							if (!extract_lib(bin_path, "lightgrep_wrapper")) {
-								LOG_ERROR("cannot unpack lightgrep_wrapper");
-								ok = Status(Error::cannot_unpack_lightgrep_wrapper, "cannot unpack lightgrep_wrapper");
-							}
-						 });
-
-		if (!ok.ok())
-			return ok;
-
-		_module.load(bin_path, boost::dll::load_mode::default_mode, ec);
-		if (ec) {
-			LOG_ERROR("cannot load lightgrep_wrapper");
-			Status(Error::cannot_load_lightgrep_wrapper, "cannot load lightgrep_wrapper");
-		}
 	}
 	catch (std::exception const& ex) {
 		return Status(Error::exception, ex.what());
@@ -175,7 +154,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		FilePath			input_file;
 		finder::Patterns	patterns;
 
-		finder::LightGrepPtr lg = boost::dll::import_alias<finder::LightGrepPtr()>(_module, "create_instance")();
+		finder::LightGrepPtr lg(finder::create());
 
 		if (!lg) {
 			LOG_ERROR("can't load lightgrep instance");
