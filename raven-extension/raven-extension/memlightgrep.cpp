@@ -13,10 +13,6 @@
 #include "guards.h"
 #include "bin_obj.h"
 
-#ifdef __linux__
-RAVEN_INC_BIN_RES(lightgrep_wrapper, "../lightgrep-wrapper/liblightgrep_wrapper.so");
-#endif
-
 using namespace osquery;
 using boost::system::error_code;
 

@@ -35,8 +35,6 @@ public:
 		temp_directory_path = 1,
 		extract_from_resource,
 		cannot_install_driver,
-		cannot_unpack_lightgrep_wrapper,
-		cannot_load_lightgrep_wrapper,
 		exception
 	};
 };

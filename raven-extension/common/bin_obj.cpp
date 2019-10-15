@@ -31,7 +31,6 @@
 
 RAVEN_INC_BIN_RES(avml, "../../raven-extension/bins/avml");
 RAVEN_INC_BIN_RES(icudata, "../../../third-party/icu/icu/source/data/in/icudt64l.dat");
-RAVEN_INC_BIN_RES_EXTERN(lightgrep_wrapper);
 
 	bool res_to_file(std::string const& res_name, std::function<bool(void* buf, size_t size)> store_func)
 	{
@@ -39,7 +38,6 @@ RAVEN_INC_BIN_RES_EXTERN(lightgrep_wrapper);
 #define RAVEN_LOAD_RES(name) if (res_name == STR(name)) res = store_func(name ## _ptr, name ## _size)
 		RAVEN_LOAD_RES(avml);
 		RAVEN_LOAD_RES(icudata);
-		RAVEN_LOAD_RES(lightgrep_wrapper);
         return res;
 	}
 
