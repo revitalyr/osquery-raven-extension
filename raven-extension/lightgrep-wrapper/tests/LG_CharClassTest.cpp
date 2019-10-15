@@ -1,5 +1,10 @@
 //LG_CharClassTest.cpp
 #include <string>
+#include <vector>
+#include <initializer_list>
+
+#include "unicode/unistr.h"
+#include "unicode/ucnv.h"
 
 #include "encoders/encoderfactory.h"
 #include "parser.h"
@@ -8,9 +13,14 @@
 #include "gtest/gtest.h"
 #include "base_types.h"
 
+using	namespace icu;
+
+using	ConverterPtr= std::shared_ptr<UConverter>;
 using	EncRanges	= std::vector<std::vector<ByteSet>>;
 using	EncoderPtr	= std::shared_ptr<Encoder>;
 using	Vertex_ID	= NFA::VertexDescriptor;
+
+Vertex_ID const		ROOT_ID{ 0 };
 
 void do_build(NFABuilder* builder, ParseTree *tree, char const *enc) {
 	EncoderFactory	encoder_factory;
@@ -28,27 +38,72 @@ void do_build(NFABuilder* builder, ParseTree *tree, char const *enc) {
 
 }
 
-size_t find_paths(NFA const& nfa, Vertex_ID head, char what) {
-	ByteSet		bs;
-	size_t		cnt{ 0 };
+size_t find_paths(NFA const& nfa, Vertex_ID head, char const *what, size_t len) {
+	ByteSet			bs;
+	size_t			cnt{ 0 };
 
-	for (size_t i{ 0 }; i < nfa.outDegree(head); ++i) {
+	for (size_t i{ 0 }, N{ nfa.outDegree(head) }; i < N; ++i) {
 		Vertex_ID		out{ nfa.outVertex(head, i) };
 		Glushkov const&	vertex{ nfa[out] };
 		
 		vertex.Trans->getBytes(bs);
 
-		if (!bs[what]) {
-			if (vertex.IsMatch) 
+		if (bs[*what]) {
+			if (vertex.IsMatch) {
 				++cnt;
-			else				
-				cnt += find_paths(nfa, out, what);
+				std::cerr << "match " << vertex.label() << std::endl;
+			}
+			else
+				if(len > 0)
+					cnt += find_paths(nfa, out, what + 1, len - 1);
 		}
 	}
 
 	return cnt;
 }
 
+void check_path(NFA const & nfa, UnicodeString const &what, std::string const &encoding, size_t expected_cnt) {
+	using			Buffer		= std::vector<char>;
+	UErrorCode		status		{ U_ZERO_ERROR };
+	ConverterPtr	conv		{ ucnv_open(encoding.c_str(), &status), ucnv_close };
+	const UChar	  *	source		{ what.getBuffer() };
+	const UChar	  *	sourceLimit	{ what.getBuffer() + what.length() };
+	size_t			max_char_size{ 4 };
+	Buffer			data_holder	(what.length() * max_char_size);
+	char		  *	recorded	{ &data_holder[0] };
+	char		  *	target		{ recorded };
+	char		  *	targetLimit	{ target + data_holder.size() };
+
+	ucnv_fromUnicode(conv.get(), &target, targetLimit, &source, sourceLimit, NULL, TRUE, &status);
+	size_t			cnt			{ find_paths(nfa, ROOT_ID, recorded, std::distance(recorded, target)) };
+
+	EXPECT_EQ(cnt, expected_cnt) << "what='" << what.toUTF8String(std::string());
+}
+/*
+void check_paths(std::initializer_list<NFA> nfas, char const *what, size_t len, size_t expected_cnt) {
+	std::vector<size_t>	cnts;
+
+	for (auto const& nfa : nfas) {
+		cnts.push_back(find_paths(nfa, ROOT_ID, what, len));
+	}
+
+	for(size_t i{ 0 }; i < cnts.size(); ++i)
+		EXPECT_EQ(cnts[i], expected_cnt) << "what='" << what << "'(" << (int)what << "), i=" << i;
+}
+*/
+
+TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {	
+	NFABuilder		builder16;
+	ParseTree		tree16;
+	std::string		enc16{ "UTF-16LE" };
+
+	do_build(&builder16, &tree16, enc16.c_str());
+
+	check_path(*builder16.getFsm(), UnicodeString::fromUTF8("1"), enc16, 0);
+	check_path(*builder16.getFsm(), UnicodeString::fromUTF8("a"), enc16, 1);
+}
+
+/*
 TEST(LG_CharClassTest, NFA_builder8_16_32) {
 	NFABuilder		builder8, builder16, builder32;
 	ParseTree		tree8, tree16, tree32;
@@ -63,10 +118,10 @@ TEST(LG_CharClassTest, NFA_builder8_16_32) {
 	ASSERT_EQ(tree8,  tree16);
 	ASSERT_EQ(tree16, tree32);
 
-	size_t			cnt8 = find_paths(*builder8.getFsm(), 0, '1');
-	size_t			cnt16 = find_paths(*builder16.getFsm(), 0, '1');
-	size_t			cnt32 = find_paths(*builder32.getFsm(), 0, '1');
+	check_paths({*builder8.getFsm(), *builder16.getFsm(), *builder32.getFsm()}, '1', 0);
+	check_paths({*builder8.getFsm(), *builder16.getFsm(), *builder32.getFsm()}, 'a', 1);
 }
+*/
 
 TEST(LG_CharClassTest, utf8_16_32) {
 	auto			remove_empty{ [] (EncRanges &ranges) { 
