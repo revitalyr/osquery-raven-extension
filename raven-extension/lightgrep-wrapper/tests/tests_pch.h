@@ -23,6 +23,7 @@
 #include <thread>
 #include <future>
 #include <regex>
+#include <numeric> 
 
 #pragma warning( push)
 #pragma warning( disable : 4244 )
