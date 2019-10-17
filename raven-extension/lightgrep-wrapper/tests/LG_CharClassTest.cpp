@@ -6,6 +6,10 @@
 #include "encoders/encoderfactory.h"
 #include "parser.h"
 #include "nfabuilder.h"
+#include "nfaoptimizer.h"
+#include "compiler.h"
+#include "program.h"
+#include "vm.h"
 
 #include "gtest/gtest.h"
 
@@ -20,20 +24,26 @@ using	Vertex_ID	= NFA::VertexDescriptor;
 
 Vertex_ID const		ROOT_ID{ 0 };
 
-void do_build(NFABuilder* builder, ParseTree *tree, char const *enc) {
+void do_build(NFA *nfa, ParseTree *tree, char const *enc) {
 	EncoderFactory	encoder_factory;
+	NFAOptimizer	optimizer;
+	NFABuilder		builder;
 	bool			fixed{ false };
 	bool			insensitive{ false };
-	AnsiString		expr{ "[^0-9]" };
+	AnsiString		expr{ "[^0-9]{3}" };
 	Pattern			pattern{ expr.c_str(), fixed, insensitive, enc };
 
 	std::cout << enc << "\n";
 	ASSERT_TRUE(parse(pattern, *tree));
 
-	builder->setCurLabel(0);
-	builder->setEncoder(encoder_factory.get(enc));
-	ASSERT_TRUE(builder->build(*tree));
-
+	builder.setCurLabel(0);
+	builder.setEncoder(encoder_factory.get(enc));
+	ASSERT_TRUE(builder.build(*tree));
+	ASSERT_GE(builder.getFsm()->verticesSize(), 2) << "No valid patterns were parsed";
+	optimizer.pruneBranches(*builder.getFsm());
+	nfa->TransFac = builder.getTransFac();
+	optimizer.mergeIntoFSM(*nfa, *builder.getFsm());
+	optimizer.labelGuardStates(*nfa);
 }
 
 size_t find_paths(NFA const& nfa, Vertex_ID head, char const *what, size_t len) {
@@ -52,7 +62,7 @@ size_t find_paths(NFA const& nfa, Vertex_ID head, char const *what, size_t len) 
 				std::cerr << "match " << vertex.label() << std::endl;
 			}
 			else
-				if(len > 0)
+				if(len > 1)
 					cnt += find_paths(nfa, out, what + 1, len - 1);
 		}
 	}
@@ -71,27 +81,43 @@ void check_path(NFA const & nfa, AnsiString const &what, AnsiString const &encod
 	EXPECT_EQ(cnt, expected_cnt) << "what='" << what;
 }
 
+
+TEST(LG_CharClassTest, ProgramNotDigitUTF16LE) {
+	NFA				nfa16{ 1 };
+	ParseTree		tree16;
+	ProgramPtr		program;
+	AnsiString		enc16{ "UTF-16LE" };
+
+	do_build(&nfa16, &tree16, enc16.c_str());
+	program = Compiler::createProgram(nfa16);
+	std::cout << "\n" << *program << std::endl;
+
+	Vm				vm{ program };
+	Thread			t;
+
+	vm.execute(&t, (byte*)"1");
+}
+
+TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {	
+	NFA				nfa16{ 1 };
+	ParseTree		tree16;
+	AnsiString		enc16{ "UTF-16LE" };
+
+	do_build(&nfa16, &tree16, enc16.c_str());
+
+	check_path(nfa16, "123", enc16, 0);
+	check_path(nfa16, "abc", enc16, 1);
+}
+
 struct EncNFA {
-	NFA			  &	_nfa;
+	NFA& _nfa;
 	AnsiString		_encoding;
-	
+
 	EncNFA(NFA& nfa, AnsiString const& encoding)
 		: _nfa{ nfa }
 		, _encoding{ encoding }
 	{	}
 };
-
-
-TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {	
-	NFABuilder		builder16;
-	ParseTree		tree16;
-	AnsiString		enc16{ "UTF-16LE" };
-
-	do_build(&builder16, &tree16, enc16.c_str());
-
-	check_path(*builder16.getFsm(), "1", enc16, 0);
-	check_path(*builder16.getFsm(), "a", enc16, 1);
-}
 
 void check_paths(std::initializer_list<EncNFA> nfas, AnsiString const& what, size_t expected_cnt) {
 	for (auto const& nfa : nfas) {
@@ -99,6 +125,7 @@ void check_paths(std::initializer_list<EncNFA> nfas, AnsiString const& what, siz
 	}
 }
 
+/*
 TEST(LG_CharClassTest, NFA_builder8_16_32) {
 	NFABuilder		builder8, builder16, builder32;
 	ParseTree		tree8, tree16, tree32;
@@ -122,7 +149,7 @@ TEST(LG_CharClassTest, NFA_builder8_16_32) {
 				{*builder32.getFsm(), enc32} },
 				"A", 1);
 }
-
+*/
 
 TEST(LG_CharClassTest, utf8_16_32) {
 	auto			remove_empty{ [] (EncRanges &ranges) { 
