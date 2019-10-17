@@ -41,6 +41,9 @@ elseif(UNIX)
     OSQUERY_BUILD_DISTRO=disco
     OSQUERY_POSIX
   )
+  if (ADDRESS_SANITIZER)
+      set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -O1 -fno-omit-frame-pointer -g")
+  endif()
 endif()
 
 add_compile_definitions(
