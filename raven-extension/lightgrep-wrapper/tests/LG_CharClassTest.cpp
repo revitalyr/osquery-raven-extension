@@ -9,7 +9,10 @@
 #include "nfaoptimizer.h"
 #include "compiler.h"
 #include "program.h"
+
+#define	private	friend struct CrackVM; private
 #include "vm.h"
+#undef	private
 
 #include "gtest/gtest.h"
 
@@ -81,6 +84,14 @@ void check_path(NFA const & nfa, AnsiString const &what, AnsiString const &encod
 	EXPECT_EQ(cnt, expected_cnt) << "what='" << what;
 }
 
+struct CrackVM {
+	static void _executeFrame(Vm &vm, const Instruction* const base, const char* const cur, const uint64_t offset) {
+		vm._executeFrame(vm.Active.begin(), base, (byte*)cur, offset);
+		std::cout << "'" << cur << "'\n";
+		for(auto const & t : vm.Active)
+			std::cout << t.Label << ": (" << t.Start << ", " << (t.End == Thread::NONE ? "" : std::to_string(t.End)) <<  "\n";
+	}
+};
 
 TEST(LG_CharClassTest, ProgramNotDigitUTF16LE) {
 	NFA				nfa16{ 1 };
@@ -93,9 +104,9 @@ TEST(LG_CharClassTest, ProgramNotDigitUTF16LE) {
 	std::cout << "\n" << *program << std::endl;
 
 	Vm				vm{ program };
-	Thread			t;
 
-	vm.execute(&t, (byte*)"1");
+	CrackVM::_executeFrame(vm, &(*program)[0], "1", 0);
+	CrackVM::_executeFrame(vm, &(*program)[0], "a", 0);
 }
 
 TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {	
