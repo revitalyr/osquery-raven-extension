@@ -73,22 +73,19 @@ if (WIN32)
     bcrypt.lib
   )
 elseif (UNIX)
-  if (NOT APPLE)
-    set(BOOST_SUFFIX "-mt")
-  endif()
   include_directories(
     ../../../third-party/icu/icu/source/common
   )
   target_link_libraries( lightgrep_wrapper_tests
     icudata
     icui18n
-    boost_system${BOOST_SUFFIX}
-    boost_chrono${BOOST_SUFFIX}
-    boost_context${BOOST_SUFFIX}
-    boost_filesystem${BOOST_SUFFIX}
-    boost_thread${BOOST_SUFFIX}
-    boost_locale${BOOST_SUFFIX}
-    boost_iostreams${BOOST_SUFFIX}
+    boost_system
+    boost_chrono
+    boost_context
+    boost_filesystem
+    boost_thread
+    boost_locale
+    boost_iostreams
     ssl
     crypto
     glog

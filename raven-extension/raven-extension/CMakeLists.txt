@@ -76,9 +76,6 @@ if (WIN32)
     bcrypt.lib
   )
 elseif (UNIX)
-  if (NOT APPLE)
-    set(BOOST_SUFFIX "-mt")
-  endif()
   add_compile_definitions(
       $<$<CONFIG:RelWithDebInfo>:DUMP_PROCESS="memkeeper">
   )
@@ -86,20 +83,20 @@ elseif (UNIX)
     ../../third-party/icu/icu/source/common
   )
   target_link_libraries( lightgrep_mem_extension
-    boost_atomic${BOOST_SUFFIX}
-    boost_chrono${BOOST_SUFFIX}
-    boost_context${BOOST_SUFFIX}
-    boost_date_time${BOOST_SUFFIX}
-    boost_filesystem${BOOST_SUFFIX}
-    boost_locale${BOOST_SUFFIX}
-    boost_log${BOOST_SUFFIX}
-    boost_log_setup${BOOST_SUFFIX}
-    boost_regex${BOOST_SUFFIX}
-    boost_serialization${BOOST_SUFFIX}
-    boost_system${BOOST_SUFFIX}
-    boost_thread${BOOST_SUFFIX}
-    boost_wserialization${BOOST_SUFFIX}
-    boost_iostreams${BOOST_SUFFIX}
+    boost_atomic
+    boost_chrono
+    boost_context
+    boost_date_time
+    boost_filesystem
+    boost_locale
+    boost_log
+    boost_log_setup
+    boost_regex
+    boost_serialization
+    boost_system
+    boost_thread
+    boost_wserialization
+    boost_iostreams
     icudata
     ssl
     crypto
