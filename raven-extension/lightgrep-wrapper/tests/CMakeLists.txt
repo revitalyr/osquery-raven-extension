@@ -15,8 +15,16 @@ elseif (UNIX)
     ../../../third-party/gtest/googletest/build/googlemock/gtest
     ../../../third-party/lightgrep/lightgrep/src/lib/.libs
     ../../../third-party/icu/icu/source/linux_build/lib
-    ../../../osquery-3.3.2/osquery/build/linux/osquery
     /usr/local/osquery/lib
+  )
+endif()
+if (UNIX AND NOT APPLE)
+  link_directories(
+    ../../../osquery-3.3.2/osquery/build/linux/osquery
+  )
+elseif (APPLE)
+  link_directories(
+    ../../../osquery-3.3.2/osquery/build/darwin/osquery
   )
 endif()
 
@@ -65,33 +73,45 @@ if (WIN32)
     bcrypt.lib
   )
 elseif (UNIX)
+  if (NOT APPLE)
+    set(BOOST_SUFFIX "-mt")
+  endif()
   include_directories(
     ../../../third-party/icu/icu/source/common
-    /usr/local/osquery/include
   )
   target_link_libraries( lightgrep_wrapper_tests
     icudata
     icui18n
-    boost_system-mt
-    boost_chrono-mt
-    boost_context-mt
-    boost_filesystem-mt
-    boost_thread-mt
-    boost_locale-mt
-    boost_iostreams-mt
+    boost_system${BOOST_SUFFIX}
+    boost_chrono${BOOST_SUFFIX}
+    boost_context${BOOST_SUFFIX}
+    boost_filesystem${BOOST_SUFFIX}
+    boost_thread${BOOST_SUFFIX}
+    boost_locale${BOOST_SUFFIX}
+    boost_iostreams${BOOST_SUFFIX}
+    ssl
+    crypto
     glog
     gflags
     thrift
     pthread
     dl
+  )
+endif()
+if (UNIX AND NOT APPLE)
+  target_link_libraries( lightgrep_wrapper_tests
+    lightgrep
     rt
+  )
+elseif (APPLE)
+  target_link_libraries( lightgrep_wrapper_tests
+    lightgrepint
   )
 endif()
 
 target_link_libraries( lightgrep_wrapper_tests
   common
   lightgrep_wrapper
-  lightgrep
   osquery
   gtest$<$<CONFIG:Debug>:d>
   icuuc$<$<CONFIG:Debug>:d>

@@ -28,12 +28,17 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     exit -1
 fi
 
+CXXFLAGS="-fPIC -I/usr/local/osquery/include -std=c++14 -stdlib=libc++"
+
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget -q -O'
+    CXX="/usr/local/osquery/bin/clang++"
+    CXXFLAGS+=" -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/include/c++/v1 -static -static-libstdc++"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
-    WGET='curl -s -k -L -O'
+    WGET='curl -s -k -L -o'
+    CXX="$(whereis clang++)"
 else
     echo "Can't detect OS. uname reported $OS."
     exit 1
@@ -56,13 +61,13 @@ tar -xzf $LIGHTGREP.tar.gz
 rm $LIGHTGREP.tar.gz
 mv $LIGHTGREP lightgrep
 
+export PATH="/usr/local/opt/bison/bin:$PATH"
+
 build_lightgrep() {
     pushd lightgrep
     sh bootstrap.sh
-     CC="/usr/local/osquery/bin/clang" \
-     CXX="/usr/local/osquery/bin/clang++" \
-     CFLAGS="-I/usr/local/osquery/Cellar/linux-headers/4.4.152/include" \
-     CXXFLAGS="-fPIC -I/usr/local/osquery/include -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/include/c++/v1 -std=c++14 -stdlib=libc++ -static -static-libstdc++" \
+     CXX="$CXX" \
+     CXXFLAGS="$CXXFLAGS" \
      ICU_CFLAGS="-I$CWD/../icu/icu/source/common" \
      ICU_LIBS="$CWD/../icu/icu/source/linux_build/lib/libicuuc.a $CWD/../icu/icu/source/linux_build/lib/libicudata.a" \
     ./configure --enable-static --disable-shared \

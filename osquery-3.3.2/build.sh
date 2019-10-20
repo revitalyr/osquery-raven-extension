@@ -83,6 +83,7 @@ add_tsk() {
 build_osquery() {
     pushd osquery
     git checkout $COMMIT
+    patch -p1 < ../patches/boost.patch
     make sysprep
     add_tsk
     make deps

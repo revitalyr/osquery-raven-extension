@@ -11,15 +11,26 @@ if (WIN32)
     ../../osquery-3.3.2/osquery/build/windows10/osquery/$(Configuration)
   )
 elseif (UNIX)
-  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/lin/ram_dump.cpp)
-
   link_directories(
     ../../third-party/lightgrep/lightgrep/src/lib/.libs
     ../../third-party/icu/icu/source/linux_build/lib
     ../../third-party/zlib/zlib
-    ../../osquery-3.3.2/osquery/build/linux/osquery
     /usr/local/osquery/lib
   )
+endif()
+if (UNIX AND NOT APPLE)
+  link_directories(
+    ../../osquery-3.3.2/osquery/build/linux/osquery
+  )
+elseif (APPLE)
+  link_directories(
+    ../../osquery-3.3.2/osquery/build/darwin/osquery
+  )
+endif()
+
+if (UNIX AND NOT APPLE)
+  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/lin/ram_dump.cpp)
+elseif (APPLE)
 endif()
 
 add_executable( lightgrep_mem_extension ${extension_SOURCES} ${extension_RES} )
@@ -46,12 +57,13 @@ if (WIN32)
   target_link_options(lightgrep_mem_extension PRIVATE /ignore:4099)
 
   target_link_libraries( lightgrep_mem_extension
-    libboost_system-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_thread-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_context-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>
+    lightgrep
+    libboost_system${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
+    libboost_filesystem${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
+    libboost_chrono${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
+    libboost_thread${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
+    libboost_context${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
+    libboost_iostreams${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
     icudt$<$<CONFIG:Debug>:d>
     glog$<$<CONFIG:Debug>:_dbg>.lib
     thriftmt$<$<CONFIG:Debug>:d_dbg>.lib
@@ -64,28 +76,30 @@ if (WIN32)
     bcrypt.lib
   )
 elseif (UNIX)
+  if (NOT APPLE)
+    set(BOOST_SUFFIX "-mt")
+  endif()
   add_compile_definitions(
       $<$<CONFIG:RelWithDebInfo>:DUMP_PROCESS="memkeeper">
   )
   include_directories(
     ../../third-party/icu/icu/source/common
-    /usr/local/osquery/include
   )
   target_link_libraries( lightgrep_mem_extension
-    boost_atomic-mt
-    boost_chrono-mt
-    boost_context-mt
-    boost_date_time-mt
-    boost_filesystem-mt
-    boost_locale-mt
-    boost_log-mt
-    boost_log_setup-mt
-    boost_regex-mt
-    boost_serialization-mt
-    boost_system-mt
-    boost_thread-mt
-    boost_wserialization-mt
-    boost_iostreams-mt
+    boost_atomic${BOOST_SUFFIX}
+    boost_chrono${BOOST_SUFFIX}
+    boost_context${BOOST_SUFFIX}
+    boost_date_time${BOOST_SUFFIX}
+    boost_filesystem${BOOST_SUFFIX}
+    boost_locale${BOOST_SUFFIX}
+    boost_log${BOOST_SUFFIX}
+    boost_log_setup${BOOST_SUFFIX}
+    boost_regex${BOOST_SUFFIX}
+    boost_serialization${BOOST_SUFFIX}
+    boost_system${BOOST_SUFFIX}
+    boost_thread${BOOST_SUFFIX}
+    boost_wserialization${BOOST_SUFFIX}
+    boost_iostreams${BOOST_SUFFIX}
     icudata
     ssl
     crypto
@@ -95,14 +109,22 @@ elseif (UNIX)
     dl
     pthread
     z
+  )
+endif()
+if (UNIX AND NOT APPLE)
+  target_link_libraries( lightgrep_mem_extension
+    lightgrep
     rt
+  )
+elseif (APPLE)
+  target_link_libraries( lightgrep_mem_extension
+    lightgrepint
   )
 endif()
 
 target_link_libraries( lightgrep_mem_extension
   common
   lightgrep_wrapper
-  lightgrep
   icuuc$<$<CONFIG:Debug>:d>
   osquery
 )
