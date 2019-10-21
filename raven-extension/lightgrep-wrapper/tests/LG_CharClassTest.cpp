@@ -9,6 +9,7 @@
 #include "nfaoptimizer.h"
 #include "compiler.h"
 #include "program.h"
+#include "lightgrep/api.h"
 
 #define	private	friend struct CrackVM; private
 #include "vm.h"
@@ -26,6 +27,9 @@ using	EncoderPtr	= std::shared_ptr<Encoder>;
 using	Vertex_ID	= NFA::VertexDescriptor;
 
 Vertex_ID const		ROOT_ID{ 0 };
+AnsiString const	RE_PATTERN{ "[^0-9]" };
+AnsiString const	ACCEPT_TEXT{ "a" };
+AnsiString const	REJECT_TEXT{ "1" };
 
 void do_build(NFA *nfa, ParseTree *tree, char const *enc) {
 	EncoderFactory	encoder_factory;
@@ -33,8 +37,7 @@ void do_build(NFA *nfa, ParseTree *tree, char const *enc) {
 	NFABuilder		builder;
 	bool			fixed{ false };
 	bool			insensitive{ false };
-	AnsiString		expr{ "[^0-9]{3}" };
-	Pattern			pattern{ expr.c_str(), fixed, insensitive, enc };
+	Pattern			pattern{ RE_PATTERN.c_str(), fixed, insensitive, enc };
 
 	std::cout << enc << "\n";
 	ASSERT_TRUE(parse(pattern, *tree));
@@ -85,13 +88,58 @@ void check_path(NFA const & nfa, AnsiString const &what, AnsiString const &encod
 }
 
 struct CrackVM {
-	static void _executeFrame(Vm &vm, const Instruction* const base, const char* const cur, const uint64_t offset) {
-		vm._executeFrame(vm.Active.begin(), base, (byte*)cur, offset);
-		std::cout << "'" << cur << "'\n";
-		for(auto const & t : vm.Active)
-			std::cout << t.Label << ": (" << t.Start << ", " << (t.End == Thread::NONE ? "" : std::to_string(t.End)) <<  "\n";
+	static void _executeFrame(Vm &vm, ProgramPtr program, AnsiString const &search_area) {
+		std::cout << "'" << search_area << "'\n";
+		for (uint64_t offset{ 0 }; offset < search_area.length(); ++offset) {
+			vm._executeFrame(vm.Active.begin(), &(*program)[0], (byte*)&search_area[offset], offset);
+			for (auto const& t : vm.Active)
+				if (t.End != Thread::NONE) {
+					std::cout << "offset: " << offset << "\n";
+					std::cout << t.Id << " (" << t.Label << "): (" << t.Start << ", " << t.End << "]\n";
+				}
+
+			vm._cleanup();
+		}
 	}
 };
+
+TEST(LG_CharClassTest, SearchNotDigitUTF16LE) {
+	LG_HPATTERNMAP		pmap{ lg_create_pattern_map(1) };
+	AnsiString			enc16{ "UTF-16LE" };
+	LG_HFSM				fsm = lg_create_fsm(0);
+	LG_HPATTERN			pattern = lg_create_pattern();
+	LG_KeyOptions		keyOpts{ /*.FixedString=*/ 0, /*.CaseInsensitive=*/ 0 };
+	LG_Error		  *	err{ nullptr };
+
+	lg_parse_pattern(pattern, RE_PATTERN.c_str(), &keyOpts, &err);
+	ASSERT_EQ(err, nullptr) << err->Message;
+	lg_add_pattern(fsm, pmap, pattern, enc16.c_str(), &err);
+	ASSERT_EQ(err, nullptr) << err->Message;
+
+	LG_ProgramOptions	opts{ /*.Determinize=*/ 0};
+	LG_HPROGRAM			prog{ lg_create_program(fsm, &opts) };
+	LG_ContextOptions	ctxOpts;
+	LG_HCONTEXT			searcher{ lg_create_context(prog, &ctxOpts) };
+	bool				recd{ false };
+
+	lg_destroy_pattern(pattern);
+	lg_destroy_fsm(fsm);
+
+	lg_starts_with(searcher, ACCEPT_TEXT.c_str(), ACCEPT_TEXT.c_str() + ACCEPT_TEXT.length(), 0, 
+				   &recd,
+				   [](void* u_data, const LG_SearchHit* const ) { 
+						*reinterpret_cast<bool*> (u_data) = true; 
+				   });
+	EXPECT_EQ(recd, true) << " text: '" << ACCEPT_TEXT << "', re: '" << RE_PATTERN << "'";
+
+	recd = false;
+	lg_starts_with(searcher, REJECT_TEXT.c_str(), REJECT_TEXT.c_str() + REJECT_TEXT.length(), 0,
+				   &recd,
+				   [](void* u_data, const LG_SearchHit* const hit) {
+					   *reinterpret_cast<bool*> (u_data) = true;
+				   });
+	EXPECT_EQ(recd, false) << " text: '" << REJECT_TEXT << "', re: '" << RE_PATTERN << "'";
+}
 
 TEST(LG_CharClassTest, ProgramNotDigitUTF16LE) {
 	NFA				nfa16{ 1 };
@@ -105,11 +153,11 @@ TEST(LG_CharClassTest, ProgramNotDigitUTF16LE) {
 
 	Vm				vm{ program };
 
-	CrackVM::_executeFrame(vm, &(*program)[0], "1", 0);
-	CrackVM::_executeFrame(vm, &(*program)[0], "a", 0);
+	CrackVM::_executeFrame(vm, program, ACCEPT_TEXT);
+	CrackVM::_executeFrame(vm, program, REJECT_TEXT);
 }
 
-TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {	
+TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {
 	NFA				nfa16{ 1 };
 	ParseTree		tree16;
 	AnsiString		enc16{ "UTF-16LE" };
