@@ -13,10 +13,21 @@ index e197bf0b..0b204d23 100755
  
    if [ ! -d "$DEPS_DIR/Cellar/xz" ]; then
 diff --git a/tools/provision/chocolatey/boost-msvc14.ps1 b/tools/provision/chocolatey/boost-msvc14.ps1
-index ca954634..c539dde5 100644
+index ca954634..07169aea 100644
 --- a/tools/provision/chocolatey/boost-msvc14.ps1
 +++ b/tools/provision/chocolatey/boost-msvc14.ps1
-@@ -100,12 +98,6 @@ $b2x64args = @(
+@@ -13,8 +13,8 @@
+ # $version - The version of the software package to build
+ # $chocoVersion - The chocolatey package version, used for incremental bumps
+ #                 without changing the version of the software package
+-$version = '1.66.0'
+-$chocoVersion = '1.66.0-r1'
++$version = '1.70.0'
++$chocoVersion = '1.70.0-r1'
+ $versionUnderscores = $version -replace '\.', '_'
+ $packageName = 'boost-msvc14'
+ $projectSource = `
+@@ -100,12 +100,6 @@ $b2x64args = @(
    'threading=multi',
    'runtime-link=static',
    'optimization=space',

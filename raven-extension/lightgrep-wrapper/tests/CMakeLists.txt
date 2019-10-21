@@ -54,14 +54,15 @@ if (WIN32)
   target_link_options(lightgrep_wrapper_tests PRIVATE /ignore:4099)
 
   target_link_libraries( lightgrep_wrapper_tests
+    lightgrep
     icudt$<$<CONFIG:Debug>:d>
     icuin$<$<CONFIG:Debug>:d>
-    libboost_system-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_thread-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_context-mt-s$<$<CONFIG:Debug>:gd>
-    libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>
+    libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_thread-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_context-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>-x64
 	glog$<$<CONFIG:Debug>:_dbg>.lib
 	thriftmt$<$<CONFIG:Debug>:d_dbg>.lib
 	gflags_static$<$<CONFIG:Debug>:_dbg>.lib

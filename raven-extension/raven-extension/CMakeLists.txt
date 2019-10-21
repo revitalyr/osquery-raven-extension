@@ -58,12 +58,12 @@ if (WIN32)
 
   target_link_libraries( lightgrep_mem_extension
     lightgrep
-    libboost_system${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
-    libboost_filesystem${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
-    libboost_chrono${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
-    libboost_thread${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
-    libboost_context${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
-    libboost_iostreams${BOOST_SUFFIX}-s$<$<CONFIG:Debug>:gd>
+    libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_thread-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_context-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>-x64
     icudt$<$<CONFIG:Debug>:d>
     glog$<$<CONFIG:Debug>:_dbg>.lib
     thriftmt$<$<CONFIG:Debug>:d_dbg>.lib
