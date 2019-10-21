@@ -24,6 +24,7 @@ include_directories(
 if (WIN32)
   add_compile_definitions(
       BINARY_FN=\"lightgrep_wrapper.dll\"
+	  $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
   )
   target_link_libraries( lightgrep_wrapper
     icudt$<$<CONFIG:Debug>:d>

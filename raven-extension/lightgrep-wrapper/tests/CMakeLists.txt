@@ -38,6 +38,7 @@ if (WIN32)
   add_compile_definitions(
       BINARY_FN=\"lightgrep_wrapper.dll\"
       U_STATIC_IMPLEMENTATION
+      $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
   )
   include_directories(
     ../../../third-party/icu/icu/include
