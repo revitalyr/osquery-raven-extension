@@ -34,3 +34,16 @@ UniConv::Buffer	UniConv::fromUTF8(AnsiString const& str) {
 	return result;
 }
 } //namespace raven_utils_ns
+
+std::ostream& operator<<(std::ostream& out, raven_utils_ns::UniConv::Buffer const& buf) {
+	boost::io::ios_flags_saver ifs(out);
+
+	for (auto c : buf) {
+		if (isgraph(c))
+			out << c;
+		else
+			out << std::hex << std::showbase << (uint8_t)c;
+	}
+
+	return out;
+}

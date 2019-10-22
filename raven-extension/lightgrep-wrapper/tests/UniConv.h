@@ -2,6 +2,9 @@
 #pragma once
 
 #include <vector>
+#include <cctype>
+
+#include <boost/io/ios_state.hpp >
 
 #include "unicode/unistr.h"
 #include "unicode/ucnv.h"
@@ -18,3 +21,5 @@ namespace raven_utils_ns {
 		Buffer		fromUTF8(AnsiString const& str);
 	};
 } //namespace raven_utils_ns
+
+std::ostream& operator<<(std::ostream& out, raven_utils_ns::UniConv::Buffer const& buf);
