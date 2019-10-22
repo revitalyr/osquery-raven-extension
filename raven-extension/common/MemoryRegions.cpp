@@ -9,7 +9,7 @@ namespace finder {
 	MemoryRegion::MemoryRegion(WideString const& s)
 	{
 		WideString::const_pointer	begin{ &*s.begin() };
-		WideString::const_pointer	end{ begin + s.size() * sizeof(WideString::value_type) };
+		WideString::const_pointer	end{ begin + s.size() };
 
 		assign(CharRange{reinterpret_cast<CharRange::value_type const *>(begin), 
 						 reinterpret_cast<CharRange::value_type const *>(end)});
