@@ -9,6 +9,7 @@
 #include "nfaoptimizer.h"
 #include "compiler.h"
 #include "program.h"
+#include "handles.h"
 #include "lightgrep/api.h"
 
 #define	private	friend struct CrackVM; private
@@ -21,15 +22,17 @@
 #include "UniConv.h"
 
 using	namespace icu;
+using	namespace raven_utils_ns;
 
 using	EncRanges	= std::vector<std::vector<ByteSet>>;
-using	EncoderPtr	= std::shared_ptr<Encoder>;
 using	Vertex_ID	= NFA::VertexDescriptor;
 
 Vertex_ID const		ROOT_ID{ 0 };
-AnsiString const	RE_PATTERN{ "[^0-9]" };
-AnsiString const	ACCEPT_TEXT{ "a" };
-AnsiString const	REJECT_TEXT{ "1" };
+AnsiString const	ENC16LE{ "UTF-16LE" };
+UniConv				uni_conv{ ENC16LE };
+AnsiString const	RE_PATTERN{ "[^0-9]{3}" };
+UniConv::Buffer		ACCEPT_TEXT{ uni_conv.fromUTF8("abc") };
+UniConv::Buffer		REJECT_TEXT{ uni_conv.fromUTF8("*123") };
 
 void do_build(NFA *nfa, ParseTree *tree, char const *enc) {
 	EncoderFactory	encoder_factory;
@@ -87,10 +90,77 @@ void check_path(NFA const & nfa, AnsiString const &what, AnsiString const &encod
 	EXPECT_EQ(cnt, expected_cnt) << "what='" << what;
 }
 
+#if 0
+TEST(LG_CharClassTest, CompareProgramsNotDigitUTF16LE) {
+	LG_HPATTERNMAP		pmap{ lg_create_pattern_map(1) };
+	LG_HFSM				fsm = lg_create_fsm(0);
+	LG_HPATTERN			pattern = lg_create_pattern();
+	LG_KeyOptions		keyOpts{ /*.FixedString=*/ 0, /*.CaseInsensitive=*/ 0 };
+	LG_Error* err{ nullptr };
+
+	lg_parse_pattern(pattern, RE_PATTERN.c_str(), &keyOpts, &err);
+	ASSERT_EQ(err, nullptr) << err->Message;
+	lg_add_pattern(fsm, pmap, pattern, ENC16LE.c_str(), &err);
+	ASSERT_EQ(err, nullptr) << err->Message;
+
+	LG_ProgramOptions	opts{ /*.Determinize=*/ 0 };
+	LG_HPROGRAM			prog{ lg_create_program(fsm, &opts) };
+
+	lg_destroy_pattern(pattern);
+	lg_destroy_fsm(fsm);
+
+	NFA					nfa16{ 1 };
+	ParseTree			tree16;
+	ProgramPtr			program;
+
+	do_build(&nfa16, &tree16, ENC16LE.c_str());
+	program = Compiler::createProgram(nfa16);
+
+	ASSERT_EQ(*program, *(prog->Impl));
+}
+#endif
+
+TEST(LG_CharClassTest, SearchNotDigitUTF16LE) {
+	LG_HPATTERNMAP		pmap{ lg_create_pattern_map(1) };
+	LG_HFSM				fsm = lg_create_fsm(0);
+	LG_HPATTERN			pattern = lg_create_pattern();
+	LG_KeyOptions		keyOpts{ /*.FixedString=*/ 0, /*.CaseInsensitive=*/ 0 };
+	LG_Error		  *	err{ nullptr };
+
+	lg_parse_pattern(pattern, RE_PATTERN.c_str(), &keyOpts, &err);
+	ASSERT_EQ(err, nullptr) << err->Message;
+	lg_add_pattern(fsm, pmap, pattern, ENC16LE.c_str(), &err);
+	ASSERT_EQ(err, nullptr) << err->Message;
+
+	LG_ProgramOptions	opts{ /*.Determinize=*/ 0};
+	LG_HPROGRAM			prog{ lg_create_program(fsm, &opts) };
+	LG_ContextOptions	ctxOpts;
+	LG_HCONTEXT			searcher{ lg_create_context(prog, &ctxOpts) };
+	bool				recd{ false };
+
+	lg_destroy_pattern(pattern);
+	lg_destroy_fsm(fsm);
+
+	lg_starts_with(searcher, ACCEPT_TEXT.data(), ACCEPT_TEXT.data() + ACCEPT_TEXT.size(), 0,
+				   &recd,
+				   [](void* u_data, const LG_SearchHit* const ) { 
+						*reinterpret_cast<bool*> (u_data) = true; 
+				   });
+	EXPECT_EQ(recd, true) << " ACCEPT_TEXT: '" << ACCEPT_TEXT << "', re: '" << RE_PATTERN << "'";
+
+	recd = false;
+	lg_starts_with(searcher, REJECT_TEXT.data(), REJECT_TEXT.data() + REJECT_TEXT.size(), 0,
+				   &recd,
+				   [](void* u_data, const LG_SearchHit* const hit) {
+					   *reinterpret_cast<bool*> (u_data) = true;
+				   });
+	EXPECT_EQ(recd, false) << " REJECT_TEXT: '" << REJECT_TEXT << "', re: '" << RE_PATTERN << "'";
+}
+
 struct CrackVM {
-	static void _executeFrame(Vm &vm, ProgramPtr program, AnsiString const &search_area) {
-		std::cout << "'" << search_area << "'\n";
-		for (uint64_t offset{ 0 }; offset < search_area.length(); ++offset) {
+	static void _executeFrame(Vm& vm, ProgramPtr program, UniConv::Buffer const& search_area) {
+		//std::cout << "'" << search_area << "'\n";
+		for (uint64_t offset{ 0 }; offset < search_area.size(); ++offset) {
 			vm._executeFrame(vm.Active.begin(), &(*program)[0], (byte*)&search_area[offset], offset);
 			for (auto const& t : vm.Active)
 				if (t.End != Thread::NONE) {
@@ -103,51 +173,12 @@ struct CrackVM {
 	}
 };
 
-TEST(LG_CharClassTest, SearchNotDigitUTF16LE) {
-	LG_HPATTERNMAP		pmap{ lg_create_pattern_map(1) };
-	AnsiString			enc16{ "UTF-16LE" };
-	LG_HFSM				fsm = lg_create_fsm(0);
-	LG_HPATTERN			pattern = lg_create_pattern();
-	LG_KeyOptions		keyOpts{ /*.FixedString=*/ 0, /*.CaseInsensitive=*/ 0 };
-	LG_Error		  *	err{ nullptr };
-
-	lg_parse_pattern(pattern, RE_PATTERN.c_str(), &keyOpts, &err);
-	ASSERT_EQ(err, nullptr) << err->Message;
-	lg_add_pattern(fsm, pmap, pattern, enc16.c_str(), &err);
-	ASSERT_EQ(err, nullptr) << err->Message;
-
-	LG_ProgramOptions	opts{ /*.Determinize=*/ 0};
-	LG_HPROGRAM			prog{ lg_create_program(fsm, &opts) };
-	LG_ContextOptions	ctxOpts;
-	LG_HCONTEXT			searcher{ lg_create_context(prog, &ctxOpts) };
-	bool				recd{ false };
-
-	lg_destroy_pattern(pattern);
-	lg_destroy_fsm(fsm);
-
-	lg_starts_with(searcher, ACCEPT_TEXT.c_str(), ACCEPT_TEXT.c_str() + ACCEPT_TEXT.length(), 0, 
-				   &recd,
-				   [](void* u_data, const LG_SearchHit* const ) { 
-						*reinterpret_cast<bool*> (u_data) = true; 
-				   });
-	EXPECT_EQ(recd, true) << " text: '" << ACCEPT_TEXT << "', re: '" << RE_PATTERN << "'";
-
-	recd = false;
-	lg_starts_with(searcher, REJECT_TEXT.c_str(), REJECT_TEXT.c_str() + REJECT_TEXT.length(), 0,
-				   &recd,
-				   [](void* u_data, const LG_SearchHit* const hit) {
-					   *reinterpret_cast<bool*> (u_data) = true;
-				   });
-	EXPECT_EQ(recd, false) << " text: '" << REJECT_TEXT << "', re: '" << RE_PATTERN << "'";
-}
-
 TEST(LG_CharClassTest, ProgramNotDigitUTF16LE) {
 	NFA				nfa16{ 1 };
 	ParseTree		tree16;
 	ProgramPtr		program;
-	AnsiString		enc16{ "UTF-16LE" };
 
-	do_build(&nfa16, &tree16, enc16.c_str());
+	do_build(&nfa16, &tree16, ENC16LE.c_str());
 	program = Compiler::createProgram(nfa16);
 	std::cout << "\n" << *program << std::endl;
 
@@ -157,15 +188,16 @@ TEST(LG_CharClassTest, ProgramNotDigitUTF16LE) {
 	CrackVM::_executeFrame(vm, program, REJECT_TEXT);
 }
 
+#if 0
+
 TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {
 	NFA				nfa16{ 1 };
 	ParseTree		tree16;
-	AnsiString		enc16{ "UTF-16LE" };
 
-	do_build(&nfa16, &tree16, enc16.c_str());
+	do_build(&nfa16, &tree16, ENC16LE.c_str());
 
-	check_path(nfa16, "123", enc16, 0);
-	check_path(nfa16, "abc", enc16, 1);
+	check_path(nfa16, "123", ENC16LE, 0);
+	check_path(nfa16, "abc", ENC16LE, 1);
 }
 
 struct EncNFA {
@@ -239,3 +271,4 @@ TEST(LG_CharClassTest, utf8_16_32) {
 	EXPECT_EQ(enc_ranges8, enc_ranges32);
 	EXPECT_EQ(enc_ranges16, enc_ranges32);
 }
+#endif
