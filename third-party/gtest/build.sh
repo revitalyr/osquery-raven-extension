@@ -32,11 +32,13 @@ CXXFLAGS="-fPIC -I/usr/local/osquery/include -std=c++14 -stdlib=libc++"
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget -q -O'
+    CC="/usr/local/osquery/bin/clang"
     CXX="/usr/local/osquery/bin/clang++"
     CXXFLAGS+=" -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/Cellar/libcpp/6.0.0_201/include/c++/v1 -I/usr/local/osquery/Cellar/gcc/5.4.0_202/include/c++/5.4.0/x86_64-unknown-linux-gnu"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -o'
+    CC="$(whereis clang)"
     CXX="$(whereis clang++)"
 else
     echo "Can't detect OS. uname reported $OS."
@@ -64,8 +66,8 @@ build_gtest() {
     pushd googletest
     mkdir build
     pushd build
-    cmake -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_CXX_FLAGS="$CXXFLAGS" ..
-    cmake --build . --target gtest
+    cmake -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_CXX_FLAGS="$CXXFLAGS" ..
+    VERBOSE=1 cmake --build . --target gtest
     popd
     popd
 }
