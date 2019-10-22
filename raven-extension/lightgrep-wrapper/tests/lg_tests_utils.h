@@ -16,6 +16,7 @@ using	PointInTime	= Clock::time_point;
 using	Counts		= std::vector<size_t>;
 
 struct CallbackImpl : public finder::Callback {
+	using	MemoryRegion = finder::MemoryRegion;
 	Counts					_hit_count;
 	AnsiStringArray const&	_encodings;
 	finder::Patterns const&	_patterns;
@@ -26,11 +27,12 @@ struct CallbackImpl : public finder::Callback {
 	{
 		_hit_count.resize(encodings.size() * patterns.size());
 	}
-	void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
+	void operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
 		++_hit_count.at(keyword_index);
-		AnsiString	text{ region.begin() + start, region.begin() + end };
-		size_t		enc_no{ keyword_index % _encodings.size() };
-		size_t		pat_no{ keyword_index / _encodings.size() };
+
+		MemoryRegion	text{ region.begin() + start, region.begin() + end };
+		size_t			enc_no{ keyword_index % _encodings.size() };
+		size_t			pat_no{ keyword_index / _encodings.size() };
 		std::clog << "_hit_count[" << _encodings[enc_no] << ": " << _patterns[pat_no]._pattern << "]: " << _hit_count[keyword_index] << ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
 	}
 };
