@@ -13,13 +13,13 @@
 
 namespace raven_utils_ns {
 	struct UniConv {
-		using		Buffer	= std::vector<char>;
 		UConverter*	_conv;
 
-					UniConv(AnsiString const& encoding);
-					~UniConv();
-		Buffer		fromUTF8(AnsiString const& str);
+					UniConv		(AnsiString const& encoding);
+					~UniConv	();
+
+		CharBuffer	fromUNI		(icu::UnicodeString const& str);
+		CharBuffer	fromUTF8	(AnsiString const& str);
+		CharBuffer	fromUTF16LE	(WideString const& str);
 	};
 } //namespace raven_utils_ns
-
-std::ostream& operator<<(std::ostream& out, raven_utils_ns::UniConv::Buffer const& buf);

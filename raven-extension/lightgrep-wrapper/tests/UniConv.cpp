@@ -14,36 +14,31 @@ UniConv::~UniConv() {
 	ucnv_close(_conv);
 }
 
-UniConv::Buffer	UniConv::fromUTF8(AnsiString const& str) {
-	UErrorCode		status		{ U_ZERO_ERROR };
-	UnicodeString	u_str		{ UnicodeString::fromUTF8(str) };
-	const UChar	  *	source		{ u_str.getBuffer() };
-	const UChar	  *	sourceLimit	{ u_str.getBuffer() + u_str.length() };
-	Buffer			result		( u_str.length() * static_cast<Buffer::size_type>(ucnv_getMaxCharSize(_conv)) );
-	char		  *	recorded	{ &result[0] };
-	char		  *	target		{ recorded };
-	char		  *	targetLimit	{ target + result.size() };
+CharBuffer	UniConv::fromUNI(UnicodeString const& u_str) {
+	UErrorCode		status{ U_ZERO_ERROR };
+	const UChar	  *	source{ u_str.getBuffer() };
+	const UChar	  *	sourceLimit{ u_str.getBuffer() + u_str.length() };
+	CharBuffer		result(u_str.length() * static_cast<CharBuffer::size_type>(ucnv_getMaxCharSize(_conv)));
+	char		  *	recorded{ &result[0] };
+	char		  *	target{ recorded };
+	char		  *	targetLimit{ target + result.size() };
 
 	ucnv_fromUnicode(_conv, &target, targetLimit, &source, sourceLimit, NULL, TRUE, &status);
-	
-	if(!U_SUCCESS(status))
+
+	if (!U_SUCCESS(status))
 		throw std::runtime_error(u_errorName(status));
 
 	result.resize(std::distance(recorded, target));
 
 	return result;
 }
+
+CharBuffer	UniConv::fromUTF8(AnsiString const& str) {
+	return fromUNI(UnicodeString::fromUTF8(str));
+}
+
+CharBuffer UniConv::fromUTF16LE(WideString const& str) {
+	return fromUNI(UnicodeString(reinterpret_cast<const char*>(str.data()), str.length() * sizeof(WideString::value_type), "UTF16LE"));
+}
 } //namespace raven_utils_ns
 
-std::ostream& operator<<(std::ostream& out, raven_utils_ns::UniConv::Buffer const& buf) {
-	boost::io::ios_flags_saver ifs(out);
-
-	for (auto c : buf) {
-		if (isgraph(c))
-			out << c;
-		else
-			out << std::hex << std::showbase << (uint8_t)c;
-	}
-
-	return out;
-}
