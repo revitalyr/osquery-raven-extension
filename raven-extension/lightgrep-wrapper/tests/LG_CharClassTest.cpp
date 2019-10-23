@@ -19,6 +19,7 @@
 #include "gtest/gtest.h"
 
 #include "base_types.h"
+#include "RavenUtils.h"
 #include "UniConv.h"
 
 using	namespace icu;
@@ -30,9 +31,9 @@ using	Vertex_ID	= NFA::VertexDescriptor;
 Vertex_ID const		ROOT_ID{ 0 };
 AnsiString const	ENC16LE{ "UTF-16LE" };
 UniConv				uni_conv{ ENC16LE };
-AnsiString const	RE_PATTERN{ "[^0-9]{3}" };
-UniConv::Buffer		ACCEPT_TEXT{ uni_conv.fromUTF8("abc") };
-UniConv::Buffer		REJECT_TEXT{ uni_conv.fromUTF8("*123") };
+AnsiString const	RE_PATTERN{ "[^0-9]{2}" };
+CharBuffer			ACCEPT_TEXT{ uni_conv.fromUTF8("ab") };
+CharBuffer			REJECT_TEXT{ uni_conv.fromUTF8("*12") };
 
 void do_build(NFA *nfa, ParseTree *tree, char const *enc) {
 	EncoderFactory	encoder_factory;
@@ -55,9 +56,22 @@ void do_build(NFA *nfa, ParseTree *tree, char const *enc) {
 	optimizer.labelGuardStates(*nfa);
 }
 
-size_t find_paths(NFA const& nfa, Vertex_ID head, char const *what, size_t len) {
-	ByteSet			bs;
-	size_t			cnt{ 0 };
+struct Step {
+	Vertex_ID	_vert;
+	AnsiString	_label;
+				Step(Vertex_ID vert, AnsiString	label) : _vert(vert), _label(label) {}
+	friend 
+	std::ostream& operator<<(std::ostream& out, Step const& step) {
+		return out << "{ " << step._vert << ", " << step._label << "}";
+	}
+};
+using			Path = std::list<Step>;
+enum class		PathEmpty { Yes, No };
+
+
+Path find_path(NFA const& nfa, Vertex_ID head, char const *what, size_t len) {
+	ByteSet		bs;
+	Path		path;
 
 	for (size_t i{ 0 }, N{ nfa.outDegree(head) }; i < N; ++i) {
 		Vertex_ID		out{ nfa.outVertex(head, i) };
@@ -67,27 +81,28 @@ size_t find_paths(NFA const& nfa, Vertex_ID head, char const *what, size_t len) 
 
 		if (bs[*what]) {
 			if (vertex.IsMatch) {
-				++cnt;
+				path.emplace_front(out, vertex.label());
 				std::cerr << "match " << vertex.label() << std::endl;
 			}
 			else
-				if(len > 1)
-					cnt += find_paths(nfa, out, what + 1, len - 1);
+				if (len > 1) {
+					path.splice(path.end(), find_path(nfa, out, what + 1, len - 1));
+					if(!path.empty())
+						path.emplace_back(out, vertex.label());
+				}
 		}
 	}
 
-	return cnt;
+	return path;
 }
 
-void check_path(NFA const & nfa, AnsiString const &what, AnsiString const &encoding, size_t expected_cnt) {
-	using			namespace	raven_utils_ns;
-	using			Buffer		= UniConv::Buffer;
+void check_path(NFA const & nfa, CharBuffer const &what, AnsiString const &encoding, PathEmpty expected) {
+	Path		path{ find_path(nfa, ROOT_ID, what.data(), what.size()) };
+	PathEmpty	having{ path.empty() ? PathEmpty::Yes : PathEmpty::No };
 
-	UniConv			conv		{ encoding };
-	Buffer			data_holder	{ conv.fromUTF8(what) };
-	size_t			cnt			{ find_paths(nfa, ROOT_ID, data_holder.data(), data_holder.size()) };
-
-	EXPECT_EQ(cnt, expected_cnt) << "what='" << what;
+	EXPECT_EQ(having, expected) << "what='" << what;
+	for(auto const &step : path) 
+		std::cout << step << "\n";
 }
 
 #if 0
@@ -158,7 +173,7 @@ TEST(LG_CharClassTest, SearchNotDigitUTF16LE) {
 }
 
 struct CrackVM {
-	static void _executeFrame(Vm& vm, ProgramPtr program, UniConv::Buffer const& search_area) {
+	static void _executeFrame(Vm& vm, ProgramPtr program, CharBuffer const& search_area) {
 		//std::cout << "'" << search_area << "'\n";
 		for (uint64_t offset{ 0 }; offset < search_area.size(); ++offset) {
 			vm._executeFrame(vm.Active.begin(), &(*program)[0], (byte*)&search_area[offset], offset);
@@ -188,7 +203,6 @@ TEST(LG_CharClassTest, ProgramNotDigitUTF16LE) {
 	CrackVM::_executeFrame(vm, program, REJECT_TEXT);
 }
 
-#if 0
 
 TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {
 	NFA				nfa16{ 1 };
@@ -196,9 +210,11 @@ TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {
 
 	do_build(&nfa16, &tree16, ENC16LE.c_str());
 
-	check_path(nfa16, "123", ENC16LE, 0);
-	check_path(nfa16, "abc", ENC16LE, 1);
+	check_path(nfa16, REJECT_TEXT, ENC16LE, PathEmpty::Yes);
+	check_path(nfa16, ACCEPT_TEXT, ENC16LE, PathEmpty::No);
 }
+
+#if 0
 
 struct EncNFA {
 	NFA& _nfa;
