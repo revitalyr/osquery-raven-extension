@@ -37,24 +37,19 @@ using namespace finder;
 
 //----------------------------------------------------------------------------------------------
 using	namespace raven_utils_ns;
-using	Buffer = UniConv::Buffer;
-
-MemoryRegion as_MemoryRegion(Buffer const & data_holder) {
-	return { &*data_holder.begin(), &*data_holder.begin() + data_holder.size() };
-}
 
 struct TestParams {
 	AnsiStringArray	_encodings;
 	Automaton		_automaton_kind;
 	Patterns		_patterns;
-	Buffer			_search_region;
+	CharBuffer		_search_region;
 	Counts			_expected_hits;
 };
 
 inline std::ostream& operator<<(std::ostream& os, TestParams const& params) {
 	return os
 		<< "encodings: '" << to_string(params._encodings, ",") << "'"
-		<< "\n_search_region: " << as_MemoryRegion(params._search_region)
+		<< "\n_search_region: " << params._search_region
 		<< "\n_automaton_kind: " << to_string(params._automaton_kind)
 		<< "\n_patterns: '" << to_string(params._patterns, ",") << "'"
 		<< "\n_expected_hits: " << to_string(params._expected_hits, ",")
@@ -91,7 +86,7 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 TEST_P(LightGrepTest, Search) {
 	TestParams const  &	params{ GetParam() };
 	auto				encodings_cnt{ params._encodings.size() };
-	MemoryRegion		search_region{ as_MemoryRegion(params._search_region) };
+	MemoryRegion		search_region{ params._search_region };
 	CallbackImpl		cb(params._encodings, params._patterns);
 
 	std::clog << search_region << std::endl;
@@ -106,6 +101,7 @@ TEST_P(LightGrepTest, Search) {
 std::list<TestParams>	g_params;
 
 void fill_case(AnsiStringArray const& str_patterns, PatternKind kind, CaseSensitive case_sens, AnsiString const& search_area, TestParams params) {
+	using Buffers = std::list<CharBuffer>;
 
 	// init icu data
 	static boost::once_flag once = BOOST_ONCE_INIT;
@@ -130,7 +126,7 @@ void fill_case(AnsiStringArray const& str_patterns, PatternKind kind, CaseSensit
 	auto			  &	expected_hits	{ params._expected_hits };
 	UErrorCode			status			{ U_ZERO_ERROR };
 	auto				encodings_cnt	{ encodings.size() };
-	std::list<Buffer>	buffers;
+	Buffers				buffers;
 
 	expected_hits.resize(str_patterns.size() * encodings_cnt);
 
@@ -142,7 +138,7 @@ void fill_case(AnsiStringArray const& str_patterns, PatternKind kind, CaseSensit
 	}
 
 	data_holder.resize(
-		std::accumulate(buffers.begin(), buffers.end(), 0, [](size_t sum, Buffer const& buffer) { return sum + buffer.size(); })
+		std::accumulate(buffers.begin(), buffers.end(), 0, [](size_t sum, CharBuffer const& buffer) { return sum + buffer.size(); })
 	);
 
 	char			  *	dst				{ const_cast<char *>(data_holder.data())};
