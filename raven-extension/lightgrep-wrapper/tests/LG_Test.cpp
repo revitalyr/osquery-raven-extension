@@ -8,6 +8,7 @@
 
 #include "lg_tests_utils.h"
 #include "LightGrep.h"
+#include "UniConv.h"
 #include "colored_ostream.h"
 
 using namespace raven_color_ns;
@@ -41,14 +42,15 @@ struct LG_Test
 	}
 };
 
-TEST_F(LG_Test, NotADigitUTF16LE) {
-	Patterns			patterns		{ { u8"[^0-9]" } };
-	AnsiStringArray		encodings		{ u8"UTF-16LE" };
-	WideString			to_search		{ L"1" };
-	MemoryRegion		search_region	{ to_search };
-	CallbackImpl		cb(encodings, patterns);
+Patterns		PATTERNS{ { u8"[^0-9]{2}" } };
+WideString		TO_SEARCH{ L"*12" };
 
-	EXPECT_FALSE((_err = _worker->setup(patterns, encodings, Automaton::NFA)))
+TEST_F(LG_Test, NotADigitUTF16LE) {
+	AnsiStringArray	encodings{ u8"UTF-16LE" };
+	MemoryRegion	search_region{ TO_SEARCH };
+	CallbackImpl	cb(encodings, PATTERNS);
+
+	EXPECT_FALSE((_err = _worker->setup(PATTERNS, encodings, Automaton::NFA)))
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_FALSE((_err = _worker->search(search_region, 0, cb)))
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
@@ -56,13 +58,12 @@ TEST_F(LG_Test, NotADigitUTF16LE) {
 }
 
 TEST_F(LG_Test, NotADigitUTF32LE) {
-	Patterns			patterns		{ { u8"[^0-9]" } };
-	AnsiStringArray		encodings		{ u8"UTF-32LE" };
-	WideString			to_search		{ L"1" };
-	MemoryRegion		search_region	{ to_search };
-	CallbackImpl		cb(encodings, patterns);
+	using namespace raven_utils_ns;
+	AnsiStringArray	encodings{ u8"UTF-32LE" };
+	MemoryRegion	search_region{ UniConv{ encodings[0] }.fromUTF16LE(TO_SEARCH) };
+	CallbackImpl	cb(encodings, PATTERNS);
 
-	EXPECT_FALSE((_err = _worker->setup(patterns, encodings, Automaton::NFA)))
+	EXPECT_FALSE((_err = _worker->setup(PATTERNS, encodings, Automaton::NFA)))
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_FALSE((_err = _worker->search(search_region, 0, cb)))
 		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
