@@ -15,6 +15,7 @@ namespace finder {
 					MemoryRegion() = default;
 					MemoryRegion(AnsiString const& s);
 					MemoryRegion(WideString const& s);
+					MemoryRegion(CharBuffer const& s);
 					MemoryRegion(CharRange::const_iterator begin, CharRange::const_iterator end);
 
 		AnsiString	get_utf8() const;

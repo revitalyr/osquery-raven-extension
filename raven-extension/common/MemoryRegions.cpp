@@ -15,6 +15,10 @@ namespace finder {
 						 reinterpret_cast<CharRange::value_type const *>(end)});
 	}
 
+	MemoryRegion::MemoryRegion(CharBuffer const& s)
+		: MemoryRegion(&*s.begin(), &*s.begin() + s.size())
+	{}
+
 	MemoryRegion::MemoryRegion(CharRange::const_iterator begin, CharRange::const_iterator end)
 		: CharRange(begin, end)
 	{}
