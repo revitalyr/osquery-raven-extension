@@ -71,4 +71,5 @@ inline void unused(T&&...) {
 #endif //_LINUX
 } //namespace raven_utils_ns 
 
-//using namespace raven_utils_ns;
+std::ostream& operator<<(std::ostream& out, CharBuffer const& buf);
+
