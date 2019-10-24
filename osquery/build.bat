@@ -3,7 +3,7 @@ setlocal EnableDelayedExpansion
 
 set URL=https://github.com/osquery/osquery.git
 rem 4.0.2
-set REV=4f9f63a667105ad6e998de5119fc1a1c09834eb8
+set REV=3e1dd14d8dbe17570cde2cfc9707514378e433a4
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
