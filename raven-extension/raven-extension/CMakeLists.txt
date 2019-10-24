@@ -31,6 +31,7 @@ endif()
 if (UNIX AND NOT APPLE)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/lin/ram_dump.cpp)
 elseif (APPLE)
+  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/mac/ram_dump.cpp)
 endif()
 
 add_executable( lightgrep_mem_extension ${extension_SOURCES} ${extension_RES} )
@@ -116,6 +117,8 @@ if (UNIX AND NOT APPLE)
 elseif (APPLE)
   target_link_libraries( lightgrep_mem_extension
     lightgrepint
+    "-framework CoreFoundation"
+    "-framework IOKit"
   )
 endif()
 

@@ -115,6 +115,19 @@ Status LightgrepMem::setUp() {
             LOG(ERROR) << "cannot extract avml from binary resources";
 			return Status(Error::cannot_install_driver, "cannot extract avml from binary resources");
         }
+#elif defined(__APPLE__)
+        std::string pmem_name = "MacPmem.kext.zip";
+        _path = tmp_path / pmem_name;
+        if (!fs::exists(_path, ec)) {
+			if (!extract_lib(_path, "MacPmem_kext_zip")) {
+				LOG_ERROR("cannot extract MacPmem from resource");
+				return Status(Error::extract_from_resource, "cannot extract MacPmem from resource");
+			}
+        }
+        if (!InstallDriver(_path)) {
+            LOG_ERROR("cannot install kernel extension");
+            return Status(Error::cannot_install_driver, "cannot install kernel extension");
+        }
 #endif
 	}
 	catch (std::exception const& ex) {
@@ -125,7 +138,7 @@ Status LightgrepMem::setUp() {
 }
 
 void LightgrepMem::tearDown() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__APPLE__)
 	UninstallDriver();
 #endif
 	error_code ec;
@@ -251,6 +264,11 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 					return res;
 				}
 			}
+#elif defined(__APPLE__)
+            if (!DumpMemoryToCallback(ram_callback)) {
+                LOG_ERROR("can't dump memory on live system!");
+                return res;
+            }
 #elif defined (__linux__) && defined (DUMP_PROCESS)
             if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
                 LOG_ERROR("can't dump memory process " DUMP_PROCESS);
