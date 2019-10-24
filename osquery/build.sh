@@ -2,7 +2,7 @@
 
 URL=https://github.com/osquery/osquery.git
 # 4.0.2
-REV=4f9f63a667105ad6e998de5119fc1a1c09834eb8
+REV=3e1dd14d8dbe17570cde2cfc9707514378e433a4
 
 WGET=
 CWD=$(pwd)
