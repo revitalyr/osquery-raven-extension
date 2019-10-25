@@ -13,10 +13,21 @@ index e197bf0b..0b204d23 100755
  
    if [ ! -d "$DEPS_DIR/Cellar/xz" ]; then
 diff --git a/tools/provision/chocolatey/boost-msvc14.ps1 b/tools/provision/chocolatey/boost-msvc14.ps1
-index ca954634..c539dde5 100644
+index ca954634..07169aea 100644
 --- a/tools/provision/chocolatey/boost-msvc14.ps1
 +++ b/tools/provision/chocolatey/boost-msvc14.ps1
-@@ -100,12 +98,6 @@ $b2x64args = @(
+@@ -13,8 +13,8 @@
+ # $version - The version of the software package to build
+ # $chocoVersion - The chocolatey package version, used for incremental bumps
+ #                 without changing the version of the software package
+-$version = '1.66.0'
+-$chocoVersion = '1.66.0-r1'
++$version = '1.70.0'
++$chocoVersion = '1.70.0-r1'
+ $versionUnderscores = $version -replace '\.', '_'
+ $packageName = 'boost-msvc14'
+ $projectSource = `
+@@ -100,12 +100,6 @@ $b2x64args = @(
    'threading=multi',
    'runtime-link=static',
    'optimization=space',
@@ -30,12 +41,17 @@ index ca954634..c539dde5 100644
    '--ignore-site-config',
    '--disable-icu'
 diff --git a/tools/provision/formula/boost.rb b/tools/provision/formula/boost.rb
-index 78e4f107..7e8a037e 100644
+index 78e4f107..ccb6978d 100644
 --- a/tools/provision/formula/boost.rb
 +++ b/tools/provision/formula/boost.rb
-@@ -7,14 +7,7 @@ class Boost < AbstractOsqueryFormula
-   url "https://downloads.sourceforge.net/project/boost/boost/1.66.0/boost_1_66_0.tar.bz2"
-   sha256 "5721818253e6a0989583192f96782c4a98eb6204965316df9f5ad75819225ca9"
+@@ -4,17 +4,10 @@ class Boost < AbstractOsqueryFormula
+   desc "Collection of portable C++ source libraries"
+   homepage "https://www.boost.org/"
+   license "BSL-1.0"
+-  url "https://downloads.sourceforge.net/project/boost/boost/1.66.0/boost_1_66_0.tar.bz2"
+-  sha256 "5721818253e6a0989583192f96782c4a98eb6204965316df9f5ad75819225ca9"
++  url "https://netix.dl.sourceforge.net/project/boost/boost/1.70.0/boost_1_70_0.tar.bz2"
++  sha256 "430ae8354789de4fd19ee52f3b1f739e1fba576f0aded0897c3c2bc00fb38778"
    head "https://github.com/boostorg/boost.git"
 -  revision 200
 -
@@ -49,9 +65,12 @@ index 78e4f107..7e8a037e 100644
  
    depends_on "bzip2" unless OS.mac?
 
-@@ -37,13 +30,7 @@ class Boost < AbstractOsqueryFormula
+@@ -35,15 +28,9 @@ class Boost < AbstractOsqueryFormula
+       "--libdir=#{lib}",
+       "-d2",
        "-j#{ENV.make_jobs}",
-       "--layout=tagged",
+-      "--layout=tagged",
++      "--layout=system",
        "--ignore-site-config",
 -      "--disable-icu",
 -      "--with-filesystem",

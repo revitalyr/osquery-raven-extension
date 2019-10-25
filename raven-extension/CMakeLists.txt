@@ -34,16 +34,23 @@ if (WIN32)
   )
 elseif(UNIX)
   set(CMAKE_POSITION_INDEPENDEND_CODE ON)
-  set(GENERIC_LINKER_FLAGS "-std=c++14 -stdlib=libc++ -static-libstdc++ -rtlib=compiler-rt -fuse-ld=lld /usr/local/osquery/lib/libc++abi.a /usr/local/osquery/lib/libunwind.a /usr/local/osquery/lib/libaws-cpp-sdk-core.a /usr/local/osquery/lib/libzstd.a")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14 -stdlib=libc++ -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64 -I/home/agile/Projects/osquery_new/osquery-3.3.2/osquery/third-party/sysroots/linux -I/usr/local/osquery/include/c++/v1 -I/usr/local/osquery/legacy/include -I/usr/local/osquery/include -I/usr/local/osquery/lib/clang/4.0.0/include")
-  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")
-  set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")
+  set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS} -std=c++14 -stdlib=libc++ /usr/local/osquery/lib/libaws-cpp-sdk-core.a /usr/local/osquery/lib/libzstd.a")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14 -stdlib=libc++ -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64 -I/usr/local/osquery/include")
   add_compile_definitions(
     OSQUERY_BUILD_PLATFORM=ubuntu
     OSQUERY_BUILD_DISTRO=disco
     OSQUERY_POSIX
   )
+  if (ADDRESS_SANITIZER)
+      set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -O1 -fno-omit-frame-pointer -g")
+  endif()
 endif()
+if (UNIX AND NOT APPLE)
+  set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS} -static-libstdc++ -rtlib=compiler-rt -fuse-ld=lld /usr/local/osquery/lib/libc++abi.a /usr/local/osquery/lib/libunwind.a")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I/usr/local/osquery/include/c++/v1 -I/usr/local/osquery/legacy/include -I/usr/local/osquery/lib/clang/4.0.0/include")
+endif()
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")
+set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")
 
 add_compile_definitions(
   OSQUERY_BUILD_SDK_VERSION=3.3.2

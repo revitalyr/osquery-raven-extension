@@ -29,17 +29,24 @@
 
 #include "bin_obj.h"
 
-RAVEN_INC_BIN_RES(avml, "../../raven-extension/bins/avml");
 RAVEN_INC_BIN_RES(icudata, "../../../third-party/icu/icu/source/data/in/icudt64l.dat");
-RAVEN_INC_BIN_RES_EXTERN(lightgrep_wrapper);
+
+#ifdef __linux__
+RAVEN_INC_BIN_RES(avml, "../../raven-extension/bins/avml");
+#elif __APPLE__
+RAVEN_INC_BIN_RES(MacPmem_kext_zip, "../../raven-extension/bins/MacPmem.kext.zip");
+#endif
 
 	bool res_to_file(std::string const& res_name, std::function<bool(void* buf, size_t size)> store_func)
 	{
 		bool res = false;
 #define RAVEN_LOAD_RES(name) if (res_name == STR(name)) res = store_func(name ## _ptr, name ## _size)
-		RAVEN_LOAD_RES(avml);
 		RAVEN_LOAD_RES(icudata);
-		RAVEN_LOAD_RES(lightgrep_wrapper);
+#ifdef __linux__
+		RAVEN_LOAD_RES(avml);
+#elif __APPLE__
+		RAVEN_LOAD_RES(MacPmem_kext_zip);
+#endif
         return res;
 	}
 

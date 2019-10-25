@@ -30,7 +30,7 @@ diff -r -u -N -w a/include/osquery/system.h b/include/osquery/system.h
 diff -r -u -N -w a/include/osquery/tables.h b/include/osquery/tables.h
 --- a/include/osquery/tables.h	2018-10-29 23:24:29.000000000 +0200
 +++ b/include/osquery/tables.h	2019-09-27 19:07:33.211975500 +0300
-@@ -474,6 +474,9 @@
+@@ -474,6 +474,9 @@ using UsedColumns = std::unordered_set<std::string>;
   * a cache or choose not to generate certain columns.
   */
  struct VirtualTableContent {
@@ -40,7 +40,7 @@ diff -r -u -N -w a/include/osquery/tables.h b/include/osquery/tables.h
    /// Friendly name for the table.
    TableName name;
  
-@@ -526,18 +529,18 @@
+@@ -526,19 +529,19 @@ using RowYield = RowGenerator::push_type;
   */
  struct QueryContext : private only_movable {
    /// Construct a context without cache support.
@@ -61,11 +61,20 @@ diff -r -u -N -w a/include/osquery/tables.h b/include/osquery/tables.h
  
    /// Construct a context and set the table content for caching.
 -  explicit QueryContext(VirtualTableContent* content)
+-      : enable_cache_(true), table_(content) {}
 +  explicit QueryContext(VirtualTableContent::Ptr content)
-       : enable_cache_(true), table_(content) {}
++      : table_(content) {}
  
    /// Allow moving.
-@@ -705,7 +708,7 @@
+   QueryContext(QueryContext&&) = default;
+@@ -699,13 +702,13 @@ struct QueryContext : private only_movable {
+
+  private:
+   /// If false then the context is maintaining an ephemeral cache.
+-  bool enable_cache_{false};
++  //bool enable_cache_{false};
+
+   /// If the context is allowed to use the warm query cache.
    bool use_cache_{false};
  
    /// Persistent table content for table caching.

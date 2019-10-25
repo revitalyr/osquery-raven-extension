@@ -180,7 +180,7 @@ struct CrackVM {
 			for (auto const& t : vm.Active)
 				if (t.End != Thread::NONE) {
 					std::cout << "offset: " << offset << "\n";
-					std::cout << t.Id << " (" << t.Label << "): (" << t.Start << ", " << t.End << "]\n";
+					std::cout << /*t.Id << */" (" << t.Label << "): (" << t.Start << ", " << t.End << "]\n";
 				}
 
 			vm._cleanup();

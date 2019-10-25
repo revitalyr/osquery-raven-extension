@@ -44,6 +44,8 @@ IF %ERRORLEVEL% neq 0 (exit -1)
 pushd osquery
 git checkout %COMMIT%
 dos2unix ..\patches\*.patch
+patch -p1 < ..\patches\VirtualTableContent.include.patch
+patch -p1 < ..\patches\VirtualTableContent.patch
 patch -p1 < ..\patches\provision.ps1.patch
 patch -p1 < ..\patches\osquery_utils.ps1.patch
 patch -p1 < ..\patches\flags_boost.patch

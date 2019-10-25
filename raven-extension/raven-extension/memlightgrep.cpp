@@ -13,10 +13,6 @@
 #include "guards.h"
 #include "bin_obj.h"
 
-#ifdef __linux__
-RAVEN_INC_BIN_RES(lightgrep_wrapper, "../lightgrep-wrapper/liblightgrep_wrapper.so");
-#endif
-
 using namespace osquery;
 using boost::system::error_code;
 
@@ -119,28 +115,20 @@ Status LightgrepMem::setUp() {
             LOG(ERROR) << "cannot extract avml from binary resources";
 			return Status(Error::cannot_install_driver, "cannot extract avml from binary resources");
         }
+#elif defined(__APPLE__)
+        std::string pmem_name = "MacPmem.kext.zip";
+        _path = tmp_path / pmem_name;
+        if (!fs::exists(_path, ec)) {
+			if (!extract_lib(_path, "MacPmem_kext_zip")) {
+				LOG_ERROR("cannot extract MacPmem from resource");
+				return Status(Error::extract_from_resource, "cannot extract MacPmem from resource");
+			}
+        }
+        if (!InstallDriver(_path)) {
+            LOG_ERROR("cannot install kernel extension");
+            return Status(Error::cannot_install_driver, "cannot install kernel extension");
+        }
 #endif
-
-		using		Creator = boost::function<finder::LightGrepPtr()>;
-		FilePath	bin_path{ tmp_path / BINARY_FN };
-		Status		ok;
-
-		static boost::once_flag once = BOOST_ONCE_INIT;
-		boost::call_once(once, [&bin_path, &ok]() {
-							if (!extract_lib(bin_path, "lightgrep_wrapper")) {
-								LOG_ERROR("cannot unpack lightgrep_wrapper");
-								ok = Status(Error::cannot_unpack_lightgrep_wrapper, "cannot unpack lightgrep_wrapper");
-							}
-						 });
-
-		if (!ok.ok())
-			return ok;
-
-		_module.load(bin_path, boost::dll::load_mode::default_mode, ec);
-		if (ec) {
-			LOG_ERROR("cannot load lightgrep_wrapper");
-			Status(Error::cannot_load_lightgrep_wrapper, "cannot load lightgrep_wrapper");
-		}
 	}
 	catch (std::exception const& ex) {
 		return Status(Error::exception, ex.what());
@@ -150,7 +138,7 @@ Status LightgrepMem::setUp() {
 }
 
 void LightgrepMem::tearDown() {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__APPLE__)
 	UninstallDriver();
 #endif
 	error_code ec;
@@ -175,7 +163,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		FilePath			input_file;
 		finder::Patterns	patterns;
 
-		finder::LightGrepPtr lg = boost::dll::import_alias<finder::LightGrepPtr()>(_module, "create_instance")();
+		finder::LightGrepPtr lg(finder::create());
 
 		if (!lg) {
 			LOG_ERROR("can't load lightgrep instance");
@@ -275,6 +263,11 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 					return res;
 				}
 			}
+#elif defined(__APPLE__)
+            if (!DumpMemoryToCallback(ram_callback)) {
+                LOG_ERROR("can't dump memory on live system!");
+                return res;
+            }
 #elif defined (__linux__) && defined (DUMP_PROCESS)
             if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
                 LOG_ERROR("can't dump memory process " DUMP_PROCESS);

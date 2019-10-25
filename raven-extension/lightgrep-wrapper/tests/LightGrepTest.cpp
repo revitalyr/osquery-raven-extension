@@ -28,10 +28,6 @@
 #include "colored_ostream.h"
 #include "UniConv.h"
 
-#ifdef __linux__
-RAVEN_INC_BIN_RES(lightgrep_wrapper, "../liblightgrep_wrapper.so");
-#endif
-
 using namespace raven_color_ns;
 using namespace finder;
 
@@ -57,24 +53,20 @@ inline std::ostream& operator<<(std::ostream& os, TestParams const& params) {
 }
 
 struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
-	using			Creator = boost::function<LightGrepPtr()>;
-	Creator			_creator;
 	LightGrepPtr	_worker;
 	LG_ErrorPtr		_err;
 
 	void SetUp() override {
 		using		namespace boost;
-		FilePath	bin_path{ boost::dll::program_location().parent_path() / LightGrep::BINARY_NAME };
 
 		try
 		{
-			_creator = dll::import_alias<LightGrepPtr()>(bin_path, "create_instance", dll::load_mode::append_decorations);
-			_worker = _creator();
+			_worker = finder::create();
 			//std::cout << "loaded '" << _worker->name() << "' " << std::hex << _worker.get() << "\n";
 		}
 		catch (const std::exception & ex)
 		{
-			FAIL() << Ctrl(Color::FG_RED) << typeid(ex).name() << ": " << ex.what() << "(bin_path '" << bin_path.string() << "')" << Ctrl(Color::FG_DEFAULT);
+			FAIL() << Ctrl(Color::FG_RED) << typeid(ex).name() << ": " << ex.what() << Ctrl(Color::FG_DEFAULT);
 		}
 	}
 	void TearDown() override {
