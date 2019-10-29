@@ -18,7 +18,7 @@
 
 #pragma once
 
-#include "encoders/caching_encoder.h"
+//#include "encoders/caching_encoder.h"
 #include "encoders/utfbase.h"
 
 class UTF8: public UTFBase {
@@ -41,6 +41,7 @@ protected:
   virtual void writeRangeBlock(std::vector<ByteSet>& v, uint32_t& l, uint32_t h, uint32_t len, uint32_t blimit) const;
 };
 
+/*
 class CachingUTF8: public CachingEncoder {
 public:
   CachingUTF8(): CachingEncoder(
@@ -63,3 +64,4 @@ public:
     }
   ) {}
 };
+*/

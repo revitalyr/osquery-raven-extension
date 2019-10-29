@@ -18,7 +18,7 @@
 
 #pragma once
 
-#include "encoders/caching_encoder.h"
+//#include "encoders/caching_encoder.h"
 #include "encoders/utfbase.h"
 
 template <bool LE>
@@ -142,6 +142,7 @@ protected:
 typedef UTF16Base<true>  UTF16LE;
 typedef UTF16Base<false> UTF16BE;
 
+/*
 class CachingUTF16LE: public CachingEncoder {
 public:
   CachingUTF16LE(): CachingEncoder(
@@ -151,9 +152,9 @@ public:
       {
         {{0, 0xD800}, {0xE000, 0x110000}},
         {
-          { {{0x00,0x100}}, {{0x00,0xD8}, {0xE0,0x100}} },
-          { {{0x00,0x100}}, {{0xD8,0xDC}}, {{0x00,0x100}}, {{0xDC,0xE0}} }
-        }
+          //{ {{0x00,0x100}}, {{0x00,0xD8}, {0xE0,0x100}} },
+          //{ {{0x00,0x100}}, {{0xD8,0xDC}}, {{0x00,0x100}}, {{0xDC,0xE0}} }
+		}
       }
     }
   ) {}
@@ -175,3 +176,4 @@ public:
     }
   ) {}
 };
+*/
