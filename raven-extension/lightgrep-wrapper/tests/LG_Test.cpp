@@ -45,6 +45,18 @@ struct LG_Test
 Patterns		PATTERNS{ { u8"[^0-9]{2}" } };
 WideString		TO_SEARCH{ L"*12" };
 
+TEST_F(LG_Test, NotADigitUTF16BE) {
+	AnsiStringArray	encodings{ u8"UTF-16BE" };
+	MemoryRegion	search_region{ TO_SEARCH };
+	CallbackImpl	cb(encodings, PATTERNS);
+
+	EXPECT_FALSE((_err = _worker->setup(PATTERNS, encodings, Automaton::NFA)))
+		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
+	EXPECT_FALSE((_err = _worker->search(search_region, 0, cb)))
+		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
+	EXPECT_EQ(cb._hit_count[0], 0);
+}
+
 TEST_F(LG_Test, NotADigitUTF16LE) {
 	AnsiStringArray	encodings{ u8"UTF-16LE" };
 	MemoryRegion	search_region{ TO_SEARCH };
