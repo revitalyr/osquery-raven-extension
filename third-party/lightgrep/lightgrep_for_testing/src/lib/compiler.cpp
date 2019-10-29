@@ -23,6 +23,7 @@
 #include "utility.h"
 
 #include <tuple>
+#include <iostream>
 
 uint32_t figureOutLanding(const CodeGenHelper& cg, NFA::VertexDescriptor v, const NFA& graph) {
   // If the jump is to a state that has only a single out edge, and there's
@@ -109,6 +110,9 @@ bool targetCodeFollowsSource(const CodeGenHelper& cg, const NFA::VertexDescripto
 
 void encodeState(const NFA& graph, NFA::VertexDescriptor v, const CodeGenHelper& cg, Instruction const* const base, Instruction* curOp) {
   const NFA::Vertex& state(graph[v]);
+  std::cout << "vertex " << v << ": on " << std::hex << (curOp - base) << " (" << std::dec << (curOp - base) << ")\n";
+
+  curOp->Op.Vertex = v;
   if (state.Trans) {
     state.Trans->toInstruction(curOp);
     curOp += state.Trans->numInstructions();
