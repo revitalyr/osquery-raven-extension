@@ -17,6 +17,7 @@
 */
 
 #include "program.h"
+#include "byteset.h"
 
 #include <cstring>
 #include <iomanip>
@@ -58,34 +59,41 @@ ProgramPtr Program::unmarshall(void* buf, size_t len) {
   return ProgramPtr(p, [](Program*){});
 }
 
-std::ostream& printIndex(std::ostream& out, uint32_t i) {
-  out << std::setfill('0') << std::hex << std::setw(8) << i << ' ';
+std::ostream& printIndex(std::ostream& out, uint32_t i, uint32_t v) {
+	if (v)
+		out << "-------- Vertex " << v << "\n";
+	out << std::setfill('0') << std::hex << std::setw(8) << i << ' ';
   return out;
 }
 
 std::ostream& operator<<(std::ostream& out, const Program& prog) {
   for (uint32_t i = 0; i < prog.size(); ++i) {
-    printIndex(out, i) << prog[i] << '\n';
+	Instruction const& instr{ prog[i] };
 
-    if (prog[i].OpCode == BIT_VECTOR_OP) {
+    printIndex(out, i, instr.Op.Vertex) << instr << '\n';
+
+    if (instr.OpCode == BIT_VECTOR_OP) {
       for (uint32_t j = 1; j < 9; ++j) {
         out << std::hex << std::setfill('0') << std::setw(8)
-            << i + j << '\t' << *(uint32_t*)(&prog[i]+j) << '\n';
+            << i + j << '\t' << *(uint32_t*)(&instr+j) << '\n';
       }
 
       out << std::dec;
+	  ByteSet const& byte_set{ (*reinterpret_cast<const ByteSet* const>(&instr + 1)) };
+	  out << "         " << byte_set << "\n";
+
       i += 8;
     }
-    else if (prog[i].OpCode == JUMP_TABLE_RANGE_OP) {
-      const uint32_t start = prog[i].Op.T2.First, end = prog[i].Op.T2.Last;
+    else if (instr.OpCode == JUMP_TABLE_RANGE_OP) {
+      const uint32_t start = instr.Op.T2.First, end = instr.Op.T2.Last;
       for (uint32_t j = start; j <= end; ++j) {
         ++i;
-        printIndex(out, i) << std::setfill(' ') << std::setw(3) << j << ": " << reinterpret_cast<const uint32_t&>(prog[i]) << '\n';
+        printIndex(out, i, instr.Op.Vertex) << std::setfill(' ') << std::setw(3) << j << ": " << reinterpret_cast<const uint32_t&>(instr) << '\n';
       }
     }
-    else if (prog[i].OpCode == JUMP_OP || prog[i].OpCode == FORK_OP) {
+    else if (instr.OpCode == JUMP_OP || instr.OpCode == FORK_OP) {
       ++i;
-      printIndex(out, i) << reinterpret_cast<const uint32_t&>(prog[i]) << '\n';
+      printIndex(out, i, instr.Op.Vertex) << reinterpret_cast<const uint32_t&>(prog[i]) << '\n';
     }
   }
 
