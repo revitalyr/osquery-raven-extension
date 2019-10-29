@@ -27,12 +27,17 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     exit -1
 fi
 
+CFLAGS="-fPIC"
+
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget -q -O'
+    CC="/usr/local/osquery/bin/clang"
+    CFLAGS=" -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
-    WGET='curl -s -k -L -O'
+    WGET='curl -s -k -L -o'
+    CC="$(whereis clang)"
 else
     echo "Can't detect OS. uname reported $OS."
     exit 1
@@ -57,7 +62,7 @@ rm -rf zlib.tar.xz
 
 build() {
     pushd zlib
-    CC="/usr/local/osquery/bin/clang" CFLAGS="-I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -fPIC" \
+    CC="$CC" CFLAGS="$CFLAGS" \
         ./configure --static --64
     make -j4
     popd

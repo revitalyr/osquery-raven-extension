@@ -113,3 +113,31 @@ diff -r -u -N -w a/osquery/sql/virtual_table.h b/osquery/sql/virtual_table.h
  
    /// Added structure: The thread-local DB instance associated with the query.
    SQLiteDBInstance* instance{nullptr};
+diff -r -u -N -w a/osquery/tests/test_util.cpp b/osquery/tests/test_util.cpp
+--- a/osquery/tests/test_util.cpp
++++ b/osquery/tests/test_util.cpp
+@@ -457,7 +457,7 @@ QueryData getEtcProtocolsExpectedResults() {
+ }
+
+ QueryData genRows(EventSubscriberPlugin* sub) {
+-  auto vtc = new VirtualTableContent();
++  auto vtc = VirtualTableContent::create();
+   QueryContext context(vtc);
+   RowGenerator::pull_type generator(std::bind(&EventSubscriberPlugin::genTable,
+                                               sub,
+@@ -466,7 +466,6 @@ QueryData genRows(EventSubscriberPlugin* sub) {
+
+   QueryData results;
+   if (!generator) {
+-    delete vtc;
+     return results;
+   }
+
+@@ -474,7 +473,6 @@ QueryData genRows(EventSubscriberPlugin* sub) {
+     results.push_back(generator.get());
+     generator();
+   }
+-  delete vtc;
+   return results;
+ }
+

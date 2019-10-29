@@ -4,7 +4,7 @@
 #include <vector>
 #include <cctype>
 
-#include <boost/io/ios_state.hpp >
+#include <boost/io/ios_state.hpp>
 
 #include "unicode/unistr.h"
 #include "unicode/ucnv.h"

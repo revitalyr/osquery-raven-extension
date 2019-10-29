@@ -20,7 +20,7 @@ diff -ur --new-file osquery/CMakeLists.txt osquery_patched/CMakeLists.txt
 diff -ur --new-file osquery/osquery/CMakeLists.txt osquery_patched/osquery/CMakeLists.txt
 --- osquery/osquery/CMakeLists.txt	2019-03-05 16:25:11.501421000 +0200
 +++ osquery_patched/osquery/CMakeLists.txt	2019-03-05 14:26:45.926030100 +0200
-@@ -77,6 +77,7 @@
+@@ -77,6 +77,7 @@ else()
    set(OSQUERY_OBJECTS
      $<TARGET_OBJECTS:osquery_sqlite>
      $<TARGET_OBJECTS:linenoise-ng>
@@ -28,11 +28,21 @@ diff -ur --new-file osquery/osquery/CMakeLists.txt osquery_patched/osquery/CMake
    )
  endif()
 
-@@ -151,6 +152,7 @@ if(WINDOWS)
-   ADD_OSQUERY_LINK_CORE("libboost_filesystem-mt-${WB_KEY}")
-   ADD_OSQUERY_LINK_CORE("libboost_context-mt-${WB_KEY}")
-   ADD_OSQUERY_LINK_CORE("libboost_thread-mt-${WB_KEY}")
-+  ADD_OSQUERY_LINK_CORE("libboost_locale-mt-${WB_KEY}")
+@@ -146,11 +147,12 @@ if(WINDOWS)
+   ADD_OSQUERY_LINK_CORE("taskschd.lib")
+   ADD_OSQUERY_LINK_CORE("dbghelp.lib")
+   ADD_OSQUERY_LINK_CORE("dbgeng.lib")
+-  ADD_OSQUERY_LINK_CORE("libboost_system-mt-${WB_KEY}")
+-  ADD_OSQUERY_LINK_CORE("libboost_regex-mt-${WB_KEY}")
+-  ADD_OSQUERY_LINK_CORE("libboost_filesystem-mt-${WB_KEY}")
+-  ADD_OSQUERY_LINK_CORE("libboost_context-mt-${WB_KEY}")
+-  ADD_OSQUERY_LINK_CORE("libboost_thread-mt-${WB_KEY}")
++  ADD_OSQUERY_LINK_CORE("libboost_system-mt-${WB_KEY}-x64")
++  ADD_OSQUERY_LINK_CORE("libboost_regex-mt-${WB_KEY}-x64")
++  ADD_OSQUERY_LINK_CORE("libboost_filesystem-mt-${WB_KEY}-x64")
++  ADD_OSQUERY_LINK_CORE("libboost_context-mt-${WB_KEY}-x64")
++  ADD_OSQUERY_LINK_CORE("libboost_thread-mt-${WB_KEY}-x64")
++  ADD_OSQUERY_LINK_CORE("libboost_locale-mt-${WB_KEY}-x64")
    ADD_OSQUERY_LINK_CORE("rocksdb${WO_KEY}")
    ADD_OSQUERY_LINK_CORE("thriftmt${WT_KEY}")
    ADD_OSQUERY_LINK_CORE("gflags_static${WO_KEY}")

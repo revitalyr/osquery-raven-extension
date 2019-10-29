@@ -255,5 +255,3 @@ namespace finder {
 	}
 
 } //namespace finder 
-
-BOOST_DLL_ALIAS(finder::create, create_instance)

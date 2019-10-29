@@ -72,6 +72,8 @@ add_tsk() {
     patch -p1 < ../../../../patches/tsk-warnings.patch
     popd
 
+    patch -p1 < ../patches/VirtualTableContent.include.patch
+    patch -p1 < ../patches/VirtualTableContent.patch
     patch -p1 < ../patches/osquery_libtsk.patch
     patch -p1 < ../patches/boost.patch
     patch -p1 < ../patches/carver_using_libtsk.patch
@@ -81,6 +83,7 @@ add_tsk() {
 build_osquery() {
     pushd osquery
     git checkout $COMMIT
+    patch -p1 < ../patches/boost.patch
     make sysprep
     add_tsk
     make deps
