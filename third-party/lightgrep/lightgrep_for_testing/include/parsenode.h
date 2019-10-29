@@ -24,8 +24,12 @@
 
 #include <new>
 #include <ostream>
+#include <iostream>
 
 static const uint32_t UNBOUNDED = std::numeric_limits<uint32_t>::max();
+
+struct ParseNode;
+std::ostream& operator<<(std::ostream& out, const ParseNode& n);
 
 struct ParseNode {
   enum NodeType {
@@ -73,7 +77,13 @@ struct ParseNode {
     int Val;
   };
 
-  ParseNode(): Type(LITERAL), Val(0) {}
+  void trace(char const * method) {
+	  std::cout << method << ": " << *this << "\n";
+  }
+
+  ParseNode(): Type(LITERAL), Val(0) {
+	  trace(__FUNCTION__);
+  }
 
   ParseNode(NodeType t, uint32_t v): Type(t) {
     if (Type == CHAR_CLASS) {
@@ -85,35 +95,41 @@ struct ParseNode {
     else {
       Val = v;
     }
+	trace(__FUNCTION__);
   }
 
   ParseNode(NodeType t, ParseNode* l, ParseNode* r = nullptr): Type(t) {
     Child.Left = l;
     Child.Right = r;
+	trace(__FUNCTION__);
   }
 
   ParseNode(NodeType t, ParseNode* l, uint32_t min, uint32_t max): Type(t) {
     Child.Left = l;
     Child.Rep.Min = min;
     Child.Rep.Max = max;
+	trace(__FUNCTION__);
   }
 
   ParseNode(NodeType t, uint32_t first, uint32_t last): Type(t) {
     new(&Set.CodePoints) UnicodeSet(first, last + 1);
     Set.Breakout.Bytes.reset();
     Set.Breakout.Additive = true;
+	trace(__FUNCTION__);
   }
 
   explicit ParseNode(NodeType t, const ByteSet& b): Type(t) {
     new(&Set.CodePoints) UnicodeSet();
     Set.Breakout.Bytes = b;
     Set.Breakout.Additive = true;
+	trace(__FUNCTION__);
   }
 
   ParseNode(NodeType t, const UnicodeSet& u): Type(t) {
     new(&Set.CodePoints) UnicodeSet(u);
     Set.Breakout.Bytes.reset();
     Set.Breakout.Additive = true;
+	trace(__FUNCTION__);
   }
 
   ParseNode(NodeType t, const UnicodeSet& u, const ByteSet& b, bool additive = true): Type(t)
@@ -121,6 +137,7 @@ struct ParseNode {
     new(&Set.CodePoints) UnicodeSet(u);
     Set.Breakout.Bytes = b;
     Set.Breakout.Additive = additive;
+	trace(__FUNCTION__);
   }
 
   ParseNode(const ParseNode& o): Type(o.Type) {
@@ -151,6 +168,7 @@ struct ParseNode {
       Val = o.Val;
       break;
     }
+	trace(__FUNCTION__);
   }
 
   ParseNode(ParseNode&& o): Type(o.Type) {
@@ -181,6 +199,7 @@ struct ParseNode {
       Val = o.Val;
       break;
     }
+	trace(__FUNCTION__);
   }
 
   ParseNode& operator=(const ParseNode& o) {
@@ -225,6 +244,7 @@ struct ParseNode {
       Type = o.Type;
     }
 
+	trace(__FUNCTION__);
     return *this;
   }
 
@@ -263,6 +283,7 @@ struct ParseNode {
       break;
     }
 
+	trace(__FUNCTION__);
     return *this;
   }
 
@@ -282,6 +303,7 @@ struct ParseNode {
 
       Type = t;
     }
+	trace(__FUNCTION__);
   }
 
   bool operator==(const ParseNode& o) const {
@@ -323,8 +345,6 @@ struct ParseNode {
     }
   }
 };
-
-std::ostream& operator<<(std::ostream& out, const ParseNode& n);
 
 void printTreeDetails(std::ostream& out, const ParseNode& n);
 void repetition(std::ostream& out, uint32_t min, uint32_t max);
