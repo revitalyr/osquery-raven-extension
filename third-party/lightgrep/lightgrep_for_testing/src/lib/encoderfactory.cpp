@@ -33,11 +33,11 @@
 EncoderFactory::EncoderFactory():
   Cache{
     { "ASCII",    std::make_shared<ASCII>()          },
-    { "UTF-8",    std::make_shared<CachingUTF8>()    },
-    { "UTF-16LE", std::make_shared<CachingUTF16LE>() },
-    { "UTF-16BE", std::make_shared<CachingUTF16BE>() },
-    { "UTF-32LE", std::make_shared<CachingUTF32LE>() },
-    { "UTF-32BE", std::make_shared<CachingUTF32BE>() }
+    { "UTF-8",    std::make_shared</*Caching*/UTF8>()    },
+    { "UTF-16LE", std::make_shared</*Caching*/UTF16LE>() },
+    { "UTF-16BE", std::make_shared</*Caching*/UTF16BE>() },
+    { "UTF-32LE", std::make_shared</*Caching*/UTF32LE>() },
+    { "UTF-32BE", std::make_shared</*Caching*/UTF32BE>() }
   }
 {}
 
@@ -104,5 +104,6 @@ std::shared_ptr<Encoder> EncoderFactory::get(const std::string& chain) {
     }
   }
 
-  return std::shared_ptr<Encoder>(new CachingEncoder(std::move(enc)));
+  //return std::shared_ptr<Encoder>(new CachingEncoder(std::move(enc)));
+  return std::shared_ptr<Encoder>(std::move(enc));
 }
