@@ -116,6 +116,18 @@ void EncoderBase::write(const UnicodeSet& uset, std::vector<std::vector<ByteSet>
   // collect the encodings
   collectRanges(uset, va);
 
+  auto	dump{ [](char const* title, size_t val, const std::vector<ByteSet>& enc) {
+							  std::cout << title << ": " << val << ", enc:\n";
+							  for (auto const& e : enc)
+								  std::cout << "  " << e << "\n";
+						  } };
+
+  //std::cout << "collected ranges va:\n";
+  //for (size_t range_no{ 0 }; range_no < 10; ++range_no)
+	 // dump("range", range_no, va[range_no]);
+  //for (size_t range_no{ va.size() - 10 }; range_no < va.size(); ++range_no)
+	 // dump("range", range_no, va[range_no]);
+
   // collapse encodings
   const uint32_t mlen = maxByteLength();
   for (uint32_t n = 0; n < mlen; ++n) {
@@ -137,7 +149,13 @@ void EncoderBase::write(const UnicodeSet& uset, std::vector<std::vector<ByteSet>
       if (elen > 1) {
         // sort encodings lexicographically, skipping position n from the end
         std::sort(vi, sb, EncodingRangeComparator(elen, skip));
-      }
+
+		//std::cout << "sorted ranges va:\n";
+		//for (size_t range_no{ 0 }; range_no < 10; ++range_no)
+		//	dump("range", range_no, va[range_no]);
+		//for (size_t range_no{ va.size() - 10 }; range_no < va.size(); ++range_no)
+		//	dump("range", range_no, va[range_no]);
+	  }
 
       // try collapsing each successive encoding, up to the size boundary
       while (vi != sb) {
@@ -151,7 +169,12 @@ void EncoderBase::write(const UnicodeSet& uset, std::vector<std::vector<ByteSet>
         // front, or in the work vector for the next round
         (n == elen - 1 ? vo : vb).push_back(std::move(e));
       }
-    }
+
+	  //std::cout << "collapsed ranges va:\n";
+	  //for (size_t range_no{ 0 }; range_no < va.size(); ++range_no)
+		 // if(va[range_no].size() == 2)
+			//dump("range", range_no, va[range_no]);
+	}
 
     va.swap(vb);
     vb.clear();
