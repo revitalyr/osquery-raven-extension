@@ -25,13 +25,6 @@
 struct TransitionComparator;
 class TransitionFactory;
 
-enum TransitionType {
-  ByteStateType,
-  EitherStateType,
-  RangeStateType,
-  ByteSetStateType
-};
-
 class ByteState: public Transition {
 public:
   ByteState(byte b): Byte(b) {}
@@ -48,7 +41,7 @@ public:
 
   virtual size_t objSize() const { return sizeof(*this); }
 
-  virtual byte type() const { return ByteStateType; }
+  virtual TransitionType type() const { return ByteStateType; }
 
   virtual ByteState* clone(void* buffer) const;
 
@@ -80,7 +73,7 @@ public:
     return bs;
   }
 
-  virtual byte type() const { return EitherStateType; }
+  virtual TransitionType type() const { return EitherStateType; }
 
   virtual size_t objSize() const { return sizeof(*this); }
 
@@ -113,7 +106,7 @@ public:
     return bs.set(First, Last+1, true);
   }
 
-  virtual byte type() const { return RangeStateType; }
+  virtual TransitionType type() const { return RangeStateType; }
 
   virtual size_t objSize() const { return sizeof(*this); }
 
@@ -153,7 +146,7 @@ public:
     return bs;
   }
 
-  virtual byte type() const { return ByteSetStateType; }
+  virtual TransitionType type() const { return ByteSetStateType; }
 
   virtual size_t objSize() const { return sizeof(*this); }
 

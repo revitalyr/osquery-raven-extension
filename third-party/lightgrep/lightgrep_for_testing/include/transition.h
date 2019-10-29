@@ -21,6 +21,13 @@
 #include "basic.h"
 #include "byteset.h"
 
+enum TransitionType {
+	ByteStateType,
+	EitherStateType,
+	RangeStateType,
+	ByteSetStateType
+};
+
 struct Instruction;
 
 class Transition {
@@ -36,7 +43,7 @@ public:
   }
 
   virtual ByteSet& orBytes(ByteSet& bs) const = 0;
-  virtual byte type() const = 0;
+  virtual TransitionType type() const = 0;
   virtual size_t objSize() const = 0;
   virtual Transition* clone(void* buffer = 0) const = 0;
   virtual size_t numInstructions() const = 0;
