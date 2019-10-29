@@ -28,7 +28,7 @@
 
 std::ostream& operator<<(std::ostream& out, const Thread& t) {
   out << "{ \"PC\":" << std::hex << t.PC
-      << ", \"Label\":" << std::dec << t.Label
+      << ", \"Label\":" << std::dec << (t.Label == Thread::NOLABEL ? -1 : t.Label)
       #ifdef LBT_TRACE_ENABLED
       << ", \"Id\":" << t.Id
       #endif
@@ -52,8 +52,8 @@ void Vm::close_init_epsilon_json(std::ostream& out) const {
 
 void Vm::open_frame_json(std::ostream& out, uint64_t offset, const byte* const cur) {
   if (BeginDebug <= offset && offset < EndDebug) {
-    out << "{\"offset\":" << offset << ", \"byte\":" << (uint32_t) *cur
-        << ", \"num\":" << Active.size() << ", \"list\":[";
+    out << "{\"offset\":" << offset << ", \"byte\":" << (uint32_t) *cur << "(" << *cur << ")"
+        << ", \"num\":" << Active.size() << ", \"list\":[\n";
     first_thread_json = true;
   }
 }
@@ -96,20 +96,58 @@ void Vm::thread_json(std::ostream& out, const Thread& t,
     first_thread_json = false;
   }
   else {
-    out << ", ";
+    out << ", \n";
   }
 
   t.output_json(out, base, state);
 }
 
+char const * op_code(OpCodes op) {
+	switch (op)	{
+#define	OP_CASE( x )	case x##_OP:	return #x;
+		OP_CASE(JUMP_TABLE_RANGE);
+		OP_CASE(BYTE);
+		OP_CASE(BIT_VECTOR);
+		OP_CASE(EITHER);
+		OP_CASE(RANGE);
+		OP_CASE(ANY);
+		OP_CASE(FINISH);
+		OP_CASE(FORK);
+		OP_CASE(JUMP);
+		OP_CASE(CHECK_HALT);
+		OP_CASE(LABEL);
+		OP_CASE(MATCH);
+		OP_CASE(HALT);
+		OP_CASE(ADJUST_START);
+#undef	OP_CASE
+	}
+	return "??????";
+}
+
+std::string thread_life(byte state) {
+	std::string	result;
+#define	CHK_STATE( x )	if(state & Thread::x)	result += " " #x;
+	CHK_STATE(BORN);
+	CHK_STATE(PRERUN);
+	CHK_STATE(POSTRUN);
+	CHK_STATE(DIED);
+	return result;
+};
+
 void Thread::output_json(std::ostream& out, const Instruction* const base, byte state) const {
+	int32_t	label = Label;
+	int64_t end = End;
+
+	if (label == (int32_t)Thread::NOLABEL) label = Label;
+	if (end == (int64_t)Thread::NONE) end = End;
+
   out << "{ \"Id\":" << Id
-      << ", \"PC\":" << (PC ? PC - base : -1)
-      << ", \"Label\":" << Label
+      << ", \"PC\":" << std::setw(4) << std::hex << (PC ? PC - base : -1) << std::dec
+      << ", \"Label\":" << label
       << ", \"Start\":" << Start
-      << ", \"End\":" << End
-      << ", \"state\":" << (uint32_t) state
-      << ", \"op\":" << (PC ? PC->OpCode : 0)
+      << ", \"End\":" << end
+      << ", \"state\":" << thread_life(state)
+      << ", \"op\":" << op_code(PC ? PC->OpCode : JUMP_TABLE_RANGE_OP)
       << " }";
 }
 #endif
@@ -192,6 +230,10 @@ inline void Vm::_markLive(const uint32_t label) {
 inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, const byte* const cur) const {
   const Instruction& instr = *t->PC;
 
+  std::ios_base::fmtflags f(std::clog.flags());
+  std::clog << "\n_execute: " << std::hex << (t->PC - base) << " (" << std::dec << (uint32_t) *cur << ") " << instr << "\n";
+  std::clog.flags(f);
+
   switch (instr.OpCode) {
   case JUMP_TABLE_RANGE_OP:
     if (instr.Op.T2.First <= *cur && *cur <= instr.Op.T2.Last) {
@@ -211,11 +253,21 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, 
     break;
 
   case BIT_VECTOR_OP:
-    if ((*reinterpret_cast<const ByteSet* const>(t->PC + 1))[*cur]) {
-      t->advance(InstructionSize<BIT_VECTOR_OP>::VAL);
-      return true;
-    }
-    break;
+  {
+	  ByteSet const& byte_set{ (*reinterpret_cast<const ByteSet* const>(t->PC + 1)) };
+	  for (uint32_t j = 1; j < 9; ++j) {
+		  std::clog << std::hex << std::setfill('0') << std::setw(8)
+			  << j << '\t' << *(uint32_t*)(t->PC + j) << '\n';
+	  }
+	  std::clog << std::dec;
+
+	  std::clog << byte_set << (byte_set[*cur] ? " yes" : " no") << "\n";
+	  if ((*reinterpret_cast<const ByteSet* const>(t->PC + 1))[*cur]) {
+		  t->advance(InstructionSize<BIT_VECTOR_OP>::VAL);
+		  return true;
+	  }
+	  break;
+  }
 
   case EITHER_OP:
     if ((*cur == instr.Op.T2.First || *cur == instr.Op.T2.Last) ^ (instr.Op.T2.Flags & Instruction::NEGATE)) {
@@ -239,6 +291,8 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, 
     return true;
   }
 
+  std::clog << "thread " << t->Id << " dies\n";
+
   // Die.
   return false;
 }
@@ -260,6 +314,8 @@ inline bool Vm::_liveCheck(const uint64_t start, const uint32_t label) const {
 template <uint32_t X>
 inline bool Vm::_executeEpsilon(const Instruction* const base, ThreadList::iterator t, const uint64_t offset) {
   const Instruction& instr = *t->PC;
+
+  std::clog << "_executeEpsilon: " << instr << "\n";
 
   switch (instr.OpCode) {
   case FINISH_OP:
@@ -340,12 +396,12 @@ inline bool Vm::_executeEpsilon(const Instruction* const base, ThreadList::itera
   case CHECK_HALT_OP:
     {
       if (CheckLabels.find(instr.Op.Offset)) {
-        // another thread has the lock, we die
+		std::cout << "CHECK_HALT_OP: another thread has the lock, we die\n";
         t->PC = 0;
         return false;
       }
       else if (!_liveCheck(t->Start, t->Label)) {
-        // nothing blocks us, we take the lock
+		  std::cout << "CHECK_HALT_OP: nothing blocks us, we take the lock\n";
         CheckLabels.insert(instr.Op.Offset);
       }
 
@@ -453,41 +509,41 @@ inline void Vm::_executeNewThreads(const Instruction* const base, ThreadList::it
 
   for (t = Active.begin() + oldsize; t != Active.end(); ++t) {
     _executeThread(base, t, cur, offset);
-    // ++count;
+     //++count;
   }
 }
 
 inline void Vm::_executeFrame(const std::bitset<256*256>& filter, ThreadList::iterator t, const Instruction* const base, const byte* const cur, const uint64_t offset) {
   // run old threads at this offset
-  // uint32_t count = 0;
+   uint32_t count = 0;
 
   for ( ; t != Active.end(); ++t) {
     _executeThread(base, t, cur, offset);
-    // ++count;
+     ++count;
   }
 
   // create new threads at this offset
   if (filter[*reinterpret_cast<const uint16_t* const>(cur+Prog->FilterOff)]) {
     _executeNewThreads(base, t, cur, offset);
   }
-  // ThreadCountHist.resize(count + 1, 0);
-  // ++ThreadCountHist[count];
+   ThreadCountHist.resize(count + 1, 0);
+   ++ThreadCountHist[count];
 }
 
 inline void Vm::_executeFrame(ThreadList::iterator t, const Instruction* const base, const byte* const cur, const uint64_t offset) {
   // run old threads at this offset
-  // uint32_t count = 0;
+   uint32_t count = 0;
 
   for ( ; t != Active.end(); ++t) {
     _executeThread(base, t, cur, offset);
-    // ++count;
+     ++count;
   }
 
   // create new threads at this offset
   _executeNewThreads(base, t, cur, offset);
 
-  // ThreadCountHist.resize(count + 1, 0);
-  // ++ThreadCountHist[count];
+   ThreadCountHist.resize(count + 1, 0);
+   ++ThreadCountHist[count];
 }
 
 inline void Vm::_cleanup() {
@@ -674,15 +730,15 @@ void Vm::closeOut(HitCallback hitFn, void* userData) {
       }
     }
   }
-  // std::stringstream buf;
-  // buf << "{\"threads\":[";
-  // for (unsigned int i = 0; i < ThreadCountHist.size(); ++i) {
-  //   if (i > 0) {
-  //     buf << ",";
-  //   }
-  //   buf << ThreadCountHist[i];
-  // }
-  // buf << "]}\n";
-  // std::cerr << buf.str();
-  // ThreadCountHist.clear();
+   std::stringstream buf;
+   buf << "{\"threads\":[";
+   for (unsigned int i = 0; i < ThreadCountHist.size(); ++i) {
+     if (i > 0) {
+       buf << ",";
+     }
+     buf << ThreadCountHist[i];
+   }
+   buf << "]}\n";
+   std::cerr << buf.str();
+   ThreadCountHist.clear();
 }
