@@ -95,6 +95,9 @@ std::string Instruction::toString() const {
   default:
     buf << "* UNRECOGNIZED *";
   };
+  if (Op.Vertex)
+	  buf << "  vertex " << Op.Vertex;
+
   ret = buf.str();
   return ret;
 }
