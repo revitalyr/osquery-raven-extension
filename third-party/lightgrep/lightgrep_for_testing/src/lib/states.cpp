@@ -25,7 +25,7 @@
 
 void printByte(std::ostream& out, byte b) {
   if (std::isgraph(b)) {
-    out << (char) b;
+    out << '\'' << (char) b << '\'';
   }
   else {
     out << "\\x" << std::setfill('0') << std::setw(2)
@@ -34,10 +34,13 @@ void printByte(std::ostream& out, byte b) {
 }
 
 void printRange(std::ostream& out, byte beg, byte end) {
+	if(out.tellp() > 0)
+		out << ", ";
+
   printByte(out, beg);
 
   if (end - beg > 1) {
-    out << '-';
+    out << " - ";
   }
 
   if (end != beg) {
