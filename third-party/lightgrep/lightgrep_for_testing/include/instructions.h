@@ -21,6 +21,7 @@
 #include "basic.h"
 
 #include <iosfwd>
+#include <tuple>
 
 enum OpCodes {
   JUMP_TABLE_RANGE_OP = 0,
@@ -58,9 +59,14 @@ struct InstructionType2 {
 
 union Operand {
   unsigned  Offset : 24;
+  unsigned	Vertex : 8;
 
   InstructionType1 T1;
   InstructionType2 T2;
+
+  bool operator==(Operand const& x) const {
+	  return Offset == x.Offset;
+  }
 };
 
 struct Instruction {
@@ -69,10 +75,12 @@ struct Instruction {
     HALT_ON_FAIL = 1 << 1
   };
 
-  unsigned char OpCode;
+  OpCodes  OpCode;
   Operand  Op;
 
-  Instruction(): OpCode(HALT_OP) { Op.Offset = 0; }
+  Instruction(): OpCode(HALT_OP) { 
+	  Op.Offset = 0; Op.Vertex = 0;
+  }
 
   byte wordSize() const {
     switch (OpCode) {
@@ -92,8 +100,9 @@ struct Instruction {
 
   bool operator==(const Instruction& x) const {
     // total hack
-    return *reinterpret_cast<const uint32_t*>(this) ==
-           *reinterpret_cast<const uint32_t*>(&x);
+    //return *reinterpret_cast<const uint32_t*>(this) ==
+    //       *reinterpret_cast<const uint32_t*>(&x);
+	  return std::make_tuple(OpCode, Op) == std::make_tuple(x.OpCode, x.Op);
   }
 
   static Instruction makeByte(byte b, bool negate = false);
