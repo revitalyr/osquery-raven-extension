@@ -29,36 +29,36 @@
 #include <cctype>
 
 
-// static std::ostream& operator<<(std::ostream& out, const InListT& list) {
-//   out << '[';
-//   for (InListT::const_iterator it(list.begin()); it != list.end(); ++it) {
-//     if (it != list.begin()) {
-//       out << ", ";
-//     }
-//     out << *it;
-//   }
-//   out << ']';
-//   return out;
-// }
+ static std::ostream& operator<<(std::ostream& out, const InListT& list) {
+   out << '[';
+   for (InListT::const_iterator it(list.begin()); it != list.end(); ++it) {
+     if (it != list.begin()) {
+       out << ", ";
+     }
+     out << *it;
+   }
+   out << ']';
+   return out;
+ }
 
-// static std::ostream& operator<<(std::ostream& out, const OutListT& list) {
-//   out << '[';
-//   for (OutListT::const_iterator i(list.begin()); i != list.end(); ++i) {
-//     if (i != list.begin()) {
-//       out << ", ";
-//     }
+ static std::ostream& operator<<(std::ostream& out, const OutListT& list) {
+   out << '[';
+   for (OutListT::const_iterator i(list.begin()); i != list.end(); ++i) {
+     if (i != list.begin()) {
+       out << ", ";
+     }
 
-//     out << '(' << i->first << ',' << i->second << ')';
-//   }
-//   out << ']';
-//   return out;
-// }
+     out << '(' << i->first << ',' << i->second << ')';
+   }
+   out << ']';
+   return out;
+ }
 
-// static std::ostream& operator<<(std::ostream& out, const Fragment& f) {
-//   out << "in " << f.InList << ", out " << f.OutList
-//       << ", skip " << f.Skippable;
-//   return out;
-// }
+ static std::ostream& operator<<(std::ostream& out, const Fragment& f) {
+   out << "in " << f.InList << ", out " << f.OutList
+       << ", skip " << f.Skippable;
+   return out;
+ }
 
 NFABuilder::NFABuilder():
   CurLabel(0),
@@ -183,6 +183,8 @@ void NFABuilder::dot(const ParseNode&) {
 void NFABuilder::charClass(const ParseNode& n) {
   const UnicodeSet uset(n.Set.CodePoints & Enc->validCodePoints());
 
+  std::cout << "uset: " << uset << "\nn.Set.CodePoints: " << n.Set.CodePoints << "\nEnc->validCodePoints():" << Enc->validCodePoints() << "\n";
+
   if (uset.none()) {
     if (!n.Set.Breakout.Additive || n.Set.Breakout.Bytes.none()) {
       THROW_RUNTIME_ERROR_WITH_CLEAN_OUTPUT(
@@ -231,12 +233,39 @@ void NFABuilder::charClass(const ParseNode& n) {
       }
     }
 
-    ByteSet bs;
+	auto	trans_type{ [](TransitionType t) {
+									switch (t) {
+										#define	ST_TYPE( x )	case x##StateType: return #x
+											ST_TYPE(Byte);
+											ST_TYPE(Either);
+											ST_TYPE(Range);
+											ST_TYPE(ByteSet);
+										#undef	ST_TYPE
+									}
+									return "???";
+								}
+							};
+	auto	dumpb{[](char const *title, size_t val, ByteSet const & enc, int32_t b) {
+								std::cout << title << ": " << val << ", enc[" << b << "]:\n";
+								std::cout << "  " << enc << "\n";
+							}};
+	auto	dump{ [](char const* title, size_t val, const std::vector<ByteSet>& enc) {
+								std::cout << title << ": " << val << ", enc:\n";
+								for (auto const& e : enc)
+									std::cout << "  " << e << "\n";
+							} };
+	ByteSet bs;
     TempFrag.reset(n);
+
+	std::cout << "TempEncRanges:\n";
+	for(size_t range_no{0}; range_no < TempEncRanges.size(); ++range_no)
+		dump("range", range_no, TempEncRanges[range_no]);
+
+	std::cout << "\n";
 
     // create a graph from the collapsed ranges
     for (const std::vector<ByteSet>& enc : TempEncRanges) {
-      NFA::VertexDescriptor head, tail;
+      NFA::VertexDescriptor tail;
 
       //
       // find a suffix of enc in this fragment
@@ -258,7 +287,8 @@ void NFABuilder::charClass(const ParseNode& n) {
 
         // walk backwards until a transition mismatch
         for (--b; b >= 0; --b) {
-          head = 0;
+		  NFA::VertexDescriptor head = 0;
+
           for (const NFA::VertexDescriptor h : Fsm->inVertices(tail)) {
             (*Fsm)[h].Trans->getBytes(bs);
             if (bs == enc[b]) {
@@ -268,6 +298,7 @@ void NFABuilder::charClass(const ParseNode& n) {
             head = 0;
           }
 
+		  dumpb("head", head, enc[b], b);
           if (!head) {
             // tail is as far back as we can go
             break;
@@ -277,20 +308,26 @@ void NFABuilder::charClass(const ParseNode& n) {
       else {
         // no match, build a new tail
         tail = Fsm->addVertex();
-        (*Fsm)[tail].Trans = Fsm->TransFac->getSmallest(enc[b--]);
+		Transition * trans = Fsm->TransFac->getSmallest(enc[b--]);
+		(*Fsm)[tail].Trans = trans;
         TempFrag.OutList.emplace_back(tail, 0);
-      }
+		dumpb("tail", tail, enc[b], b);
+		std::cout << "Trans " << trans_type(trans->type()) << ": " << trans->label() << "\n";
+	  }
 
       //
       // build from the start of enc to meet the existing suffix
       //
 
       for ( ; b >= 0; --b) {
-        head = Fsm->addVertex();
-        (*Fsm)[head].Trans = Fsm->TransFac->getSmallest(enc[b]);
+		NFA::VertexDescriptor head = Fsm->addVertex();
+		Transition * trans = Fsm->TransFac->getSmallest(enc[b]);
+		(*Fsm)[head].Trans = trans;
         Fsm->addEdge(head, tail);
-        tail = head;
-      }
+		dumpb("new tail", head, enc[b], b);
+		std::cout << "Trans " << trans_type(trans->type()) << " from " << tail << " to " << head << ": " << trans->label() << "\n";
+		tail = head;
+	  }
 
       TempFrag.InList.push_back(tail);
     }
@@ -436,8 +473,27 @@ void NFABuilder::finish(const ParseNode& n) {
     concatenate(n);
     Fragment& start(Stack.top());
 
+	auto	to_string{[](NFA::Vertex const& vertex) -> std::string { 
+							std::stringstream buf;
+							buf << "Label: " << vertex.Label << ", IsMatch: " << vertex.IsMatch;
+							return buf.str();
+						}};
+
+	for (auto const& vertex_id : Fsm->vertices()) {
+		auto const & vertex{ (*Fsm)[vertex_id]};
+		std::clog << vertex_id << ": " << to_string(vertex) << "\n";
+
+		for (size_t i{0}; i < Fsm->outDegree(vertex_id); ++i) {
+			auto const&	edge_id{Fsm->outEdge(vertex_id, i)};
+			auto const&	edge{(*Fsm)(edge_id)};
+			std::clog << "  {" << edge_id << ", " << i << "} " /*<< edge */<< ":\n";
+		}
+	}
+
+	writeGraphviz(std::cerr, *Fsm);
+
     for (OutListT::const_iterator i(start.OutList.begin()); i != start.OutList.end(); ++i) {
-      // std::cout << "marking " << *it << " as a match" << std::endl;
+//      std::cout << "marking {" << i->first << ", " << i->second << "} as a match" << std::endl;
       NFA::VertexDescriptor v = i->first;
       if (0 == v) { // State 0 is not allowed to be a match state; i.e. 0-length REs are not allowed
         reset();
@@ -447,9 +503,9 @@ void NFABuilder::finish(const ParseNode& n) {
         NFA::Vertex& final((*Fsm)[v]);
         final.Label = CurLabel;
         final.IsMatch = true;
-      }
+//		std::cout << "final is " << to_string(final) << std::endl;
+	  }
     }
-    // std::cout << "final is " << final << std::endl;
     IsGood = true;
     Stack.pop();
   }
