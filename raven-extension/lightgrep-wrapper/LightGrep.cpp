@@ -21,7 +21,7 @@
 #include "LightGrep.h"
 #include "RavenUtils.h"
 
-#define	DEBUGGING_LightGrep
+//#define	DEBUGGING_LightGrep
 
 using	ArrCharPtrPtr = std::unique_ptr<const char* []>;
 
