@@ -101,7 +101,7 @@ private:
   void post_run_thread_json(std::ostream& out, uint64_t offset, const Thread& t,
                             const Instruction* const base);
   void thread_json(std::ostream& out, const Thread& t,
-                   const Instruction* const base, byte state);
+                   const Instruction* const base, Thread::ThreadLife state);
 
   bool first_thread_json;
   std::set<uint64_t> new_thread_json;

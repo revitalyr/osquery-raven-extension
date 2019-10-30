@@ -85,7 +85,7 @@ struct Thread {
     DIED = 8
   };
 
-  void output_json(std::ostream& out, const Instruction* base, byte state) const;
+  void output_json(std::ostream& out, const Instruction* base, ThreadLife state) const;
   #endif
 
   bool operator==(const Thread& x) const {
