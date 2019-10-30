@@ -27,7 +27,7 @@
 #include <iostream>
 
 std::ostream& operator<<(std::ostream& out, const Thread& t) {
-  out << "{ \"PC\":" << std::hex << t.PC
+  out << "    { \"PC\":" << std::hex << t.PC
       << ", \"Label\":" << std::dec << (t.Label == Thread::NOLABEL ? -1 : t.Label)
       #ifdef LBT_TRACE_ENABLED
       << ", \"Id\":" << t.Id
@@ -73,7 +73,7 @@ void Vm::pre_run_thread_json(std::ostream& out, uint64_t offset,
       state |= Thread::BORN;
     }
 
-    thread_json(out, t, base, state);
+    thread_json(out, t, base, (Thread::ThreadLife) state);
   }
 }
 
@@ -85,18 +85,18 @@ void Vm::post_run_thread_json(std::ostream& out, uint64_t offset,
       state |= Thread::DIED;
     }
 
-    thread_json(out, t, base, state);
+    thread_json(out, t, base, (Thread::ThreadLife) state);
   }
 }
 
 void Vm::thread_json(std::ostream& out, const Thread& t,
-                     const Instruction* const base, byte state) {
+                     const Instruction* const base, Thread::ThreadLife state) {
   // put commas between consecutive threads
   if (first_thread_json) {
     first_thread_json = false;
   }
   else {
-    out << ", \n";
+    out << "\n";
   }
 
   t.output_json(out, base, state);
@@ -124,7 +124,7 @@ char const * op_code(OpCodes op) {
 	return "??????";
 }
 
-std::string thread_life(byte state) {
+std::string thread_life(Thread::ThreadLife state) {
 	std::string	result;
 #define	CHK_STATE( x )	if(state & Thread::x)	result += " " #x;
 	CHK_STATE(BORN);
@@ -134,14 +134,14 @@ std::string thread_life(byte state) {
 	return result;
 };
 
-void Thread::output_json(std::ostream& out, const Instruction* const base, byte state) const {
+void Thread::output_json(std::ostream& out, const Instruction* const base, ThreadLife state) const {
 	int32_t	label = Label;
 	int64_t end = End;
 
 	if (label == (int32_t)Thread::NOLABEL) label = Label;
 	if (end == (int64_t)Thread::NONE) end = End;
 
-  out << "{ \"Id\":" << Id
+  out << "    { \"Id\":" << Id
       << ", \"PC\":" << std::setw(4) << std::hex << (PC ? PC - base : -1) << std::dec
       << ", \"Label\":" << label
       << ", \"Start\":" << Start
@@ -261,7 +261,7 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, 
 	  }
 	  std::clog << std::dec;
 
-	  std::clog << byte_set << (byte_set[*cur] ? " yes" : " no") << "\n";
+	  std::clog << byte_set << " " << (uint32_t)*cur << "?: " << (byte_set[*cur] ? "yes" : "no") << "\n";
 	  if ((*reinterpret_cast<const ByteSet* const>(t->PC + 1))[*cur]) {
 		  t->advance(InstructionSize<BIT_VECTOR_OP>::VAL);
 		  return true;
@@ -291,6 +291,7 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, 
     return true;
   }
 
+  t->PC = 0;
   std::clog << "thread " << t->Id << " dies\n";
 
   // Die.
