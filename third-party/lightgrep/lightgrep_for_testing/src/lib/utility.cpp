@@ -105,7 +105,7 @@ std::pair<uint32_t,std::bitset<256*256>> bestPair(const NFA& graph) {
     }
   );
 
-  return {i-b.begin(), *i};
+  return {static_cast<uint32_t>(i-b.begin()), *i};
 }
 
 std::vector<std::vector<NFA::VertexDescriptor>> pivotStates(NFA::VertexDescriptor source, const NFA& graph) {
