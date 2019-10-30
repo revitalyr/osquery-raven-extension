@@ -85,23 +85,8 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Wher
 			}
 			result += ")";
 			break;
-		case Where::LIKE:
-			for (auto const& p : patterns) {
-				if (first)	first = false;
-				else		result += " OR";
-				result += " keyword LIKE '" + p + "'";
-			}
-			break;
-		case Where::REGEXP:
-			for (auto const& p : patterns) {
-				if (first)	first = false;
-				else		result += " OR";
-				//result += " keyword REGEXP '" + p + "'";
-				result += " regexp('" + p + "', keyword)";
-			}
-			break;
 		default:
-			throw std::runtime_error("Uknown Where=" + std::to_string(static_cast<int>(expr)));
+			throw std::runtime_error("Unknown Where=" + std::to_string(static_cast<int>(expr)));
 	}
 
 	result += ");";
@@ -220,26 +205,13 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, RavenMe
 
 }
 
-TEST_F(RavenMemLightgrepTest, DISABLED_RegexSearch) {
-	AnsiStringArray	patterns{ "abc"/*R"(abc\d{3}def)", R"(123\D{3}456)"*/ };
-	AnsiString		targets{ "abc123def 123abc456" };
-	Rows			result;
-
-	Pointers pointers;
-	start_memkeeper(patterns, pointers);
-
-	query(patterns, Where::REGEXP, pointers, result);
-	ASSERT_EQ(patterns.size(), result.size()) << "patterns: '" << to_string(patterns) << "'"
-		"\nresult: '" << to_string(result) << "'";
-}
-
-TEST_F(RavenMemLightgrepTest, DISABLED_SimpleSearch) {
+TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 	using			RowsSet = std::set<Rows::value_type>;
 	auto			is_same{ [](Rows const& r1, Rows const& r2) {
 									return RowsSet{r1.begin(), r1.end()} == RowsSet{r2.begin(), r2.end()};
 								} };
 	AnsiStringArray	patterns{ "123", "abc" };
-	Rows			res_eqs, res_ins, res_likes;
+	Rows			res_eqs, res_ins;
 
 	Pointers pointers;
 	start_memkeeper(patterns, pointers);
@@ -248,16 +220,9 @@ TEST_F(RavenMemLightgrepTest, DISABLED_SimpleSearch) {
 
 	query(patterns, Where::EQ, pointers, res_eqs);
 	query(patterns, Where::IN, pointers, res_ins);
-//	query(patterns, Where::LIKE, res_likes);
 
 	ASSERT_TRUE(is_same(res_eqs, res_ins)) <<	"patterns: '" << to_string(patterns) << "'"
 												"\nres_eqs: '" << to_string(res_eqs) << "'"
 												"\nres_ins: '" << to_string(res_ins) << "'";
-// 	ASSERT_TRUE(is_same(res_eqs, res_likes)) <<	"patterns: '" << to_string(patterns) << "'"
-// 												"\nres_eqs: '" << to_string(res_eqs) << "'"
-// 												"\nres_likes: '" << to_string(res_likes) << "'";
-// 	ASSERT_TRUE(is_same(res_likes, res_ins)) <<	"patterns: '" << to_string(patterns) << "'"
-// 												"\nres_likes: '" << to_string(res_likes) << "'"
-// 												"\nres_ins: '" << to_string(res_ins) << "'";
 }
 
