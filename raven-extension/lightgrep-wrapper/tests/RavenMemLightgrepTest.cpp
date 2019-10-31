@@ -226,3 +226,111 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 												"\nres_ins: '" << to_string(res_ins) << "'";
 }
 
+void RavenMemLightgrepTest::compare_qh(FilePath const& f, std::string qh) {
+	Rows result;
+	AnsiString		sql{ "select qh from quick_hash where path='" + f.string() + "';" };
+	//std::cout << sql << std::endl;
+	osquery::Status	st{ _osq_client->query(sql, result) };
+
+	ASSERT_TRUE(st.ok()) << st.getMessage();
+	//std::cout << to_string(result) << std::endl;
+
+	ASSERT_TRUE(result[0].at("qh") == qh) << to_string(result) << std::endl << "expected qh: " << qh;
+}
+
+#include <boost/uuid/detail/md5.hpp>
+#include <boost/algorithm/hex.hpp>
+
+using boost::uuids::detail::md5;
+
+std::string digest_string(md5::digest_type const& digest)
+{
+	const auto charDigest = reinterpret_cast<const char*>(&digest);
+	std::string result;
+	boost::algorithm::hex_lower(charDigest, charDigest + sizeof(md5::digest_type), std::back_inserter(result));
+	return result;
+}
+
+std::string qh(FilePath const& fp) {
+	md5 hash;
+	md5::digest_type digest;
+
+	boost::system::error_code ec;
+	size_t file_size = (size_t)fs::file_size(fp, ec);
+	if (file_size > QH_DATA_LEN)
+		file_size = QH_DATA_LEN;
+
+	std::ifstream f(fp.string(), std::ios::in | std::ios::binary);
+	if (!f.is_open()) {
+		return "";
+	}
+	std::vector<char> buf(file_size, '\0');
+	f.read(buf.data(), file_size);
+	if (!f && !f.eof()) {
+		return "";
+	}
+	if (file_size) {
+		hash.process_bytes(buf.data(), file_size);
+	}
+
+	hash.get_digest(digest);
+	return digest_string(digest);
+}
+
+TEST_F(RavenMemLightgrepTest, QuickHashPredefined) {
+	TempDir::Ptr temp_dir = TempDir::create("qh_tests");
+	{
+		// empty file
+		auto work_file = temp_dir->get_file("qh_empty", "", TempDir::Create::Permanent);
+		auto fp = work_file->path();
+		{
+			fs::ofstream f(fp.string());
+		}
+		compare_qh(fp, "d41d8cd98f00b204e9800998ecf8427e");
+	}
+	{
+		// zero file
+		auto work_file = temp_dir->get_file("qh_zero", "", TempDir::Create::Permanent);
+		auto fp = work_file->path();
+		{
+			fs::ofstream f(fp.string());
+			std::vector<char> buf(QH_DATA_LEN, '\0');
+			f.write(buf.data(), QH_DATA_LEN);
+		}
+		compare_qh(fp, "348a9791dc41b89796ec3808b5b5262f");
+	}
+	{
+		// filled file, bigger size
+		auto work_file = temp_dir->get_file("qh_filled", "", TempDir::Create::Permanent);
+		auto fp = work_file->path();
+		{
+			fs::ofstream f(fp.string());
+			std::vector<char> buf(QH_DATA_LEN+1, 0xFF);
+			f.write(buf.data(), QH_DATA_LEN+1);
+		}
+		compare_qh(fp, "827f263ef9fb63d05499d14fcef32f60");
+	}
+	{
+		// hash dir
+		Rows			result;
+		AnsiString		sql{ "select qh from quick_hash where directory='" + temp_dir->path().string() + "';" };
+		osquery::Status	st{ _osq_client->query(sql, result) };
+		ASSERT_TRUE(st.ok()) << st.getMessage();
+
+		std::set<std::string> qhs = {
+			{"d41d8cd98f00b204e9800998ecf8427e"},
+			{"348a9791dc41b89796ec3808b5b5262f"},
+			{"827f263ef9fb63d05499d14fcef32f60"}
+		};
+
+		for (auto const& row : result) {
+			auto const& offset{ row.at("qh") };
+			ASSERT_TRUE(qhs.count(offset) == 1) << "offset " << offset << " not found";
+		}
+	}
+}
+
+TEST_F(RavenMemLightgrepTest, QuickHashOwnImage) {
+	auto fp = boost::dll::program_location();
+	compare_qh(fp, qh(fp));
+}
