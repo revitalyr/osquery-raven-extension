@@ -4,6 +4,10 @@
 #include <boost/dll.hpp>
 #include <boost/function.hpp>
 
+#include "rangeset.h"
+#include "byteset.h"
+#include "encoders/utf16.h"
+
 #include "gtest/gtest.h"
 
 #include "lg_tests_utils.h"
@@ -79,3 +83,19 @@ TEST_F(LG_Test, NotADigitUTF32LE) {
 	EXPECT_EQ(cb._hit_count[0], 0);
 }
 
+TEST_F(LG_Test, CollapsedEncodingRanges) {
+	using namespace raven_utils_ns;
+	using			EncRange = std::vector<ByteSet>;
+	using			EncRanges = std::vector<EncRange>;
+	UTF16LE			encoder;
+	UnicodeSet		uset{ encoder.validCodePoints() };
+	EncRanges		enc_ranges;
+
+	encoder.write(uset, enc_ranges);
+
+	for (size_t range_no{ 0 }; range_no < enc_ranges.size(); ++range_no) {
+		std::cout << "range: " << range_no << ", range:\n";
+		for (auto const& range : enc_ranges[range_no])
+			std::cout << "  " << range << "\n";
+	}
+}
