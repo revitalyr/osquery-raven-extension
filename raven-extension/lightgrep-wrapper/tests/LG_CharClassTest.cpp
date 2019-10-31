@@ -76,13 +76,16 @@ Path find_path(NFA const& nfa, Vertex_ID head, char const *what, size_t len) {
 	for (size_t i{ 0 }, N{ nfa.outDegree(head) }; i < N; ++i) {
 		Vertex_ID		out{ nfa.outVertex(head, i) };
 		Glushkov const&	vertex{ nfa[out] };
-		
+		std::ostream	hexcout(std::clog.rdbuf());
+
 		vertex.Trans->getBytes(bs);
 
+		hexcout << "\non vertex " << out << " test " << std::showbase << std::hex << std::setw(2) << (int)*what << ": ";
 		if (bs[*what]) {
+			hexcout << "yes";
 			if (vertex.IsMatch) {
 				path.emplace_front(out, vertex.label());
-				std::cerr << "match " << vertex.label() << std::endl;
+				hexcout << "\nmatch " << vertex.label() << std::endl;
 			}
 			else
 				if (len > 1) {
@@ -91,6 +94,8 @@ Path find_path(NFA const& nfa, Vertex_ID head, char const *what, size_t len) {
 						path.emplace_back(out, vertex.label());
 				}
 		}
+		else
+			hexcout << "no";
 	}
 
 	return path;
@@ -100,9 +105,14 @@ void check_path(NFA const & nfa, CharBuffer const &what, AnsiString const &encod
 	Path		path{ find_path(nfa, ROOT_ID, what.data(), what.size()) };
 	PathEmpty	having{ path.empty() ? PathEmpty::Yes : PathEmpty::No };
 
-	EXPECT_EQ(having, expected) << "what='" << what;
-	for(auto const &step : path) 
-		std::cout << step << "\n";
+	std::clog << "\ntesting: '" << what << "'";
+	EXPECT_EQ(having, expected);
+
+	if (!path.empty()) {
+		std::clog << "found:\n";
+		for (auto const& step : path)
+			std::clog << step << "\n";
+	}
 }
 
 #if 0
