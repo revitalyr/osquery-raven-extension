@@ -281,7 +281,7 @@ TEST_F(RavenMemLightgrepTest, QuickHashPredefined) {
 	TempDir::Ptr temp_dir = TempDir::create("qh_tests");
 	{
 		// empty file
-		auto work_file = temp_dir->get_file("qh_empty", "");
+		auto work_file = temp_dir->get_file("qh_empty", "", TempDir::Create::Permanent);
 		auto fp = work_file->path();
 		{
 			fs::ofstream f(fp.string());
@@ -290,7 +290,7 @@ TEST_F(RavenMemLightgrepTest, QuickHashPredefined) {
 	}
 	{
 		// zero file
-		auto work_file = temp_dir->get_file("qh_zero", "");
+		auto work_file = temp_dir->get_file("qh_zero", "", TempDir::Create::Permanent);
 		auto fp = work_file->path();
 		{
 			fs::ofstream f(fp.string());
@@ -301,7 +301,7 @@ TEST_F(RavenMemLightgrepTest, QuickHashPredefined) {
 	}
 	{
 		// filled file, bigger size
-		auto work_file = temp_dir->get_file("qh_filled", "");
+		auto work_file = temp_dir->get_file("qh_filled", "", TempDir::Create::Permanent);
 		auto fp = work_file->path();
 		{
 			fs::ofstream f(fp.string());
@@ -309,6 +309,24 @@ TEST_F(RavenMemLightgrepTest, QuickHashPredefined) {
 			f.write(buf.data(), QH_DATA_LEN+1);
 		}
 		compare_qh(fp, "827f263ef9fb63d05499d14fcef32f60");
+	}
+	{
+		// hash dir
+		Rows			result;
+		AnsiString		sql{ "select qh from quick_hash where directory='" + temp_dir->path().string() + "';" };
+		osquery::Status	st{ _osq_client->query(sql, result) };
+		ASSERT_TRUE(st.ok()) << st.getMessage();
+
+		std::set<std::string> qhs = {
+			{"d41d8cd98f00b204e9800998ecf8427e"},
+			{"348a9791dc41b89796ec3808b5b5262f"},
+			{"827f263ef9fb63d05499d14fcef32f60"}
+		};
+
+		for (auto const& row : result) {
+			auto const& offset{ row.at("qh") };
+			ASSERT_TRUE(qhs.count(offset) == 1) << "offset " << offset << " not found";
+		}
 	}
 }
 
