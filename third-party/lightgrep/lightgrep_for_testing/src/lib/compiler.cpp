@@ -109,10 +109,11 @@ bool targetCodeFollowsSource(const CodeGenHelper& cg, const NFA::VertexDescripto
 }
 
 void encodeState(const NFA& graph, NFA::VertexDescriptor v, const CodeGenHelper& cg, Instruction const* const base, Instruction* curOp) {
-  const NFA::Vertex& state(graph[v]);
+  Instruction		* instruction{ curOp };
+  const NFA::Vertex	& state(graph[v]);
+
   std::cout << "vertex " << v << ": on " << std::hex << (curOp - base) << " (" << std::dec << (curOp - base) << ")\n";
 
-  curOp->Op.Vertex = v;
   if (state.Trans) {
     state.Trans->toInstruction(curOp);
     curOp += state.Trans->numInstructions();
@@ -162,6 +163,8 @@ void encodeState(const NFA& graph, NFA::VertexDescriptor v, const CodeGenHelper&
       }
     }
   }
+
+  instruction->Op.Vertex = v;
 }
 
 // need a two-pass to get it to work with the bgl visitors
