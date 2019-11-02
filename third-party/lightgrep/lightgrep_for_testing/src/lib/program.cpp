@@ -93,7 +93,8 @@ std::ostream& operator<<(std::ostream& out, const Program& prog) {
     }
     else if (instr.OpCode == JUMP_OP || instr.OpCode == FORK_OP) {
       ++i;
-      printIndex(out, i, instr.Op.Vertex) << reinterpret_cast<const uint32_t&>(prog[i]) << '\n';
+	  const uint32_t& addr{ reinterpret_cast<const uint32_t&>(prog[i]) };
+      printIndex(out, i, instr.Op.Vertex) << addr << " vertex " << prog[addr].Op.Vertex <<  '\n';
     }
   }
 
