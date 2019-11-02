@@ -26,6 +26,7 @@
 #include <iomanip>
 #include <iostream>
 
+
 std::ostream& operator<<(std::ostream& out, const Thread& t) {
   out << "    { \"PC\":" << std::hex << t.PC
       << ", \"Label\":" << std::dec << (t.Label == Thread::NOLABEL ? -1 : t.Label)
@@ -143,6 +144,7 @@ void Thread::output_json(std::ostream& out, const Instruction* const base, Threa
 
   out << "    { \"Id\":" << Id
       << ", \"PC\":" << std::setw(4) << std::hex << (PC ? PC - base : -1) << std::dec
+	  << ", \"Vertex\":" << base->Op.Vertex
       << ", \"Label\":" << label
       << ", \"Start\":" << Start
       << ", \"End\":" << end
@@ -229,16 +231,22 @@ inline void Vm::_markLive(const uint32_t label) {
 
 inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, const byte* const cur) const {
   const Instruction& instr = *t->PC;
+  std::ostream		log(std::clog.rdbuf());
 
-  std::ios_base::fmtflags f(std::clog.flags());
-  std::clog << "\n_execute: " << std::hex << (t->PC - base) << " (" << std::dec << (uint32_t) *cur << ") " << instr << "\n";
-  std::clog.flags(f);
+  //std::ios_base::fmtflags f(std::clog.flags());
+  //std::clog << "\n_execute: " << std::hex << (t->PC - base) << " (" << std::dec << (uint32_t) *cur << ") " << instr << "\n";
+  //std::clog.flags(f);
+
+  log << "Thread " << t->Id << ": vertex " << instr.Op.Vertex << ": " << std::hex << std::setw(4) << (uint32_t)*cur;
 
   switch (instr.OpCode) {
   case JUMP_TABLE_RANGE_OP:
+	log << " in [" << (uint32_t)instr.Op.T2.First << "-" << (uint32_t)instr.Op.T2.Last << "]? ";
+
     if (instr.Op.T2.First <= *cur && *cur <= instr.Op.T2.Last) {
       const uint32_t addr = *reinterpret_cast<const uint32_t* const>(t->PC + 1 + (*cur - instr.Op.T2.First));
-      if (addr) {
+	  log << "yes\n";
+	  if (addr) {
         t->jump(base, addr);
         return true;
       }
@@ -246,8 +254,10 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, 
     break;
 
   case BYTE_OP:
+	log << " is " << ((instr.Op.T1.Flags & Instruction::NEGATE) ? "NOT " : "") << (uint32_t)instr.Op.T1.Byte << "? ";
     if ((*cur == instr.Op.T1.Byte) ^ (instr.Op.T1.Flags & Instruction::NEGATE)) {
-      t->advance(InstructionSize<BYTE_OP>::VAL);
+	  log << "yes\n";
+	  t->advance(InstructionSize<BYTE_OP>::VAL);
       return true;
     }
     break;
@@ -255,14 +265,9 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, 
   case BIT_VECTOR_OP:
   {
 	  ByteSet const& byte_set{ (*reinterpret_cast<const ByteSet* const>(t->PC + 1)) };
-	  for (uint32_t j = 1; j < 9; ++j) {
-		  std::clog << std::hex << std::setfill('0') << std::setw(8)
-			  << j << '\t' << *(uint32_t*)(t->PC + j) << '\n';
-	  }
-	  std::clog << std::dec;
-
-	  std::clog << byte_set << " " << (uint32_t)*cur << "?: " << (byte_set[*cur] ? "yes" : "no") << "\n";
+	  log << " is belong to " << byte_set << "? ";
 	  if ((*reinterpret_cast<const ByteSet* const>(t->PC + 1))[*cur]) {
+		  log << "yes\n";
 		  t->advance(InstructionSize<BIT_VECTOR_OP>::VAL);
 		  return true;
 	  }
@@ -270,20 +275,25 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, 
   }
 
   case EITHER_OP:
+	log << " is " << ((instr.Op.T2.Flags & Instruction::NEGATE) ? "NOT " : "") << (uint32_t)instr.Op.T2.First << " or " << (uint32_t)instr.Op.T2.Last << "? ";
     if ((*cur == instr.Op.T2.First || *cur == instr.Op.T2.Last) ^ (instr.Op.T2.Flags & Instruction::NEGATE)) {
+	  log << "yes\n";
       t->advance(InstructionSize<EITHER_OP>::VAL);
       return true;
     }
     break;
 
   case RANGE_OP:
+	log << " is " << ((instr.Op.T2.Flags & Instruction::NEGATE) ? "NOT " : "") << " in [" << (uint32_t)instr.Op.T2.First << "-" << (uint32_t)instr.Op.T2.Last << "]? ";
     if ((instr.Op.T2.First <= *cur && *cur <= instr.Op.T2.Last) ^ (instr.Op.T2.Flags & Instruction::NEGATE)) {
+	  log << "yes\n";
       t->advance(InstructionSize<RANGE_OP>::VAL);
       return true;
     }
     break;
 
   case ANY_OP:
+	log << " is any...\n";
     t->advance(InstructionSize<ANY_OP>::VAL);
     return true;
 
@@ -292,7 +302,7 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, 
   }
 
   t->PC = 0;
-  std::clog << "thread " << t->Id << " dies\n";
+  std::clog << "no, thread " << t->Id << " dies\n";
 
   // Die.
   return false;
@@ -315,8 +325,9 @@ inline bool Vm::_liveCheck(const uint64_t start, const uint32_t label) const {
 template <uint32_t X>
 inline bool Vm::_executeEpsilon(const Instruction* const base, ThreadList::iterator t, const uint64_t offset) {
   const Instruction& instr = *t->PC;
+  std::ostream		log(std::clog.rdbuf());
 
-  std::clog << "_executeEpsilon: " << instr << "\n";
+//  std::clog << "_executeEpsilon: " << instr << "\n";
 
   switch (instr.OpCode) {
   case FINISH_OP:
@@ -388,21 +399,28 @@ inline bool Vm::_executeEpsilon(const Instruction* const base, ThreadList::itera
       #ifdef LBT_TRACE_ENABLED
       new_thread_json.insert(t->Id = NextId++);
       #endif
+	  log << "Thread " << t->Id << ": fork ";
     }
 
   case JUMP_OP:
+  {
+	if(instr.OpCode== JUMP_OP)
+	  log << "Thread " << t->Id << ": ";
+	uint32_t offset{ *reinterpret_cast<const uint32_t* const>(t->PC + 1) };
+	log << "jump to vertex " << base[offset].Op.Vertex << "\n";
     t->jump(base, *reinterpret_cast<const uint32_t* const>(t->PC+1));
     return true;
+  }
 
   case CHECK_HALT_OP:
     {
       if (CheckLabels.find(instr.Op.Offset)) {
-		std::cout << "CHECK_HALT_OP: another thread has the lock, we die\n";
+		//std::cout << "CHECK_HALT_OP: another thread has the lock, we die\n";
         t->PC = 0;
         return false;
       }
       else if (!_liveCheck(t->Start, t->Label)) {
-		  std::cout << "CHECK_HALT_OP: nothing blocks us, we take the lock\n";
+		//std::cout << "CHECK_HALT_OP: nothing blocks us, we take the lock\n";
         CheckLabels.insert(instr.Op.Offset);
       }
 
@@ -517,6 +535,9 @@ inline void Vm::_executeNewThreads(const Instruction* const base, ThreadList::it
 inline void Vm::_executeFrame(const std::bitset<256*256>& filter, ThreadList::iterator t, const Instruction* const base, const byte* const cur, const uint64_t offset) {
   // run old threads at this offset
    uint32_t count = 0;
+   std::ostream	log(std::clog.rdbuf());
+
+  log << "offset: " << offset << " test " << std::setw(2) << std::hex << std::showbase << std::setfill('0') << (uint32_t)*cur << "\n";
 
   for ( ; t != Active.end(); ++t) {
     _executeThread(base, t, cur, offset);
