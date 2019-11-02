@@ -38,6 +38,15 @@ std::ostream& operator<<(std::ostream& out, const HexCode<uint32_t>& hex) {
   return out;
 }
 
+std::string as_address(Instruction const &instr) {
+	std::ostringstream	buf;
+	Instruction const *	next{ &instr + 1 };
+	uint32_t			addr{ *reinterpret_cast<const uint32_t*>(next) };
+
+	buf << " 0x" << HexCode<uint32_t>(addr) << '/' << std::dec << next->Op.Vertex;
+	return buf.str();
+}
+
 std::string testNot(const byte flags) {
   return flags & Instruction::NEGATE ? "not ": "";
 }
@@ -66,13 +75,13 @@ std::string Instruction::toString() const {
     buf << "BitVector";
     break;
   case JUMP_OP:
-    buf << "Jump 0x" << HexCode<uint32_t>(*reinterpret_cast<const uint32_t*>(this+1)) << '/' << std::dec << (*reinterpret_cast<const uint32_t*>(this+1));
+    buf << "Jump" << as_address(*this);
     break;
   case JUMP_TABLE_RANGE_OP:
     buf << "JmpTblRange 0x" << HexCode<byte>(Op.T2.First) << "/'" << Op.T2.First << "'-0x" << HexCode<byte>(Op.T2.Last) << "/'" << Op.T2.Last << '\'';
     break;
   case FORK_OP:
-    buf << "Fork 0x" << HexCode<uint32_t>(*reinterpret_cast<const uint32_t*>(this+1)) << '/' << std::dec << (*reinterpret_cast<const uint32_t*>(this+1));
+    buf << "Fork" << as_address(*this);
     break;
   case CHECK_HALT_OP:
     buf << "CheckHalt 0x" << HexCode<uint32_t>(Op.Offset) << '/' << std::dec << Op.Offset;
