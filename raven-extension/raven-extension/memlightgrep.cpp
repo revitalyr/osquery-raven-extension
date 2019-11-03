@@ -260,10 +260,17 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 				}
 			}
 #elif defined(__APPLE__)
+#ifndef DUMP_PROCESS
             if (!DumpMemoryToCallback(ram_callback)) {
                 LOG_ERROR("can't dump memory on live system!");
                 return res;
             }
+#else
+			if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+				LOG_ERROR("can't dump memory process " DUMP_PROCESS);
+				return res;
+			}
+#endif
 #elif defined (__linux__) && defined (DUMP_PROCESS)
             if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
                 LOG_ERROR("can't dump memory process " DUMP_PROCESS);

@@ -34,7 +34,7 @@ if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget -q -O'
     CXX="/usr/local/osquery/bin/clang++"
-    CXXFLAGS+=" -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/include/c++/v1 -static -static-libstdc++"
+    CXXFLAGS+=" -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/include/c++/v1 -static"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -o'
