@@ -311,7 +311,7 @@ void NFABuilder::charClass(const ParseNode& n) {
 		Transition * trans = Fsm->TransFac->getSmallest(enc[b--]);
 		(*Fsm)[tail].Trans = trans;
         TempFrag.OutList.emplace_back(tail, 0);
-		dumpb("tail", tail, enc[b], b);
+		dumpb("tail", tail, enc[b+1], b + 1);
 		std::cout << "Trans " << trans_type(trans->type()) << ": " << trans->label() << "\n";
 	  }
 
@@ -473,27 +473,7 @@ void NFABuilder::finish(const ParseNode& n) {
     concatenate(n);
     Fragment& start(Stack.top());
 
-	auto	to_string{[](NFA::Vertex const& vertex) -> std::string { 
-							std::stringstream buf;
-							buf << "Label: " << vertex.Label << ", IsMatch: " << vertex.IsMatch;
-							return buf.str();
-						}};
-
-	for (auto const& vertex_id : Fsm->vertices()) {
-		auto const & vertex{ (*Fsm)[vertex_id]};
-		std::clog << vertex_id << ": " << to_string(vertex) << "\n";
-
-		for (size_t i{0}; i < Fsm->outDegree(vertex_id); ++i) {
-			auto const&	edge_id{Fsm->outEdge(vertex_id, i)};
-			auto const&	edge{(*Fsm)(edge_id)};
-			std::clog << "  {" << edge_id << ", " << i << "} " /*<< edge */<< ":\n";
-		}
-	}
-
-	writeGraphviz(std::cerr, *Fsm);
-
     for (OutListT::const_iterator i(start.OutList.begin()); i != start.OutList.end(); ++i) {
-//      std::cout << "marking {" << i->first << ", " << i->second << "} as a match" << std::endl;
       NFA::VertexDescriptor v = i->first;
       if (0 == v) { // State 0 is not allowed to be a match state; i.e. 0-length REs are not allowed
         reset();
@@ -503,7 +483,6 @@ void NFABuilder::finish(const ParseNode& n) {
         NFA::Vertex& final((*Fsm)[v]);
         final.Label = CurLabel;
         final.IsMatch = true;
-//		std::cout << "final is " << to_string(final) << std::endl;
 	  }
     }
     IsGood = true;
