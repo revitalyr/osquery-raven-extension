@@ -216,7 +216,7 @@ void Vm::reset() {
   CurHitFn = nullptr;
 
   #ifdef LBT_TRACE_ENABLED
-  NextId = 1;
+//  NextId = 1;
   #endif
 }
 
@@ -237,7 +237,7 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, 
   //std::clog << "\n_execute: " << std::hex << (t->PC - base) << " (" << std::dec << (uint32_t) *cur << ") " << instr << "\n";
   //std::clog.flags(f);
 
-  log << "Thread " << t->Id << ": vertex " << instr.Op.Vertex << ": " << std::hex << std::setw(4) << (uint32_t)*cur;
+  log << "Thread " << t->Id << ": vertex " << std::hex << instr.Op.Vertex << ": " << std::setw(4) << (uint32_t)*cur;
 
   switch (instr.OpCode) {
   case JUMP_TABLE_RANGE_OP:
@@ -397,17 +397,17 @@ inline bool Vm::_executeEpsilon(const Instruction* const base, ThreadList::itera
       *t = f;
 
       #ifdef LBT_TRACE_ENABLED
-      new_thread_json.insert(t->Id = NextId++);
+      new_thread_json.insert(t->Id = ++NextId);
       #endif
-	  log << "Thread " << t->Id << ": fork ";
+	  log << "Thread " << f.Id << " fork new thread " << t->Id << ": ";
     }
 
   case JUMP_OP:
   {
 	if(instr.OpCode== JUMP_OP)
-	  log << "Thread " << t->Id << ": ";
+	  log << "Thread " << t->Id << ": jump to ";
 	uint32_t offset{ *reinterpret_cast<const uint32_t* const>(t->PC + 1) };
-	log << "jump to vertex " << base[offset].Op.Vertex << "\n";
+	log << "vertex " << std::hex << base[offset].Op.Vertex << "\n";
     t->jump(base, *reinterpret_cast<const uint32_t* const>(t->PC+1));
     return true;
   }
@@ -516,7 +516,7 @@ inline void Vm::_executeNewThreads(const Instruction* const base, ThreadList::it
     Active.emplace_back(
       t->PC, Thread::NOLABEL,
       #ifdef LBT_TRACE_ENABLED
-      NextId++,
+      ++NextId,
       #endif
       offset, Thread::NONE
     );
