@@ -1,22 +1,6 @@
 //LightGrep.cpp
 #include "pch.h"
 
-#include "parser.h"
-#include "program.h"
-#include "parsetree.h"
-#include "pattern.h"
-#include "utility.h"
-#include "handles.h"
-
-#include <memory>
-#include <vector>
-
-#include <boost/dll/alias.hpp>
-#include <boost/algorithm/string.hpp>
-#include <boost/range/iterator_range.hpp>
-#include <boost/range/begin.hpp>
-#include <boost/range/end.hpp>
-
 #include "LightGrep.h"
 #include "RavenUtils.h"
 
@@ -40,130 +24,75 @@ namespace {
 	}
 
 
-	inline LG_ErrorPtr add_error(LG_ErrorPtr& err, LG_Error* e) {
-		if (err) {
+	ErrorInfo::Ptr	build_tree(PatternDef const& pd, ParseTree *tree) {
+		Pattern		pattern{ pd._pattern, pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
 
-			if (LG_Error * next = err->Next) {
-				for (; next->Next; next = next->Next)
-					;
-				next->Next = e;
-			}
-			else
-				err->Next = e;
-		}
-		else
-			err = LG_ErrorPtr(e);
-
-		return err;
-	}
-
-	inline LG_ErrorPtr add_error(LG_ErrorPtr& err, const char* msg, const char* pattern, const char* encodingChain, int index) {
-		try {
-			err = add_error(err, new LG_Error{ dup(msg), dup(pattern), dup(encodingChain), nullptr, index, nullptr });
-		}
-		catch (...) {
-			// ???
-		}
-
-		return err;
-	}
-
-	inline LG_ErrorPtr add_error(LG_ErrorPtr& err, std::exception const& ex, char const * pattern) {
-		AnsiString		msg{ "Exception " };
-
-		((msg += typeid(ex).name()) += ": ") += ex.what();
-		err = add_error(err, msg.c_str(), pattern, nullptr, -1);
-
-		return err;
-	}
-
-	bool	is_valid_pattern(AnsiString const& expr, LG_KeyOptions const& key_opts, LG_Error **err) {
-		Pattern		pattern{ expr, key_opts.FixedString != 0, key_opts.CaseInsensitive != 0 };
-		ParseTree	tree;
-
-		if (parse(pattern, tree)) {
-			if (tree.Root && tree.Root->Child.Left
+		if (parse(pattern, *tree)) {
+			if (tree->Root && tree->Root->Child.Left
 #ifdef _WIN32
-                    && !IsBadReadPtr(tree.Root->Child.Left, sizeof(int))
+                    && !IsBadReadPtr(tree->Root->Child.Left, sizeof(int))
 #endif
                ) 
 			{ }
 			else
-				*err = new LG_Error{ dup("Bad ParseTree"), dup(expr.c_str()), dup(pattern.Encoding.c_str()), nullptr, 0, nullptr };
+				return ErrorInfo::create("Bad ParseTree '" + pattern.Expression + "' , Encoding " + pattern.Encoding);
 		}
 		else
-			*err = new LG_Error{ dup("Could not parse"), dup(expr.c_str()), dup(pattern.Encoding.c_str()), nullptr, 0, nullptr };
+			return ErrorInfo::create("Could not parse '" + pattern.Expression + "' , Encoding " + pattern.Encoding);
 		
-		return *err == nullptr;
+		return ErrorInfo::Ptr();
 	}
-
 }
 
 namespace finder {
-	AnsiString	to_string(LG_Error const* err) {
-		std::ostringstream	buf;
-
-		for (; err; err = err->Next)
-			buf << "pattern #" << err->Index << ": " << err->Message << '\n';
-
-		return buf.str();
-	}
-
 	LightGrep::LightGrep()
-		: _pattern_map{ lg_create_pattern_map(0), lg_destroy_pattern_map }
 	{ }
 
-	LG_ErrorPtr LightGrep::setup(Patterns const& patterns, AnsiStringArray const& encodings, LG_ProgramOptions const& prog_opts) {
+	ErrorInfo::Ptr LightGrep::setup(Patterns const& patterns, AnsiStringArray const& encodings, Automaton automaton) {
 		using namespace		boost;
 		using namespace		raven_utils_ns;
-		LG_ErrorPtr			err{ nullptr, lg_free_error };
+		ErrorInfo::Ptr		errors;
 
 		try {
-			ArrCharPtrPtr	encoding_ptrs{ c_str_arr(encodings) };
-
-			_fsm = FSMHandlePtr{ lg_create_fsm(0), lg_destroy_fsm };
+			uint32_t		label{ 0 };
+			FSMThingy		fsm{ 1 };
 
 			for (auto const& pd : patterns) {
-				LG_Error	  *	local_err{ nullptr };
-				LG_KeyOptions	key_opts{ pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
+				ParseTree	tree;
 
 				try {
-					if (!is_valid_pattern(pd._pattern, key_opts, &local_err)) {
-						err = add_error(err, local_err);
-					}
+					if (ErrorInfo::Ptr error = build_tree(pd, &tree))
+						errors = ErrorInfo::append(errors, error);
 					else {
-						lg_add_pattern_list(_fsm.get(), _pattern_map.get(), pd._pattern.c_str(), nullptr,
-											encoding_ptrs.get(), size_t2uint::convert(encodings.size()), &key_opts, &local_err);
-
-						if (local_err)
-							err = add_error(err, local_err);
+						for (auto const& encoding : encodings) {
+							fsm.addPattern(tree, encoding.c_str(), label++);
+						}
 					}
 				}
 				catch (std::exception const& ex) {
-					err = add_error(err, ex, pd._pattern.c_str());
+					errors = ErrorInfo::append(errors, ErrorInfo::create(ex));
 				}
 			}
 
-			if (!err)
-				_program = ProgramHandlePtr(lg_create_program(_fsm.get(), &prog_opts), lg_destroy_program);
+			fsm.finalizeGraph(automaton == Automaton::DFA);
+
+			if (!errors)
+				_program = Compiler::createProgram(*fsm.Fsm);
 
 #ifdef DEBUGGING_LightGrep
 			std::cerr << "\n" << *(_program->Impl) << "\n";
 			writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
 #endif //DEBUGGING_LightGrep
-
-			_fsm.reset();
 		}
 		catch (std::exception const& ex) {
-			err = add_error(err, ex, nullptr);
+			errors = ErrorInfo::append(errors, ErrorInfo::create(ex));
 		}
 
-		return err;
+		return errors;
 	}
 
-	LG_ErrorPtr LightGrep::search(MemoryRegion const& region, uint64_t start_offset, void* user_data, LG_HITCALLBACK_FN callback_fn) {
+	ErrorInfo::Ptr	 LightGrep::search(MemoryRegion const& region, uint64_t start_offset, void* user_data, LG_HITCALLBACK_FN callback_fn) {
 		using namespace		raven_utils_ns;
-		LG_ErrorPtr			err{ nullptr, lg_free_error };
 		char const		  *	start{ boost::begin(region) };
 		char const		  *	end{ boost::end(region) };
 		LG_ContextOptions	options{ start_offset,  dist2uint64::convert(std::distance(start, end)) };
