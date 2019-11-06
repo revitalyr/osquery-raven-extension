@@ -6,13 +6,31 @@
 #include <utility>
 
 #include <boost/locale.hpp>
-
-#include "helpers.h"
+#include <boost/exception/diagnostic_information.hpp>
 
 namespace {
 	AnsiString to_ansi(WideString const & msg) {
 		return boost::locale::conv::utf_to_utf<char>(msg);
 	}
+
+	template <class Ex>
+	inline AnsiString to_string(const Ex& e, int level) {
+		std::ostringstream	buf;
+
+		buf << std::string(level, ' ') << boost::diagnostic_information(e) << '\n';
+		try {
+			std::rethrow_if_nested(e);
+		}
+		catch (const std::exception & e) {
+			buf << to_string(e, level + 1);
+		}
+		catch (...) {
+			buf << "unknown exception";
+		}
+
+		return buf.str();
+	}
+
 }
 
 ErrorInfo::ErrorInfo() {
@@ -26,25 +44,12 @@ ErrorInfo::ErrorInfo(WideString const & msg)
 	: ErrorInfo(to_ansi(msg))
 { }
 
-ErrorInfo::ErrorInfo(AnsiString const & msg, long err) 
-	: ErrorInfo(make_msg(msg, err))
-{ }
-
 ErrorInfo::Ptr	ErrorInfo::create(AnsiString const & msg) {
 	return std::make_shared<ErrorInfo>(msg);
 }
 
-ErrorInfo::Ptr	ErrorInfo::create(AnsiString const & msg, long err) {
-	return std::make_shared<ErrorInfo>(msg, err);
-}
-
-AnsiString		ErrorInfo::make_msg(AnsiString const & msg, long err) {
-	WideString	dscr = string_utils::error_description(err);
-	return msg + to_ansi(dscr);
-}
-
-ErrorInfo::Ptr	ErrorInfo::append(ErrorInfo::Ptr errorInfo, AnsiString const & msg, long err) {
-	return append(errorInfo, make_msg(msg, err));
+ErrorInfo::Ptr	ErrorInfo::create(std::exception const& ex) {
+	return std::make_shared<ErrorInfo>(to_string(ex, 0));
 }
 
 ErrorInfo::Ptr	ErrorInfo::append(ErrorInfo::Ptr errorInfo, AnsiString const & msg) {
