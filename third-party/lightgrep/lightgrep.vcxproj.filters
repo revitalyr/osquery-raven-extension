@@ -22,9 +22,6 @@
     <ClCompile Include="lightgrep\src\lib\byteset.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="lightgrep\src\lib\c_api_util.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="lightgrep\src\lib\chain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -56,12 +53,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="lightgrep\src\lib\instructions.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="lightgrep\src\lib\lightgrep_c_api.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="lightgrep\src\lib\lightgrep_c_util.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="lightgrep\src\lib\nfabuilder.cpp">

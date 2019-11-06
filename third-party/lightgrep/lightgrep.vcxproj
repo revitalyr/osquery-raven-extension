@@ -23,7 +23,6 @@
     <ClCompile Include="lightgrep\src\lib\charencoder.cpp" />
     <ClCompile Include="lightgrep\src\lib\codegen.cpp" />
     <ClCompile Include="lightgrep\src\lib\compiler.cpp" />
-    <ClCompile Include="lightgrep\src\lib\c_api_util.cpp" />
     <ClCompile Include="lightgrep\src\lib\decoders\decoder.cpp" />
     <ClCompile Include="lightgrep\src\lib\decoders\decoderfactory.cpp" />
     <ClCompile Include="lightgrep\src\lib\decoders\ocedecoder.cpp" />
@@ -34,8 +33,6 @@
     <ClCompile Include="lightgrep\src\lib\icuencoder.cpp" />
     <ClCompile Include="lightgrep\src\lib\icuutil.cpp" />
     <ClCompile Include="lightgrep\src\lib\instructions.cpp" />
-    <ClCompile Include="lightgrep\src\lib\lightgrep_c_api.cpp" />
-    <ClCompile Include="lightgrep\src\lib\lightgrep_c_util.cpp" />
     <ClCompile Include="lightgrep\src\lib\nfabuilder.cpp" />
     <ClCompile Include="lightgrep\src\lib\nfaoptimizer.cpp" />
     <ClCompile Include="lightgrep\src\lib\oceencoder.cpp" />
@@ -57,7 +54,7 @@
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>
-    <ProjectGuid>{EB05AFE1-F3BA-4F26-A45D-DB2A3F66962B}</ProjectGuid>
+    <ProjectGuid>{3EEDC3D0-C60F-457D-9431-F09DA039C3BB}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
     <RootNamespace>lightgrep</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
@@ -87,7 +84,7 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
-    <IntDir>$(PlatformShortName)\$(Configuration)\</IntDir>
+    <IntDir>$(ProjectName)\$(PlatformShortName)\$(Configuration)\</IntDir>
     <OutDir>$(PlatformShortName)\$(Configuration)\</OutDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)'=='Debug'">
