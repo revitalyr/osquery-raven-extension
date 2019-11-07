@@ -1,21 +1,35 @@
+
 #!/bin/bash
-docker build . -t osquery
+docker build -f Dockerfile -t osquery .
 rm -rf build ../osquery
 mkdir build && chmod a+w build
-docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bash -c "bash << COMMANDS
+
+OSQUERY_HASH=`git log -n 1 --format=%h ..`
+
+# build osquery if necessary
+OSQUERY_BUILD=$(docker images -q osquery-build:${OSQUERY_HASH} 2> /dev/null)
+if [[ "${OSQUERY_BUILD}" == "" ]]; then
+    # rm all old images
+    docker images | grep osquery-build | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build:{}
+    # make new one
+    rm -f osquery.tar
+    tar -cvf osquery.tar ../build.sh ../deps ../patches
+    docker build -f Dockerfile.osquery-build -t osquery-build:${OSQUERY_HASH} .
+    rm -f osquery.tar
+fi
+
+docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build:${OSQUERY_HASH} bash -c "bash << COMMANDS
     set -ex
-    (wget https://github.com/Kitware/CMake/releases/download/v3.15.3/cmake-3.15.3.tar.gz && tar -xzvf cmake-3.15.3.tar.gz && pushd cmake-3.15.3 && ./configure && sudo make install && popd && rm -rf cmake-3.15.3*)
-    cp -r /osquery/* osquery
-    pushd osquery/osquery-3.3.2
-      ./build.sh
+    cp -r /osquery/* .
+    pushd osquery-3.3.2
       sudo cp osquery/build/linux/osquery/osqueryd /build/
       sudo objcopy --strip-debug /build/osqueryd
     popd
-    pushd osquery/third-party
+    pushd third-party
     ./build_all.sh cleanup
     ./build_all.sh
     popd
-    pushd osquery/raven-extension
+    pushd raven-extension
       rm -rf build
       mkdir build
       pushd build
