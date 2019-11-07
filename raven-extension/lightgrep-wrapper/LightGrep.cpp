@@ -48,7 +48,7 @@ namespace finder {
 	LightGrep::LightGrep()
 	{ }
 
-	ErrorInfo::Ptr LightGrep::setup(Patterns const& patterns, AnsiStringArray const& encodings, Automaton automaton) {
+	ErrorInfo::Ptr LightGrep::setup(Patterns const& patterns, Automaton automaton) {
 		using namespace		boost;
 		using namespace		raven_utils_ns;
 		ErrorInfo::Ptr		errors;
@@ -64,7 +64,7 @@ namespace finder {
 					if (ErrorInfo::Ptr error = build_tree(pd, &tree))
 						errors = ErrorInfo::append(errors, error);
 					else {
-						for (auto const& encoding : encodings) {
+						for (auto const& encoding : pd._encodings) {
 							fsm.addPattern(tree, encoding.c_str(), label++);
 						}
 					}
@@ -93,27 +93,29 @@ namespace finder {
 
 	ErrorInfo::Ptr	 LightGrep::search(MemoryRegion const& region, uint64_t start_offset, void* user_data, LG_HITCALLBACK_FN callback_fn) {
 		using namespace		raven_utils_ns;
-		char const		  *	start{ boost::begin(region) };
-		char const		  *	end{ boost::end(region) };
-		LG_ContextOptions	options{ start_offset,  dist2uint64::convert(std::distance(start, end)) };
-#ifndef DEBUGGING_LightGrep
-		LG_ContextOptions *	options_ptr = nullptr;
-#else
-		LG_ContextOptions *	options_ptr = &options;
+		ErrorInfo::Ptr		errors;
+		byte const		  *	start{ boost::begin(region) };
+		byte const		  *	end{ boost::end(region) };
 
-		std::cerr << region << std::endl;
+		try {
+			if (_program) {
+				_vm = VmInterface::create(_program);
+
+#ifdef DEBUGGING_LightGrep
+				_vm->setDebugRange(start_offset, std::distance(start, end));
 #endif //DEBUGGING_LightGrep
 
-		if (_program) {
-			_context = ContextHandlePtr{ lg_create_context(_program.get(), options_ptr), lg_destroy_context };
-
-			lg_search(_context.get(), start, end, start_offset, user_data, callback_fn);
-			lg_closeout_search(_context.get(), user_data, callback_fn);
+				_vm->search(start, end, start_offset, callback_fn, user_data);
+				_vm->closeOut(callback_fn, user_data);
+			}
+			else
+				errors = ErrorInfo::append(errors, ErrorInfo::create("no program"));
 		}
-		else
-			err = add_error(err, "no program", nullptr, nullptr, -1);
+		catch (std::exception const& ex) {
+			errors = ErrorInfo::append(errors, ErrorInfo::create(ex));
+		}
 
-		return err;
+		return errors;
 	}
 
 	//https://stackoverflow.com/questions/1000663/using-a-c-class-member-function-as-a-c-callback-function
@@ -131,45 +133,33 @@ namespace finder {
 	template <typename Ret, typename... Params>
 	std::function<Ret(Params...)> CallbackT<Ret(Params...)>::func;
 
-	LG_ErrorPtr LightGrep::search(MemoryRegion const& region, uint64_t start_offset, Callback& callback) {
+	ErrorInfo::Ptr	LightGrep::search(MemoryRegion const& region, uint64_t start_offset, Callback& callback) {
 		using		std::placeholders::_1;
 		using		std::placeholders::_2;
 		using		LG_CB = void(void*, const LG_SearchHit * const);
 
 		struct CallbackAdapter {
 			MemoryRegion const& _region;
-			LG_ErrorPtr			_err;
+			ErrorInfo::Ptr		errors;
 
 			void	adapter(void* userData, const LG_SearchHit* const hit) {
 								try {
 									(*reinterpret_cast<Callback*>(userData))(_region, hit->Start, hit->End, hit->KeywordIndex);
 								}
 								catch (std::exception const& ex) {
-									add_error(_err, ex, nullptr);
+									errors = ErrorInfo::append(errors, ErrorInfo::create(ex));
 								}
 							}
 		}	cb{ region };
 
 		CallbackT<LG_CB>::	func = std::bind(&CallbackAdapter::adapter, &cb, _1, _2);
 		LG_HITCALLBACK_FN	func = CallbackT<LG_CB>::callback;
-		LG_ErrorPtr			result = search(region, start_offset, static_cast<void*>(&callback), func);
+		ErrorInfo::Ptr		errors = search(region, start_offset, static_cast<void*>(&callback), func);
 
-		if (cb._err)
-			add_error(result, to_string(cb._err).c_str(), nullptr, nullptr, -1);
+		if (cb.errors)
+			errors = ErrorInfo::append(errors, cb.errors);
 
-		return result;
-	}
-
-	AnsiString LightGrep::to_string(LG_ErrorPtr err) {
-		return ::to_string(err.get());
-	}
-
-	char const* LightGrep::name() const {
-		return "LightGrep";
-	}
-
-	PatternMapHandle LightGrep::get_pmap_h() const {
-		return *_pattern_map;
+		return errors;
 	}
 
 	LightGrepPtr create() {

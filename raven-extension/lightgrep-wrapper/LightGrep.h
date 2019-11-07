@@ -1,11 +1,9 @@
 //LightGrep.h
 #pragma once
 
-#include <list>
-#include <string>
-#include <vector>
+#include <boost/shared_ptr.hpp>
+#include <boost/make_shared.hpp>
 
-//#include "lightgrep/api.h"
 #include "vm_interface.h"
 
 #include "MemoryRegions.h"
@@ -25,18 +23,19 @@ namespace finder {
 	};
 
 	struct		PatternDef {
-		AnsiString		_pattern;	///< <pattern>\t<comma separated encodings list>[\n<pattern>\t<comma separated encodings list>...]
+		AnsiString		_pattern;
+		AnsiStringArray	_encodings;
 		PatternKind		_kind;
 		CaseSensitive	_case_sensitive;
 	};
 	using	Patterns	= std::vector<PatternDef>;
 	
 	class	LightGrep;
-	using	LightGrepPtr= std::shared_ptr<LightGrep>;
+	using	LightGrepPtr= boost::shared_ptr<LightGrep>;
 	using	VmPtr		= std::shared_ptr<VmInterface>;
 
 	class LightGrep {
-		friend LightGrepPtr	std::make_shared<LightGrep>();
+		friend LightGrepPtr	boost::make_shared<LightGrep>();
 
 		ProgramPtr		_program;
 		VmPtr			_vm;
@@ -49,7 +48,6 @@ namespace finder {
 									LG_HITCALLBACK_FN		  callback_fn);
 	public:
 		ErrorInfo::Ptr	setup		(Patterns const			& patterns,
-									AnsiStringArray const	& encodings,
 									Automaton				  automaton);
 		ErrorInfo::Ptr	search		(MemoryRegion const		& region,
 									uint64_t				  start_offset,
