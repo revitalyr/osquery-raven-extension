@@ -7,14 +7,14 @@
 #include "base_types.h"
 
 namespace finder {
-	using	CharRange = boost::iterator_range<const char*>;
+	using	ByteRange = boost::iterator_range<const unsigned char*>;
 
 	struct	MemoryRegion
-		: public CharRange
+		: public ByteRange
 	{
 					MemoryRegion() = default;
 					MemoryRegion(AnsiString const& s);
-					MemoryRegion(CharRange::const_iterator begin, CharRange::const_iterator end);
+					MemoryRegion(ByteRange::const_iterator begin, ByteRange::const_iterator end);
 
 		AnsiString	get_utf8() const;
 	};

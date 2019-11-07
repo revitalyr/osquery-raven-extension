@@ -3,11 +3,12 @@
 
 namespace finder {
 	MemoryRegion::MemoryRegion(AnsiString const& s)
-		: CharRange(&*s.begin(), &*s.begin() + s.length())
+		: ByteRange(reinterpret_cast<ByteRange::value_type const *>(&*s.begin()), 
+					reinterpret_cast<ByteRange::value_type const *>(&*s.begin() + s.length()))
 	{}
 
-	MemoryRegion::MemoryRegion(CharRange::const_iterator begin, CharRange::const_iterator end)
-		: CharRange(begin, end)
+	MemoryRegion::MemoryRegion(ByteRange::const_iterator begin, ByteRange::const_iterator end)
+		: ByteRange(begin, end)
 	{}
 
 	AnsiString	MemoryRegion::get_utf8() const {
