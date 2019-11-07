@@ -8,7 +8,7 @@ OSQUERY_HASH=`git log -n 1 --format=%h ..`
 
 # build osquery if necessary
 OSQUERY_BUILD=$(docker images -q osquery-build:${OSQUERY_HASH} 2> /dev/null)
-if [[ -z "${OSQUERY_BUILD}" ]]; then
+if [ -z "${OSQUERY_BUILD}" ]; then
     # rm all old images
     docker images | grep osquery-build | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build:{}
     # make new one
