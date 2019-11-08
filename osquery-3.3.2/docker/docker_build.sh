@@ -5,7 +5,12 @@ rm -rf build ../osquery
 mkdir build && chmod a+w build
 
 LAST_COMMIT=`git log -n 1 --format=%h ..`
-BRANCH_NAME=`git symbolic-ref --short HEAD`
+
+if [ -z "${GIT_BRANCH}" ]; then
+    BRANCH_NAME=`git symbolic-ref --short HEAD`
+else
+    BRANCH_NAME=`echo ${GIT_BRANCH} | cut -d / -f 2`
+fi
 
 # build osquery if necessary
 OSQUERY_BUILD=$(docker images -q osquery-build-${BRANCH_NAME}:${LAST_COMMIT} 2> /dev/null)
