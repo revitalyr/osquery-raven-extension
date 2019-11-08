@@ -130,6 +130,7 @@ using AnsiString        = std::string;
 using WideString        = std::wstring;
 using AnsiStringArray   = std::vector<AnsiString>;
 using AnsiStringSet     = std::set<AnsiString>;
+using CharBuffer		= std::vector<char>;
 using FilePath          = fs::path;
 
 using SystemClock		= boost::chrono::system_clock;
