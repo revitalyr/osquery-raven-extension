@@ -4,21 +4,22 @@ docker build -f Dockerfile -t osquery .
 rm -rf build ../osquery
 mkdir build && chmod a+w build
 
-OSQUERY_HASH=`git log -n 1 --format=%h ..`
+LAST_COMMIT=`git log -n 1 --format=%h ..`
+BRANCH_NAME=`git symbolic-ref --short HEAD`
 
 # build osquery if necessary
-OSQUERY_BUILD=$(docker images -q osquery-build:${OSQUERY_HASH} 2> /dev/null)
+OSQUERY_BUILD=$(docker images -q osquery-build-${BRANCH_NAME}:${LAST_COMMIT} 2> /dev/null)
 if [ -z "${OSQUERY_BUILD}" ]; then
     # rm all old images
-    docker images | grep osquery-build | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build:{}
+    docker images | grep osquery-build-${BRANCH_NAME} | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build:{}
     # make new one
     rm -f osquery.tar
     tar -cvf osquery.tar ../build.sh ../deps ../patches
-    docker build -f Dockerfile.osquery-build -t osquery-build:${OSQUERY_HASH} .
+    docker build -f Dockerfile.osquery-build -t osquery-build-${BRANCH_NAME}:${LAST_COMMIT} .
     rm -f osquery.tar
 fi
 
-docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build:${OSQUERY_HASH} bash -c "bash << COMMANDS
+docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build-${BRANCH_NAME}:${LAST_COMMIT} bash -c "bash << COMMANDS
     set -ex
     cp -r /osquery/* .
     pushd osquery-3.3.2
