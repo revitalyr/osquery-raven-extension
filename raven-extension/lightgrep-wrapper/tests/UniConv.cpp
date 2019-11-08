@@ -18,17 +18,26 @@ CharBuffer	UniConv::fromUNI(UnicodeString const& u_str) {
 	UErrorCode		status{ U_ZERO_ERROR };
 	const UChar	  *	source{ u_str.getBuffer() };
 	const UChar	  *	sourceLimit{ u_str.getBuffer() + u_str.length() };
-	CharBuffer		result(u_str.length() * static_cast<CharBuffer::size_type>(ucnv_getMaxCharSize(_conv)));
-	char		  *	recorded{ &result[0] };
-	char		  *	target{ recorded };
-	char		  *	targetLimit{ target + result.size() };
+	size_t			buf_size{ u_str.length() * static_cast<size_t>(ucnv_getMaxCharSize(_conv)) };
+	CharBuffer		result;
 
-	ucnv_fromUnicode(_conv, &target, targetLimit, &source, sourceLimit, NULL, TRUE, &status);
+	do {
+		result.resize(buf_size);
 
-	if (!U_SUCCESS(status))
-		throw std::runtime_error(u_errorName(status));
+		char* recorded{ &result[0] };
+		char* target{ recorded };
+		char* targetLimit{ target + result.size() };
 
-	result.resize(std::distance(recorded, target));
+		status = U_ZERO_ERROR;
+		ucnv_fromUnicode(_conv, &target, targetLimit, &source, sourceLimit, NULL, TRUE, &status);
+
+		if (U_SUCCESS(status)) {
+			result.resize(std::distance(recorded, target));
+			break;
+		}
+
+		buf_size += ucnv_getMaxCharSize(_conv);
+	} while (status == U_BUFFER_OVERFLOW_ERROR);
 
 	return result;
 }
