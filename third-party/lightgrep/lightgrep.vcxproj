@@ -33,6 +33,7 @@
     <ClCompile Include="lightgrep\src\lib\icuencoder.cpp" />
     <ClCompile Include="lightgrep\src\lib\icuutil.cpp" />
     <ClCompile Include="lightgrep\src\lib\instructions.cpp" />
+    <ClCompile Include="lightgrep\src\lib\lightgrep_c_util.cpp" />
     <ClCompile Include="lightgrep\src\lib\nfabuilder.cpp" />
     <ClCompile Include="lightgrep\src\lib\nfaoptimizer.cpp" />
     <ClCompile Include="lightgrep\src\lib\oceencoder.cpp" />
