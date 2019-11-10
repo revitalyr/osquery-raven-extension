@@ -40,11 +40,11 @@ rm_old_images_except ${BRANCH_NAME}
 OSQUERY_BUILD=$(docker images -q osquery-build-${BRANCH_NAME}:${LAST_COMMIT} 2> /dev/null)
 if [ -z "${OSQUERY_BUILD}" ]; then
     # rm all old images
-    docker images | grep osquery-build-${BRANCH_NAME} | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build:{}
+    docker images | grep osquery-build-${BRANCH_NAME} | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build-${BRANCH_NAME}:{}
     # make new one
     rm -f osquery.tar
     tar -cvf osquery.tar ../build.sh ../deps ../patches
-    docker build -f Dockerfile.osquery-build -t osquery-build-${BRANCH_NAME}:${LAST_COMMIT} .
+    docker build --force-rm=true -f Dockerfile.osquery-build -t osquery-build-${BRANCH_NAME}:${LAST_COMMIT} .
     rm -f osquery.tar
 fi
 
