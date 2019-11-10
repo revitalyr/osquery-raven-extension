@@ -12,6 +12,30 @@ else
     BRANCH_NAME=`echo ${GIT_BRANCH} | cut -d / -f 2`
 fi
 
+# remove old containers (more than 10 days)
+# builded from other branch
+rm_old_images_except() {
+    BRANCH=$1
+    IMAGES=`docker images --format='{{.Repository}}:{{.Tag}} {{.CreatedSince}}' 'osquery-build-*' | grep -v osquery-build-$BRANCH`
+    if [[ ! -z $IMAGES ]]; then
+        while read -r l; do
+            IMAGE=`echo $l | cut -d' ' -f1`
+            AGO=$(date -d "$(echo $l | cut -d' ' -f2- | sed -e "s/^About an //")" +%s)
+            if [[ ! -z $AGO ]]; then
+                NOW=$(date -d "now" +%s)
+                DAYS=$((($NOW - $AGO) / 86400))
+                if [[ "$DAYS" -gt 10 ]]; then
+                    echo $IMAGE was created $DAYS ago and will be removed.
+                    docker rmi $IMAGE
+                fi
+            fi
+        done <<< "$IMAGES"
+    fi
+}
+
+# remove old images builded from other branches
+rm_old_images_except ${BRANCH_NAME}
+
 # build osquery if necessary
 OSQUERY_BUILD=$(docker images -q osquery-build-${BRANCH_NAME}:${LAST_COMMIT} 2> /dev/null)
 if [ -z "${OSQUERY_BUILD}" ]; then
