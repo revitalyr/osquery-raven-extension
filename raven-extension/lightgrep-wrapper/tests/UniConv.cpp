@@ -8,13 +8,14 @@ using namespace icu;
 UniConv::UniConv(AnsiString const& encoding) {
 	UErrorCode		status		{ U_ZERO_ERROR };
 	_conv = ucnv_open(encoding.c_str(), &status);
+	throw_if_err(status);
 }
 
 UniConv::~UniConv() {
 	ucnv_close(_conv);
 }
 
-CharBuffer	UniConv::fromUNI(UnicodeString const& u_str) {
+CharBuffer	UniConv::fromUNI(UnicodeString const& u_str) const {
 	UErrorCode		status{ U_ZERO_ERROR };
 	const UChar	  *	source{ u_str.getBuffer() };
 	const UChar	  *	sourceLimit{ u_str.getBuffer() + u_str.length() };
@@ -39,15 +40,38 @@ CharBuffer	UniConv::fromUNI(UnicodeString const& u_str) {
 		buf_size += ucnv_getMaxCharSize(_conv);
 	} while (status == U_BUFFER_OVERFLOW_ERROR);
 
+	throw_if_err(status);
+
 	return result;
 }
 
-CharBuffer	UniConv::fromUTF8(AnsiString const& str) {
+CharBuffer	UniConv::fromUTF8(AnsiString const& str) const {
+	UErrorCode		status{ U_ZERO_ERROR };
+
+	if (encoding_is("UTF-8"))
+		return CharBuffer(str.begin(), str.end());
+
 	return fromUNI(UnicodeString::fromUTF8(str));
 }
 
-CharBuffer UniConv::fromUTF16LE(WideString const& str) {
-	return fromUNI(UnicodeString(reinterpret_cast<const char*>(str.data()), str.length() * sizeof(WideString::value_type), "UTF16LE"));
+CharBuffer UniConv::fromUTF16LE(WideString const& str) const {
+	if (encoding_is("UTF-16LE"))
+		return CharBuffer(str.begin(), str.end());
+
+	return fromUNI(UnicodeString(reinterpret_cast<const char*>(str.data()), str.length() * sizeof(WideString::value_type), "UTF-16LE"));
+}
+
+void UniConv::throw_if_err(UErrorCode err) const {
+	if (!U_SUCCESS(err))
+		throw std::runtime_error(u_errorName(err));
+}
+
+bool UniConv::encoding_is(AnsiString const& encoding) const {
+	UErrorCode	status{ U_ZERO_ERROR };
+	bool		yes{ ucnv_getName(_conv, &status) == encoding };
+	
+	throw_if_err(status);
+	return yes;
 }
 } //namespace raven_utils_ns
 
