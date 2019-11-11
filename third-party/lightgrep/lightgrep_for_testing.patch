@@ -1,0 +1,1192 @@
+diff --git a/include/encoders/utf16.h b/include/encoders/utf16.h
+index 0773ce2..c6185b3 100644
+--- a/include/encoders/utf16.h
++++ b/include/encoders/utf16.h
+@@ -18,7 +18,7 @@
+ 
+ #pragma once
+ 
+-#include "encoders/caching_encoder.h"
++//#include "encoders/caching_encoder.h"
+ #include "encoders/utfbase.h"
+ 
+ template <bool LE>
+@@ -142,6 +142,7 @@ protected:
+ typedef UTF16Base<true>  UTF16LE;
+ typedef UTF16Base<false> UTF16BE;
+ 
++/*
+ class CachingUTF16LE: public CachingEncoder {
+ public:
+   CachingUTF16LE(): CachingEncoder(
+@@ -151,9 +152,9 @@ public:
+       {
+         {{0, 0xD800}, {0xE000, 0x110000}},
+         {
+-          { {{0x00,0x100}}, {{0x00,0xD8}, {0xE0,0x100}} },
+-          { {{0x00,0x100}}, {{0xD8,0xDC}}, {{0x00,0x100}}, {{0xDC,0xE0}} }
+-        }
++          //{ {{0x00,0x100}}, {{0x00,0xD8}, {0xE0,0x100}} },
++          //{ {{0x00,0x100}}, {{0xD8,0xDC}}, {{0x00,0x100}}, {{0xDC,0xE0}} }
++		}
+       }
+     }
+   ) {}
+@@ -175,3 +176,4 @@ public:
+     }
+   ) {}
+ };
++*/
+diff --git a/include/encoders/utf32.h b/include/encoders/utf32.h
+index 19ea1d6..6f67805 100644
+--- a/include/encoders/utf32.h
++++ b/include/encoders/utf32.h
+@@ -18,7 +18,7 @@
+ 
+ #pragma once
+ 
+-#include "encoders/caching_encoder.h"
++//#include "encoders/caching_encoder.h"
+ #include "encoders/utfbase.h"
+ 
+ template <bool LE>
+@@ -110,6 +110,7 @@ protected:
+ typedef UTF32Base<true>  UTF32LE;
+ typedef UTF32Base<false> UTF32BE;
+ 
++/*
+ class CachingUTF32LE: public CachingEncoder {
+ public:
+   CachingUTF32LE(): CachingEncoder(
+@@ -143,3 +144,4 @@ public:
+     }
+   ) {}
+ };
++*/
+\ No newline at end of file
+diff --git a/include/encoders/utf8.h b/include/encoders/utf8.h
+index 40c5eb5..c33f137 100644
+--- a/include/encoders/utf8.h
++++ b/include/encoders/utf8.h
+@@ -18,7 +18,7 @@
+ 
+ #pragma once
+ 
+-#include "encoders/caching_encoder.h"
++//#include "encoders/caching_encoder.h"
+ #include "encoders/utfbase.h"
+ 
+ class UTF8: public UTFBase {
+@@ -41,6 +41,7 @@ protected:
+   virtual void writeRangeBlock(std::vector<ByteSet>& v, uint32_t& l, uint32_t h, uint32_t len, uint32_t blimit) const;
+ };
+ 
++/*
+ class CachingUTF8: public CachingEncoder {
+ public:
+   CachingUTF8(): CachingEncoder(
+@@ -63,3 +64,4 @@ public:
+     }
+   ) {}
+ };
++*/
+\ No newline at end of file
+diff --git a/include/instructions.h b/include/instructions.h
+index 62198db..898d88a 100644
+--- a/include/instructions.h
++++ b/include/instructions.h
+@@ -21,6 +21,7 @@
+ #include "basic.h"
+ 
+ #include <iosfwd>
++#include <tuple>
+ 
+ enum OpCodes {
+   JUMP_TABLE_RANGE_OP = 0,
+@@ -58,9 +59,14 @@ struct InstructionType2 {
+ 
+ union Operand {
+   unsigned  Offset : 24;
++  unsigned	Vertex : 8;
+ 
+   InstructionType1 T1;
+   InstructionType2 T2;
++
++  bool operator==(Operand const& x) const {
++	  return Offset == x.Offset;
++  }
+ };
+ 
+ struct Instruction {
+@@ -69,10 +75,12 @@ struct Instruction {
+     HALT_ON_FAIL = 1 << 1
+   };
+ 
+-  unsigned char OpCode;
++  OpCodes  OpCode;
+   Operand  Op;
+ 
+-  Instruction(): OpCode(HALT_OP) { Op.Offset = 0; }
++  Instruction(): OpCode(HALT_OP) { 
++	  Op.Offset = 0; Op.Vertex = 0;
++  }
+ 
+   byte wordSize() const {
+     switch (OpCode) {
+@@ -92,8 +100,9 @@ struct Instruction {
+ 
+   bool operator==(const Instruction& x) const {
+     // total hack
+-    return *reinterpret_cast<const uint32_t*>(this) ==
+-           *reinterpret_cast<const uint32_t*>(&x);
++    //return *reinterpret_cast<const uint32_t*>(this) ==
++    //       *reinterpret_cast<const uint32_t*>(&x);
++	  return std::make_tuple(OpCode, Op) == std::make_tuple(x.OpCode, x.Op);
+   }
+ 
+   static Instruction makeByte(byte b, bool negate = false);
+diff --git a/include/parsenode.h b/include/parsenode.h
+index 2bad858..b39aa4c 100644
+--- a/include/parsenode.h
++++ b/include/parsenode.h
+@@ -24,9 +24,13 @@
+ 
+ #include <new>
+ #include <ostream>
++#include <iostream>
+ 
+ static const uint32_t UNBOUNDED = std::numeric_limits<uint32_t>::max();
+ 
++struct ParseNode;
++std::ostream& operator<<(std::ostream& out, const ParseNode& n);
++
+ struct ParseNode {
+   enum NodeType {
+     REGEXP,
+@@ -73,7 +77,13 @@ struct ParseNode {
+     int Val;
+   };
+ 
+-  ParseNode(): Type(LITERAL), Val(0) {}
++  void trace(char const * method) {
++	  std::cout << method << ": " << *this << "\n";
++  }
++
++  ParseNode(): Type(LITERAL), Val(0) {
++	  trace(__FUNCTION__);
++  }
+ 
+   ParseNode(NodeType t, uint32_t v): Type(t) {
+     if (Type == CHAR_CLASS) {
+@@ -85,35 +95,41 @@ struct ParseNode {
+     else {
+       Val = v;
+     }
++	trace(__FUNCTION__);
+   }
+ 
+   ParseNode(NodeType t, ParseNode* l, ParseNode* r = nullptr): Type(t) {
+     Child.Left = l;
+     Child.Right = r;
++	trace(__FUNCTION__);
+   }
+ 
+   ParseNode(NodeType t, ParseNode* l, uint32_t min, uint32_t max): Type(t) {
+     Child.Left = l;
+     Child.Rep.Min = min;
+     Child.Rep.Max = max;
++	trace(__FUNCTION__);
+   }
+ 
+   ParseNode(NodeType t, uint32_t first, uint32_t last): Type(t) {
+     new(&Set.CodePoints) UnicodeSet(first, last + 1);
+     Set.Breakout.Bytes.reset();
+     Set.Breakout.Additive = true;
++	trace(__FUNCTION__);
+   }
+ 
+   explicit ParseNode(NodeType t, const ByteSet& b): Type(t) {
+     new(&Set.CodePoints) UnicodeSet();
+     Set.Breakout.Bytes = b;
+     Set.Breakout.Additive = true;
++	trace(__FUNCTION__);
+   }
+ 
+   ParseNode(NodeType t, const UnicodeSet& u): Type(t) {
+     new(&Set.CodePoints) UnicodeSet(u);
+     Set.Breakout.Bytes.reset();
+     Set.Breakout.Additive = true;
++	trace(__FUNCTION__);
+   }
+ 
+   ParseNode(NodeType t, const UnicodeSet& u, const ByteSet& b, bool additive = true): Type(t)
+@@ -121,6 +137,7 @@ struct ParseNode {
+     new(&Set.CodePoints) UnicodeSet(u);
+     Set.Breakout.Bytes = b;
+     Set.Breakout.Additive = additive;
++	trace(__FUNCTION__);
+   }
+ 
+   ParseNode(const ParseNode& o): Type(o.Type) {
+@@ -151,6 +168,7 @@ struct ParseNode {
+       Val = o.Val;
+       break;
+     }
++	trace(__FUNCTION__);
+   }
+ 
+   ParseNode(ParseNode&& o): Type(o.Type) {
+@@ -181,6 +199,7 @@ struct ParseNode {
+       Val = o.Val;
+       break;
+     }
++	trace(__FUNCTION__);
+   }
+ 
+   ParseNode& operator=(const ParseNode& o) {
+@@ -225,6 +244,7 @@ struct ParseNode {
+       Type = o.Type;
+     }
+ 
++	trace(__FUNCTION__);
+     return *this;
+   }
+ 
+@@ -263,6 +283,7 @@ struct ParseNode {
+       break;
+     }
+ 
++	trace(__FUNCTION__);
+     return *this;
+   }
+ 
+@@ -282,6 +303,7 @@ struct ParseNode {
+ 
+       Type = t;
+     }
++	trace(__FUNCTION__);
+   }
+ 
+   bool operator==(const ParseNode& o) const {
+@@ -324,7 +346,5 @@ struct ParseNode {
+   }
+ };
+ 
+-std::ostream& operator<<(std::ostream& out, const ParseNode& n);
+-
+ void printTreeDetails(std::ostream& out, const ParseNode& n);
+ void repetition(std::ostream& out, uint32_t min, uint32_t max);
+diff --git a/include/states.h b/include/states.h
+index 847d30b..8d341ea 100644
+--- a/include/states.h
++++ b/include/states.h
+@@ -25,13 +25,6 @@
+ struct TransitionComparator;
+ class TransitionFactory;
+ 
+-enum TransitionType {
+-  ByteStateType,
+-  EitherStateType,
+-  RangeStateType,
+-  ByteSetStateType
+-};
+-
+ class ByteState: public Transition {
+ public:
+   ByteState(byte b): Byte(b) {}
+@@ -48,7 +41,7 @@ public:
+ 
+   virtual size_t objSize() const { return sizeof(*this); }
+ 
+-  virtual byte type() const { return ByteStateType; }
++  virtual TransitionType type() const { return ByteStateType; }
+ 
+   virtual ByteState* clone(void* buffer) const;
+ 
+@@ -80,7 +73,7 @@ public:
+     return bs;
+   }
+ 
+-  virtual byte type() const { return EitherStateType; }
++  virtual TransitionType type() const { return EitherStateType; }
+ 
+   virtual size_t objSize() const { return sizeof(*this); }
+ 
+@@ -113,7 +106,7 @@ public:
+     return bs.set(First, Last+1, true);
+   }
+ 
+-  virtual byte type() const { return RangeStateType; }
++  virtual TransitionType type() const { return RangeStateType; }
+ 
+   virtual size_t objSize() const { return sizeof(*this); }
+ 
+@@ -153,7 +146,7 @@ public:
+     return bs;
+   }
+ 
+-  virtual byte type() const { return ByteSetStateType; }
++  virtual TransitionType type() const { return ByteSetStateType; }
+ 
+   virtual size_t objSize() const { return sizeof(*this); }
+ 
+diff --git a/include/thread.h b/include/thread.h
+index 3013f36..cfda30f 100644
+--- a/include/thread.h
++++ b/include/thread.h
+@@ -85,7 +85,7 @@ struct Thread {
+     DIED = 8
+   };
+ 
+-  void output_json(std::ostream& out, const Instruction* base, byte state) const;
++  void output_json(std::ostream& out, const Instruction* base, ThreadLife state) const;
+   #endif
+ 
+   bool operator==(const Thread& x) const {
+diff --git a/include/transition.h b/include/transition.h
+index af1f3ec..f27d9aa 100644
+--- a/include/transition.h
++++ b/include/transition.h
+@@ -21,6 +21,13 @@
+ #include "basic.h"
+ #include "byteset.h"
+ 
++enum TransitionType {
++	ByteStateType,
++	EitherStateType,
++	RangeStateType,
++	ByteSetStateType
++};
++
+ struct Instruction;
+ 
+ class Transition {
+@@ -36,7 +43,7 @@ public:
+   }
+ 
+   virtual ByteSet& orBytes(ByteSet& bs) const = 0;
+-  virtual byte type() const = 0;
++  virtual TransitionType type() const = 0;
+   virtual size_t objSize() const = 0;
+   virtual Transition* clone(void* buffer = 0) const = 0;
+   virtual size_t numInstructions() const = 0;
+diff --git a/include/vm.h b/include/vm.h
+index 5e19043..bbf2720 100644
+--- a/include/vm.h
++++ b/include/vm.h
+@@ -101,7 +101,7 @@ private:
+   void post_run_thread_json(std::ostream& out, uint64_t offset, const Thread& t,
+                             const Instruction* const base);
+   void thread_json(std::ostream& out, const Thread& t,
+-                   const Instruction* const base, byte state);
++                   const Instruction* const base, Thread::ThreadLife state);
+ 
+   bool first_thread_json;
+   std::set<uint64_t> new_thread_json;
+diff --git a/src/lib/compiler.cpp b/src/lib/compiler.cpp
+index 3d5a346..6cc160f 100644
+--- a/src/lib/compiler.cpp
++++ b/src/lib/compiler.cpp
+@@ -23,6 +23,7 @@
+ #include "utility.h"
+ 
+ #include <tuple>
++#include <iostream>
+ 
+ uint32_t figureOutLanding(const CodeGenHelper& cg, NFA::VertexDescriptor v, const NFA& graph) {
+   // If the jump is to a state that has only a single out edge, and there's
+@@ -108,7 +109,11 @@ bool targetCodeFollowsSource(const CodeGenHelper& cg, const NFA::VertexDescripto
+ }
+ 
+ void encodeState(const NFA& graph, NFA::VertexDescriptor v, const CodeGenHelper& cg, Instruction const* const base, Instruction* curOp) {
+-  const NFA::Vertex& state(graph[v]);
++  Instruction		* instruction{ curOp };
++  const NFA::Vertex	& state(graph[v]);
++
++  std::cout << "vertex " << v << ": on " << std::hex << (curOp - base) << " (" << std::dec << (curOp - base) << ")\n";
++
+   if (state.Trans) {
+     state.Trans->toInstruction(curOp);
+     curOp += state.Trans->numInstructions();
+@@ -158,6 +163,8 @@ void encodeState(const NFA& graph, NFA::VertexDescriptor v, const CodeGenHelper&
+       }
+     }
+   }
++
++  instruction->Op.Vertex = v;
+ }
+ 
+ // need a two-pass to get it to work with the bgl visitors
+diff --git a/src/lib/encoderbase.cpp b/src/lib/encoderbase.cpp
+index 2430e8f..ddf57b5 100644
+--- a/src/lib/encoderbase.cpp
++++ b/src/lib/encoderbase.cpp
+@@ -116,6 +116,18 @@ void EncoderBase::write(const UnicodeSet& uset, std::vector<std::vector<ByteSet>
+   // collect the encodings
+   collectRanges(uset, va);
+ 
++  auto	dump{ [](char const* title, size_t val, const std::vector<ByteSet>& enc) {
++							  std::cout << title << ": " << val << ", enc:\n";
++							  for (auto const& e : enc)
++								  std::cout << "  " << e << "\n";
++						  } };
++
++  //std::cout << "collected ranges va:\n";
++  //for (size_t range_no{ 0 }; range_no < 10; ++range_no)
++	 // dump("range", range_no, va[range_no]);
++  //for (size_t range_no{ va.size() - 10 }; range_no < va.size(); ++range_no)
++	 // dump("range", range_no, va[range_no]);
++
+   // collapse encodings
+   const uint32_t mlen = maxByteLength();
+   for (uint32_t n = 0; n < mlen; ++n) {
+@@ -137,7 +149,13 @@ void EncoderBase::write(const UnicodeSet& uset, std::vector<std::vector<ByteSet>
+       if (elen > 1) {
+         // sort encodings lexicographically, skipping position n from the end
+         std::sort(vi, sb, EncodingRangeComparator(elen, skip));
+-      }
++
++		//std::cout << "sorted ranges va:\n";
++		//for (size_t range_no{ 0 }; range_no < 10; ++range_no)
++		//	dump("range", range_no, va[range_no]);
++		//for (size_t range_no{ va.size() - 10 }; range_no < va.size(); ++range_no)
++		//	dump("range", range_no, va[range_no]);
++	  }
+ 
+       // try collapsing each successive encoding, up to the size boundary
+       while (vi != sb) {
+@@ -151,7 +169,12 @@ void EncoderBase::write(const UnicodeSet& uset, std::vector<std::vector<ByteSet>
+         // front, or in the work vector for the next round
+         (n == elen - 1 ? vo : vb).push_back(std::move(e));
+       }
+-    }
++
++	  //std::cout << "collapsed ranges va:\n";
++	  //for (size_t range_no{ 0 }; range_no < va.size(); ++range_no)
++		 // if(va[range_no].size() == 2)
++			//dump("range", range_no, va[range_no]);
++	}
+ 
+     va.swap(vb);
+     vb.clear();
+diff --git a/src/lib/encoderfactory.cpp b/src/lib/encoderfactory.cpp
+index 57c53bf..65afba2 100644
+--- a/src/lib/encoderfactory.cpp
++++ b/src/lib/encoderfactory.cpp
+@@ -33,11 +33,11 @@
+ EncoderFactory::EncoderFactory():
+   Cache{
+     { "ASCII",    std::make_shared<ASCII>()          },
+-    { "UTF-8",    std::make_shared<CachingUTF8>()    },
+-    { "UTF-16LE", std::make_shared<CachingUTF16LE>() },
+-    { "UTF-16BE", std::make_shared<CachingUTF16BE>() },
+-    { "UTF-32LE", std::make_shared<CachingUTF32LE>() },
+-    { "UTF-32BE", std::make_shared<CachingUTF32BE>() }
++    { "UTF-8",    std::make_shared</*Caching*/UTF8>()    },
++    { "UTF-16LE", std::make_shared</*Caching*/UTF16LE>() },
++    { "UTF-16BE", std::make_shared</*Caching*/UTF16BE>() },
++    { "UTF-32LE", std::make_shared</*Caching*/UTF32LE>() },
++    { "UTF-32BE", std::make_shared</*Caching*/UTF32BE>() }
+   }
+ {}
+ 
+@@ -104,5 +104,6 @@ std::shared_ptr<Encoder> EncoderFactory::get(const std::string& chain) {
+     }
+   }
+ 
+-  return std::shared_ptr<Encoder>(new CachingEncoder(std::move(enc)));
++  //return std::shared_ptr<Encoder>(new CachingEncoder(std::move(enc)));
++  return std::shared_ptr<Encoder>(std::move(enc));
+ }
+diff --git a/src/lib/instructions.cpp b/src/lib/instructions.cpp
+index c0a6a97..0d7e67f 100644
+--- a/src/lib/instructions.cpp
++++ b/src/lib/instructions.cpp
+@@ -38,6 +38,15 @@ std::ostream& operator<<(std::ostream& out, const HexCode<uint32_t>& hex) {
+   return out;
+ }
+ 
++std::string as_address(Instruction const &instr) {
++	std::ostringstream	buf;
++	Instruction const *	next{ &instr + 1 };
++	uint32_t			addr{ *reinterpret_cast<const uint32_t*>(next) };
++
++	buf << " 0x" << HexCode<uint32_t>(addr) << '/' << std::dec << next->Op.Vertex;
++	return buf.str();
++}
++
+ std::string testNot(const byte flags) {
+   return flags & Instruction::NEGATE ? "not ": "";
+ }
+@@ -66,13 +75,13 @@ std::string Instruction::toString() const {
+     buf << "BitVector";
+     break;
+   case JUMP_OP:
+-    buf << "Jump 0x" << HexCode<uint32_t>(*reinterpret_cast<const uint32_t*>(this+1)) << '/' << std::dec << (*reinterpret_cast<const uint32_t*>(this+1));
++    buf << "Jump" << as_address(*this);
+     break;
+   case JUMP_TABLE_RANGE_OP:
+     buf << "JmpTblRange 0x" << HexCode<byte>(Op.T2.First) << "/'" << Op.T2.First << "'-0x" << HexCode<byte>(Op.T2.Last) << "/'" << Op.T2.Last << '\'';
+     break;
+   case FORK_OP:
+-    buf << "Fork 0x" << HexCode<uint32_t>(*reinterpret_cast<const uint32_t*>(this+1)) << '/' << std::dec << (*reinterpret_cast<const uint32_t*>(this+1));
++    buf << "Fork" << as_address(*this);
+     break;
+   case CHECK_HALT_OP:
+     buf << "CheckHalt 0x" << HexCode<uint32_t>(Op.Offset) << '/' << std::dec << Op.Offset;
+@@ -95,6 +104,9 @@ std::string Instruction::toString() const {
+   default:
+     buf << "* UNRECOGNIZED *";
+   };
++  if (Op.Vertex)
++	  buf << "  vertex " << Op.Vertex;
++
+   ret = buf.str();
+   return ret;
+ }
+diff --git a/src/lib/nfabuilder.cpp b/src/lib/nfabuilder.cpp
+index 27dcad0..2f6d836 100644
+--- a/src/lib/nfabuilder.cpp
++++ b/src/lib/nfabuilder.cpp
+@@ -29,36 +29,36 @@
+ #include <cctype>
+ 
+ 
+-// static std::ostream& operator<<(std::ostream& out, const InListT& list) {
+-//   out << '[';
+-//   for (InListT::const_iterator it(list.begin()); it != list.end(); ++it) {
+-//     if (it != list.begin()) {
+-//       out << ", ";
+-//     }
+-//     out << *it;
+-//   }
+-//   out << ']';
+-//   return out;
+-// }
+-
+-// static std::ostream& operator<<(std::ostream& out, const OutListT& list) {
+-//   out << '[';
+-//   for (OutListT::const_iterator i(list.begin()); i != list.end(); ++i) {
+-//     if (i != list.begin()) {
+-//       out << ", ";
+-//     }
+-
+-//     out << '(' << i->first << ',' << i->second << ')';
+-//   }
+-//   out << ']';
+-//   return out;
+-// }
+-
+-// static std::ostream& operator<<(std::ostream& out, const Fragment& f) {
+-//   out << "in " << f.InList << ", out " << f.OutList
+-//       << ", skip " << f.Skippable;
+-//   return out;
+-// }
++ static std::ostream& operator<<(std::ostream& out, const InListT& list) {
++   out << '[';
++   for (InListT::const_iterator it(list.begin()); it != list.end(); ++it) {
++     if (it != list.begin()) {
++       out << ", ";
++     }
++     out << *it;
++   }
++   out << ']';
++   return out;
++ }
++
++ static std::ostream& operator<<(std::ostream& out, const OutListT& list) {
++   out << '[';
++   for (OutListT::const_iterator i(list.begin()); i != list.end(); ++i) {
++     if (i != list.begin()) {
++       out << ", ";
++     }
++
++     out << '(' << i->first << ',' << i->second << ')';
++   }
++   out << ']';
++   return out;
++ }
++
++ static std::ostream& operator<<(std::ostream& out, const Fragment& f) {
++   out << "in " << f.InList << ", out " << f.OutList
++       << ", skip " << f.Skippable;
++   return out;
++ }
+ 
+ NFABuilder::NFABuilder():
+   CurLabel(0),
+@@ -183,6 +183,8 @@ void NFABuilder::dot(const ParseNode&) {
+ void NFABuilder::charClass(const ParseNode& n) {
+   const UnicodeSet uset(n.Set.CodePoints & Enc->validCodePoints());
+ 
++  std::cout << "uset: " << uset << "\nn.Set.CodePoints: " << n.Set.CodePoints << "\nEnc->validCodePoints():" << Enc->validCodePoints() << "\n";
++
+   if (uset.none()) {
+     if (!n.Set.Breakout.Additive || n.Set.Breakout.Bytes.none()) {
+       THROW_RUNTIME_ERROR_WITH_CLEAN_OUTPUT(
+@@ -231,12 +233,39 @@ void NFABuilder::charClass(const ParseNode& n) {
+       }
+     }
+ 
+-    ByteSet bs;
++	auto	trans_type{ [](TransitionType t) {
++									switch (t) {
++										#define	ST_TYPE( x )	case x##StateType: return #x
++											ST_TYPE(Byte);
++											ST_TYPE(Either);
++											ST_TYPE(Range);
++											ST_TYPE(ByteSet);
++										#undef	ST_TYPE
++									}
++									return "???";
++								}
++							};
++	auto	dumpb{[](char const *title, size_t val, ByteSet const & enc, int32_t b) {
++								std::cout << title << ": " << val << ", enc[" << b << "]:\n";
++								std::cout << "  " << enc << "\n";
++							}};
++	auto	dump{ [](char const* title, size_t val, const std::vector<ByteSet>& enc) {
++								std::cout << title << ": " << val << ", enc:\n";
++								for (auto const& e : enc)
++									std::cout << "  " << e << "\n";
++							} };
++	ByteSet bs;
+     TempFrag.reset(n);
+ 
++	std::cout << "TempEncRanges:\n";
++	for(size_t range_no{0}; range_no < TempEncRanges.size(); ++range_no)
++		dump("range", range_no, TempEncRanges[range_no]);
++
++	std::cout << "\n";
++
+     // create a graph from the collapsed ranges
+     for (const std::vector<ByteSet>& enc : TempEncRanges) {
+-      NFA::VertexDescriptor head, tail;
++      NFA::VertexDescriptor tail;
+ 
+       //
+       // find a suffix of enc in this fragment
+@@ -258,7 +287,8 @@ void NFABuilder::charClass(const ParseNode& n) {
+ 
+         // walk backwards until a transition mismatch
+         for (--b; b >= 0; --b) {
+-          head = 0;
++		  NFA::VertexDescriptor head = 0;
++
+           for (const NFA::VertexDescriptor h : Fsm->inVertices(tail)) {
+             (*Fsm)[h].Trans->getBytes(bs);
+             if (bs == enc[b]) {
+@@ -268,6 +298,7 @@ void NFABuilder::charClass(const ParseNode& n) {
+             head = 0;
+           }
+ 
++		  dumpb("head", head, enc[b], b);
+           if (!head) {
+             // tail is as far back as we can go
+             break;
+@@ -277,20 +308,26 @@ void NFABuilder::charClass(const ParseNode& n) {
+       else {
+         // no match, build a new tail
+         tail = Fsm->addVertex();
+-        (*Fsm)[tail].Trans = Fsm->TransFac->getSmallest(enc[b--]);
++		Transition * trans = Fsm->TransFac->getSmallest(enc[b--]);
++		(*Fsm)[tail].Trans = trans;
+         TempFrag.OutList.emplace_back(tail, 0);
+-      }
++		dumpb("tail", tail, enc[b+1], b + 1);
++		std::cout << "Trans " << trans_type(trans->type()) << ": " << trans->label() << "\n";
++	  }
+ 
+       //
+       // build from the start of enc to meet the existing suffix
+       //
+ 
+       for ( ; b >= 0; --b) {
+-        head = Fsm->addVertex();
+-        (*Fsm)[head].Trans = Fsm->TransFac->getSmallest(enc[b]);
++		NFA::VertexDescriptor head = Fsm->addVertex();
++		Transition * trans = Fsm->TransFac->getSmallest(enc[b]);
++		(*Fsm)[head].Trans = trans;
+         Fsm->addEdge(head, tail);
+-        tail = head;
+-      }
++		dumpb("new tail", head, enc[b], b);
++		std::cout << "Trans " << trans_type(trans->type()) << " from " << tail << " to " << head << ": " << trans->label() << "\n";
++		tail = head;
++	  }
+ 
+       TempFrag.InList.push_back(tail);
+     }
+@@ -437,7 +474,6 @@ void NFABuilder::finish(const ParseNode& n) {
+     Fragment& start(Stack.top());
+ 
+     for (OutListT::const_iterator i(start.OutList.begin()); i != start.OutList.end(); ++i) {
+-      // std::cout << "marking " << *it << " as a match" << std::endl;
+       NFA::VertexDescriptor v = i->first;
+       if (0 == v) { // State 0 is not allowed to be a match state; i.e. 0-length REs are not allowed
+         reset();
+@@ -447,9 +483,8 @@ void NFABuilder::finish(const ParseNode& n) {
+         NFA::Vertex& final((*Fsm)[v]);
+         final.Label = CurLabel;
+         final.IsMatch = true;
+-      }
++	  }
+     }
+-    // std::cout << "final is " << final << std::endl;
+     IsGood = true;
+     Stack.pop();
+   }
+diff --git a/src/lib/program.cpp b/src/lib/program.cpp
+index f20f099..3f6e693 100644
+--- a/src/lib/program.cpp
++++ b/src/lib/program.cpp
+@@ -17,6 +17,7 @@
+ */
+ 
+ #include "program.h"
++#include "byteset.h"
+ 
+ #include <cstring>
+ #include <iomanip>
+@@ -58,34 +59,42 @@ ProgramPtr Program::unmarshall(void* buf, size_t len) {
+   return ProgramPtr(p, [](Program*){});
+ }
+ 
+-std::ostream& printIndex(std::ostream& out, uint32_t i) {
+-  out << std::setfill('0') << std::hex << std::setw(8) << i << ' ';
++std::ostream& printIndex(std::ostream& out, uint32_t i, uint32_t v) {
++	if (v)
++		out << "-------- Vertex " << v << "\n";
++	out << std::setfill('0') << std::hex << std::setw(8) << i << ' ';
+   return out;
+ }
+ 
+ std::ostream& operator<<(std::ostream& out, const Program& prog) {
+   for (uint32_t i = 0; i < prog.size(); ++i) {
+-    printIndex(out, i) << prog[i] << '\n';
++	Instruction const& instr{ prog[i] };
+ 
+-    if (prog[i].OpCode == BIT_VECTOR_OP) {
++    printIndex(out, i, instr.Op.Vertex) << instr << '\n';
++
++    if (instr.OpCode == BIT_VECTOR_OP) {
+       for (uint32_t j = 1; j < 9; ++j) {
+         out << std::hex << std::setfill('0') << std::setw(8)
+-            << i + j << '\t' << *(uint32_t*)(&prog[i]+j) << '\n';
++            << i + j << '\t' << *(uint32_t*)(&instr+j) << '\n';
+       }
+ 
+       out << std::dec;
++	  ByteSet const& byte_set{ (*reinterpret_cast<const ByteSet* const>(&instr + 1)) };
++	  out << "         " << byte_set << "\n";
++
+       i += 8;
+     }
+-    else if (prog[i].OpCode == JUMP_TABLE_RANGE_OP) {
+-      const uint32_t start = prog[i].Op.T2.First, end = prog[i].Op.T2.Last;
++    else if (instr.OpCode == JUMP_TABLE_RANGE_OP) {
++      const uint32_t start = instr.Op.T2.First, end = instr.Op.T2.Last;
+       for (uint32_t j = start; j <= end; ++j) {
+         ++i;
+-        printIndex(out, i) << std::setfill(' ') << std::setw(3) << j << ": " << reinterpret_cast<const uint32_t&>(prog[i]) << '\n';
++        printIndex(out, i, instr.Op.Vertex) << std::setfill(' ') << std::setw(3) << j << ": " << reinterpret_cast<const uint32_t&>(instr) << '\n';
+       }
+     }
+-    else if (prog[i].OpCode == JUMP_OP || prog[i].OpCode == FORK_OP) {
++    else if (instr.OpCode == JUMP_OP || instr.OpCode == FORK_OP) {
+       ++i;
+-      printIndex(out, i) << reinterpret_cast<const uint32_t&>(prog[i]) << '\n';
++	  const uint32_t& addr{ reinterpret_cast<const uint32_t&>(prog[i]) };
++      printIndex(out, i, instr.Op.Vertex) << addr << " vertex " << prog[addr].Op.Vertex <<  '\n';
+     }
+   }
+ 
+diff --git a/src/lib/states.cpp b/src/lib/states.cpp
+index 0c65c5e..ab68dea 100644
+--- a/src/lib/states.cpp
++++ b/src/lib/states.cpp
+@@ -25,7 +25,7 @@
+ 
+ void printByte(std::ostream& out, byte b) {
+   if (std::isgraph(b)) {
+-    out << (char) b;
++    out << '\'' << (char) b << '\'';
+   }
+   else {
+     out << "\\x" << std::setfill('0') << std::setw(2)
+@@ -34,10 +34,13 @@ void printByte(std::ostream& out, byte b) {
+ }
+ 
+ void printRange(std::ostream& out, byte beg, byte end) {
++	if(out.tellp() > 0)
++		out << ", ";
++
+   printByte(out, beg);
+ 
+   if (end - beg > 1) {
+-    out << '-';
++    out << " - ";
+   }
+ 
+   if (end != beg) {
+diff --git a/src/lib/utility.cpp b/src/lib/utility.cpp
+index 6c13632..2b7648d 100644
+--- a/src/lib/utility.cpp
++++ b/src/lib/utility.cpp
+@@ -105,7 +105,7 @@ std::pair<uint32_t,std::bitset<256*256>> bestPair(const NFA& graph) {
+     }
+   );
+ 
+-  return {i-b.begin(), *i};
++  return {static_cast<uint32_t>(i-b.begin()), *i};
+ }
+ 
+ std::vector<std::vector<NFA::VertexDescriptor>> pivotStates(NFA::VertexDescriptor source, const NFA& graph) {
+diff --git a/src/lib/vm.cpp b/src/lib/vm.cpp
+index f576b23..876b9f0 100644
+--- a/src/lib/vm.cpp
++++ b/src/lib/vm.cpp
+@@ -26,9 +26,10 @@
+ #include <iomanip>
+ #include <iostream>
+ 
++
+ std::ostream& operator<<(std::ostream& out, const Thread& t) {
+-  out << "{ \"PC\":" << std::hex << t.PC
+-      << ", \"Label\":" << std::dec << t.Label
++  out << "    { \"PC\":" << std::hex << t.PC
++      << ", \"Label\":" << std::dec << (t.Label == Thread::NOLABEL ? -1 : t.Label)
+       #ifdef LBT_TRACE_ENABLED
+       << ", \"Id\":" << t.Id
+       #endif
+@@ -52,8 +53,8 @@ void Vm::close_init_epsilon_json(std::ostream& out) const {
+ 
+ void Vm::open_frame_json(std::ostream& out, uint64_t offset, const byte* const cur) {
+   if (BeginDebug <= offset && offset < EndDebug) {
+-    out << "{\"offset\":" << offset << ", \"byte\":" << (uint32_t) *cur
+-        << ", \"num\":" << Active.size() << ", \"list\":[";
++    out << "{\"offset\":" << offset << ", \"byte\":" << (uint32_t) *cur << "(" << *cur << ")"
++        << ", \"num\":" << Active.size() << ", \"list\":[\n";
+     first_thread_json = true;
+   }
+ }
+@@ -73,7 +74,7 @@ void Vm::pre_run_thread_json(std::ostream& out, uint64_t offset,
+       state |= Thread::BORN;
+     }
+ 
+-    thread_json(out, t, base, state);
++    thread_json(out, t, base, (Thread::ThreadLife) state);
+   }
+ }
+ 
+@@ -85,31 +86,70 @@ void Vm::post_run_thread_json(std::ostream& out, uint64_t offset,
+       state |= Thread::DIED;
+     }
+ 
+-    thread_json(out, t, base, state);
++    thread_json(out, t, base, (Thread::ThreadLife) state);
+   }
+ }
+ 
+ void Vm::thread_json(std::ostream& out, const Thread& t,
+-                     const Instruction* const base, byte state) {
++                     const Instruction* const base, Thread::ThreadLife state) {
+   // put commas between consecutive threads
+   if (first_thread_json) {
+     first_thread_json = false;
+   }
+   else {
+-    out << ", ";
++    out << "\n";
+   }
+ 
+   t.output_json(out, base, state);
+ }
+ 
+-void Thread::output_json(std::ostream& out, const Instruction* const base, byte state) const {
+-  out << "{ \"Id\":" << Id
+-      << ", \"PC\":" << (PC ? PC - base : -1)
+-      << ", \"Label\":" << Label
++char const * op_code(OpCodes op) {
++	switch (op)	{
++#define	OP_CASE( x )	case x##_OP:	return #x;
++		OP_CASE(JUMP_TABLE_RANGE);
++		OP_CASE(BYTE);
++		OP_CASE(BIT_VECTOR);
++		OP_CASE(EITHER);
++		OP_CASE(RANGE);
++		OP_CASE(ANY);
++		OP_CASE(FINISH);
++		OP_CASE(FORK);
++		OP_CASE(JUMP);
++		OP_CASE(CHECK_HALT);
++		OP_CASE(LABEL);
++		OP_CASE(MATCH);
++		OP_CASE(HALT);
++		OP_CASE(ADJUST_START);
++#undef	OP_CASE
++	}
++	return "??????";
++}
++
++std::string thread_life(Thread::ThreadLife state) {
++	std::string	result;
++#define	CHK_STATE( x )	if(state & Thread::x)	result += " " #x;
++	CHK_STATE(BORN);
++	CHK_STATE(PRERUN);
++	CHK_STATE(POSTRUN);
++	CHK_STATE(DIED);
++	return result;
++};
++
++void Thread::output_json(std::ostream& out, const Instruction* const base, ThreadLife state) const {
++	int32_t	label = Label;
++	int64_t end = End;
++
++	if (label == (int32_t)Thread::NOLABEL) label = Label;
++	if (end == (int64_t)Thread::NONE) end = End;
++
++  out << "    { \"Id\":" << Id
++      << ", \"PC\":" << std::setw(4) << std::hex << (PC ? PC - base : -1) << std::dec
++	  << ", \"Vertex\":" << base->Op.Vertex
++      << ", \"Label\":" << label
+       << ", \"Start\":" << Start
+-      << ", \"End\":" << End
+-      << ", \"state\":" << (uint32_t) state
+-      << ", \"op\":" << (PC ? PC->OpCode : 0)
++      << ", \"End\":" << end
++      << ", \"state\":" << thread_life(state)
++      << ", \"op\":" << op_code(PC ? PC->OpCode : JUMP_TABLE_RANGE_OP)
+       << " }";
+ }
+ #endif
+@@ -176,7 +216,7 @@ void Vm::reset() {
+   CurHitFn = nullptr;
+ 
+   #ifdef LBT_TRACE_ENABLED
+-  NextId = 1;
++//  NextId = 1;
+   #endif
+ }
+ 
+@@ -191,12 +231,22 @@ inline void Vm::_markLive(const uint32_t label) {
+ 
+ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t, const byte* const cur) const {
+   const Instruction& instr = *t->PC;
++  std::ostream		log(std::clog.rdbuf());
++
++  //std::ios_base::fmtflags f(std::clog.flags());
++  //std::clog << "\n_execute: " << std::hex << (t->PC - base) << " (" << std::dec << (uint32_t) *cur << ") " << instr << "\n";
++  //std::clog.flags(f);
++
++  log << "Thread " << t->Id << ": vertex " << std::hex << instr.Op.Vertex << ": " << std::setw(4) << (uint32_t)*cur;
+ 
+   switch (instr.OpCode) {
+   case JUMP_TABLE_RANGE_OP:
++	log << " in [" << (uint32_t)instr.Op.T2.First << "-" << (uint32_t)instr.Op.T2.Last << "]? ";
++
+     if (instr.Op.T2.First <= *cur && *cur <= instr.Op.T2.Last) {
+       const uint32_t addr = *reinterpret_cast<const uint32_t* const>(t->PC + 1 + (*cur - instr.Op.T2.First));
+-      if (addr) {
++	  log << "yes\n";
++	  if (addr) {
+         t->jump(base, addr);
+         return true;
+       }
+@@ -204,34 +254,46 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t,
+     break;
+ 
+   case BYTE_OP:
++	log << " is " << ((instr.Op.T1.Flags & Instruction::NEGATE) ? "NOT " : "") << (uint32_t)instr.Op.T1.Byte << "? ";
+     if ((*cur == instr.Op.T1.Byte) ^ (instr.Op.T1.Flags & Instruction::NEGATE)) {
+-      t->advance(InstructionSize<BYTE_OP>::VAL);
++	  log << "yes\n";
++	  t->advance(InstructionSize<BYTE_OP>::VAL);
+       return true;
+     }
+     break;
+ 
+   case BIT_VECTOR_OP:
+-    if ((*reinterpret_cast<const ByteSet* const>(t->PC + 1))[*cur]) {
+-      t->advance(InstructionSize<BIT_VECTOR_OP>::VAL);
+-      return true;
+-    }
+-    break;
++  {
++	  ByteSet const& byte_set{ (*reinterpret_cast<const ByteSet* const>(t->PC + 1)) };
++	  log << " is belong to " << byte_set << "? ";
++	  if ((*reinterpret_cast<const ByteSet* const>(t->PC + 1))[*cur]) {
++		  log << "yes\n";
++		  t->advance(InstructionSize<BIT_VECTOR_OP>::VAL);
++		  return true;
++	  }
++	  break;
++  }
+ 
+   case EITHER_OP:
++	log << " is " << ((instr.Op.T2.Flags & Instruction::NEGATE) ? "NOT " : "") << (uint32_t)instr.Op.T2.First << " or " << (uint32_t)instr.Op.T2.Last << "? ";
+     if ((*cur == instr.Op.T2.First || *cur == instr.Op.T2.Last) ^ (instr.Op.T2.Flags & Instruction::NEGATE)) {
++	  log << "yes\n";
+       t->advance(InstructionSize<EITHER_OP>::VAL);
+       return true;
+     }
+     break;
+ 
+   case RANGE_OP:
++	log << " is " << ((instr.Op.T2.Flags & Instruction::NEGATE) ? "NOT " : "") << " in [" << (uint32_t)instr.Op.T2.First << "-" << (uint32_t)instr.Op.T2.Last << "]? ";
+     if ((instr.Op.T2.First <= *cur && *cur <= instr.Op.T2.Last) ^ (instr.Op.T2.Flags & Instruction::NEGATE)) {
++	  log << "yes\n";
+       t->advance(InstructionSize<RANGE_OP>::VAL);
+       return true;
+     }
+     break;
+ 
+   case ANY_OP:
++	log << " is any...\n";
+     t->advance(InstructionSize<ANY_OP>::VAL);
+     return true;
+ 
+@@ -239,6 +301,9 @@ inline bool Vm::_execute(const Instruction* const base, ThreadList::iterator t,
+     return true;
+   }
+ 
++  t->PC = 0;
++  std::clog << "no, thread " << t->Id << " dies\n";
++
+   // Die.
+   return false;
+ }
+@@ -260,6 +325,9 @@ inline bool Vm::_liveCheck(const uint64_t start, const uint32_t label) const {
+ template <uint32_t X>
+ inline bool Vm::_executeEpsilon(const Instruction* const base, ThreadList::iterator t, const uint64_t offset) {
+   const Instruction& instr = *t->PC;
++  std::ostream		log(std::clog.rdbuf());
++
++//  std::clog << "_executeEpsilon: " << instr << "\n";
+ 
+   switch (instr.OpCode) {
+   case FINISH_OP:
+@@ -329,23 +397,30 @@ inline bool Vm::_executeEpsilon(const Instruction* const base, ThreadList::itera
+       *t = f;
+ 
+       #ifdef LBT_TRACE_ENABLED
+-      new_thread_json.insert(t->Id = NextId++);
++      new_thread_json.insert(t->Id = ++NextId);
+       #endif
++	  log << "Thread " << f.Id << " fork new thread " << t->Id << ": ";
+     }
+ 
+   case JUMP_OP:
++  {
++	if(instr.OpCode== JUMP_OP)
++	  log << "Thread " << t->Id << ": jump to ";
++	uint32_t offset{ *reinterpret_cast<const uint32_t* const>(t->PC + 1) };
++	log << "vertex " << std::hex << base[offset].Op.Vertex << "\n";
+     t->jump(base, *reinterpret_cast<const uint32_t* const>(t->PC+1));
+     return true;
++  }
+ 
+   case CHECK_HALT_OP:
+     {
+       if (CheckLabels.find(instr.Op.Offset)) {
+-        // another thread has the lock, we die
++		//std::cout << "CHECK_HALT_OP: another thread has the lock, we die\n";
+         t->PC = 0;
+         return false;
+       }
+       else if (!_liveCheck(t->Start, t->Label)) {
+-        // nothing blocks us, we take the lock
++		//std::cout << "CHECK_HALT_OP: nothing blocks us, we take the lock\n";
+         CheckLabels.insert(instr.Op.Offset);
+       }
+ 
+@@ -441,7 +516,7 @@ inline void Vm::_executeNewThreads(const Instruction* const base, ThreadList::it
+     Active.emplace_back(
+       t->PC, Thread::NOLABEL,
+       #ifdef LBT_TRACE_ENABLED
+-      NextId++,
++      ++NextId,
+       #endif
+       offset, Thread::NONE
+     );
+@@ -453,41 +528,44 @@ inline void Vm::_executeNewThreads(const Instruction* const base, ThreadList::it
+ 
+   for (t = Active.begin() + oldsize; t != Active.end(); ++t) {
+     _executeThread(base, t, cur, offset);
+-    // ++count;
++     //++count;
+   }
+ }
+ 
+ inline void Vm::_executeFrame(const std::bitset<256*256>& filter, ThreadList::iterator t, const Instruction* const base, const byte* const cur, const uint64_t offset) {
+   // run old threads at this offset
+-  // uint32_t count = 0;
++   uint32_t count = 0;
++   std::ostream	log(std::clog.rdbuf());
++
++  log << "offset: " << offset << " test " << std::setw(2) << std::hex << std::showbase << std::setfill('0') << (uint32_t)*cur << "\n";
+ 
+   for ( ; t != Active.end(); ++t) {
+     _executeThread(base, t, cur, offset);
+-    // ++count;
++     ++count;
+   }
+ 
+   // create new threads at this offset
+   if (filter[*reinterpret_cast<const uint16_t* const>(cur+Prog->FilterOff)]) {
+     _executeNewThreads(base, t, cur, offset);
+   }
+-  // ThreadCountHist.resize(count + 1, 0);
+-  // ++ThreadCountHist[count];
++   ThreadCountHist.resize(count + 1, 0);
++   ++ThreadCountHist[count];
+ }
+ 
+ inline void Vm::_executeFrame(ThreadList::iterator t, const Instruction* const base, const byte* const cur, const uint64_t offset) {
+   // run old threads at this offset
+-  // uint32_t count = 0;
++   uint32_t count = 0;
+ 
+   for ( ; t != Active.end(); ++t) {
+     _executeThread(base, t, cur, offset);
+-    // ++count;
++     ++count;
+   }
+ 
+   // create new threads at this offset
+   _executeNewThreads(base, t, cur, offset);
+ 
+-  // ThreadCountHist.resize(count + 1, 0);
+-  // ++ThreadCountHist[count];
++   ThreadCountHist.resize(count + 1, 0);
++   ++ThreadCountHist[count];
+ }
+ 
+ inline void Vm::_cleanup() {
+@@ -674,15 +752,15 @@ void Vm::closeOut(HitCallback hitFn, void* userData) {
+       }
+     }
+   }
+-  // std::stringstream buf;
+-  // buf << "{\"threads\":[";
+-  // for (unsigned int i = 0; i < ThreadCountHist.size(); ++i) {
+-  //   if (i > 0) {
+-  //     buf << ",";
+-  //   }
+-  //   buf << ThreadCountHist[i];
+-  // }
+-  // buf << "]}\n";
+-  // std::cerr << buf.str();
+-  // ThreadCountHist.clear();
++   std::stringstream buf;
++   buf << "{\"threads\":[";
++   for (unsigned int i = 0; i < ThreadCountHist.size(); ++i) {
++     if (i > 0) {
++       buf << ",";
++     }
++     buf << ThreadCountHist[i];
++   }
++   buf << "]}\n";
++   std::cerr << buf.str();
++   ThreadCountHist.clear();
+ }
