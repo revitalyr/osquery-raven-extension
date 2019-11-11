@@ -2,6 +2,11 @@
 #include "MemoryRegions.h"
 
 namespace finder {
+	std::ostream& operator<<(std::ostream& ostr, ByteRange const& range) {
+		std::copy(range.begin(), range.end(), std::ostream_iterator<ByteRange::value_type>(ostr, ""));
+		return ostr;
+	}
+
 	MemoryRegion::MemoryRegion(AnsiString const& s)
 		: ByteRange(reinterpret_cast<ByteRange::value_type const *>(&*s.begin()), 
 					reinterpret_cast<ByteRange::value_type const *>(&*s.begin() + s.length()))

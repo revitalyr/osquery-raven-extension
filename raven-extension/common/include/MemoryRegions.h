@@ -1,5 +1,7 @@
 ﻿//MemoryRegions.h
 #pragma once
+#include <ostream>
+
 #include <boost/range/iterator_range.hpp>
 #include <boost/iostreams/device/mapped_file.hpp>
 #include <boost/iostreams/stream_buffer.hpp>
@@ -8,6 +10,8 @@
 
 namespace finder {
 	using	ByteRange = boost::iterator_range<const unsigned char*>;
+
+	std::ostream &	operator<<(std::ostream &ostr, ByteRange const &range);
 
 	struct	MemoryRegion
 		: public ByteRange
