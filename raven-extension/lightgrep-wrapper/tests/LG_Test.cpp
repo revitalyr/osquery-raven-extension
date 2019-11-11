@@ -46,7 +46,7 @@ struct LG_Test
 Patterns		PATTERNS{ { u8"[^0-9]{2}" } };
 WideString		TO_SEARCH{ L"*12" };
 
-TEST_F(LG_Test, NotADigitUTF16BE) {
+TEST_F(LG_Test, DISABLED_NotADigitUTF16BE) {
 	AnsiStringArray	encodings{ u8"UTF-16BE" };
 	MemoryRegion	search_region{ TO_SEARCH };
 	CallbackImpl	cb(encodings, PATTERNS);
@@ -58,7 +58,7 @@ TEST_F(LG_Test, NotADigitUTF16BE) {
 	EXPECT_EQ(cb._hit_count[0], 0);
 }
 
-TEST_F(LG_Test, NotADigitUTF16LE) {
+TEST_F(LG_Test, DISABLED_NotADigitUTF16LE) {
 	AnsiStringArray	encodings{ u8"UTF-16LE" };
 	MemoryRegion	search_region{ TO_SEARCH };
 	CallbackImpl	cb(encodings, PATTERNS);
@@ -70,7 +70,7 @@ TEST_F(LG_Test, NotADigitUTF16LE) {
 	EXPECT_EQ(cb._hit_count[0], 0);
 }
 
-TEST_F(LG_Test, NotADigitUTF32LE) {
+TEST_F(LG_Test, DISABLED_NotADigitUTF32LE) {
 	using namespace raven_utils_ns;
 	AnsiStringArray	encodings{ u8"UTF-32LE" };
 	MemoryRegion	search_region{ UniConv{ encodings[0] }.fromUTF16LE(TO_SEARCH) };

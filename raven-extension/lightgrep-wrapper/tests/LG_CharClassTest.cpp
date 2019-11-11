@@ -198,7 +198,7 @@ struct CrackVM {
 	}
 };
 
-TEST(LG_CharClassTest, ProgramNotDigitUTF16LE) {
+TEST(LG_CharClassTest, DISABLED_ProgramNotDigitUTF16LE) {
 	NFA				nfa16{ 1 };
 	ParseTree		tree16;
 	ProgramPtr		program;

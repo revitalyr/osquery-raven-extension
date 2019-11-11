@@ -206,5 +206,5 @@ struct ParamHelper {
 };
 
 ParamHelper	g_param_helper;
-INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest, ::testing::ValuesIn(g_params), g_param_helper);
+//INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest, ::testing::ValuesIn(g_params), g_param_helper);
 
