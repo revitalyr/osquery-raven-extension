@@ -37,3 +37,4 @@ USER dev
 ENV HOME /home/dev
 WORKDIR $HOME
 RUN mkdir $HOME/osquery
+RUN (bash -c "wget https://github.com/Kitware/CMake/releases/download/v3.15.3/cmake-3.15.3.tar.gz && tar -xzvf cmake-3.15.3.tar.gz && pushd cmake-3.15.3 && ./configure && sudo make install && popd && rm -rf cmake-3.15.3*")

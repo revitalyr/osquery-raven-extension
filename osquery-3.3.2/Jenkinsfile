@@ -9,7 +9,7 @@ pipeline {
     stage('building') {
       steps {
         dir("osquery-3.3.2/docker") {
-          sh './docker_build.sh'
+          sh 'bash -c ./docker_build.sh'
         }
       }
     }

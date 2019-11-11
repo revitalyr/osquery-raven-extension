@@ -1,6 +1,10 @@
 #!/bin/bash
 pushd build_RelWithDebInfo/bin
-cp -f ../../../osquery-3.3.2/osquery/build/`uname -s`/osquery/osqueryi .
+OS=`uname -s`
+if [ "$OS" == "Linux" ]; then
+    OS=${OS,,}
+fi
+cp -f ../../../osquery-3.3.2/osquery/build/${OS}/osquery/osqueryi .
 PATH=`pwd`:$PATH
 ./lightgrep_wrapper_tests --gtest_output=xml:sysinfo.xml
 popd
