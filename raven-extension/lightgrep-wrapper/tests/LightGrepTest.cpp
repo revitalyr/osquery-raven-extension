@@ -56,7 +56,7 @@ AnsiString	to_string(PatternDef const& pat_def) {
 	std::ostringstream	buf;
 
 	buf << "pattern '" << pat_def._pattern << "'"
-		<< ", encodings: " << to_string(pat_def._encodings)
+		<< ", encodings: " << to_string(pat_def._encodings, ",")
 		<< ", Kind: " << to_string(pat_def._kind)
 		<< ",  CaseSensitive: " << to_string(pat_def._case_sensitive) << '\n';
 
@@ -74,14 +74,9 @@ AnsiString	to_string(size_t v) {
 template<class Container, typename>
 AnsiString	to_string(Container const& container, const char * delim) {
 	std::ostringstream	buf;
-	bool				first = true;
 
-	for (auto const& item : container) {
-		if (first)		first = false;
-		else			buf << delim;
-
-		buf << to_string(item);
-	}
+	std::transform(container.begin(), container.end(), std::ostream_iterator<std::string>(buf, delim),
+					[](typename Container::value_type const & item) { return to_string(item); });
 
 	return buf.str();
 }
@@ -185,9 +180,9 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 							++_hit_count.at(keyword_index);
 							AnsiString	text{ region.begin() + start, region.begin() + end };
 
-							std::clog	<< "_hit_count[" << encoding(keyword_index) 
-										<< ": " << pattern(keyword_index) << "]: " << _hit_count[keyword_index] 
-										<< ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
+							//std::clog	<< "_hit_count[" << encoding(keyword_index) 
+							//			<< ": " << pattern(keyword_index) << "]: " << _hit_count[keyword_index] 
+							//			<< ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
 						}
 	};
 };
@@ -253,17 +248,17 @@ void fill_case(AnsiStringArray const& str_patterns, AnsiStringArray const& encod
 		patterns.push_back({ pat, encodings, kind, case_sens });
 
 	expected_hits.resize(hits_size);
-	data_holder.resize(search_area.length() * hits_size* max_char_size);
+	data_holder.resize(search_area.length() * hits_size * max_char_size);
 
 	for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
-		AnsiString const  &	encoding	{ encodings[enc_no] };
-		UniConv				uni_conv	{ encoding };
-		CharBuffer			chars		{ uni_conv.fromUTF8(search_area) };
+		AnsiString const  &	encoding{ encodings[enc_no] };
+		UniConv				uni_conv{ encoding };
+		CharBuffer			chars	{ uni_conv.fromUTF8(search_area) };
 
 		std::copy(chars.begin(), chars.end(), &data_holder[holder_offset]);
 		zones[enc_no]._encoding = encoding;
-		zones[enc_no]._data = MemoryRegion{ &data_holder[holder_offset], &data_holder[holder_offset + chars.size()] };
-		holder_offset += chars.size();
+		zones[enc_no]._data = MemoryRegion{ &data_holder[holder_offset], 
+											&data_holder[ (holder_offset += chars.size()) ] };
 	}
 
 	for (size_t pat_no = 0; pat_no < patterns.size(); ++pat_no) {
@@ -272,13 +267,13 @@ void fill_case(AnsiStringArray const& str_patterns, AnsiStringArray const& encod
 		UnicodeString		re_str	{ UnicodeString::fromUTF8(pattern._pattern) };
 		RegexMatcher		re		{ re_str, flags, status };
 		
-		ASSERT_TRUE(U_SUCCESS(status)) << "RegexMatcher fail";
+		ASSERT_TRUE(U_SUCCESS(status)) << "RegexMatcher fail: " << u_errorName(status);
 		for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
-			ASSERT_TRUE(U_SUCCESS(status)) << "ucnv_fromUnicode fail";
+			ASSERT_TRUE(U_SUCCESS(status)) << "ucnv_fromUnicode fail: " << u_errorName(status);
 
 			re.reset(u_str);
 			while (re.find(status)) {
-				ASSERT_TRUE(U_SUCCESS(status));
+				ASSERT_TRUE(U_SUCCESS(status)) << "re.find fail: " << u_errorName(status);
 				++expected_hits[pat_no * encodings_cnt + enc_no];
 			}
 		}
