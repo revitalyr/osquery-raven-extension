@@ -1,21 +1,65 @@
+
 #!/bin/bash
-docker build . -t osquery
+docker build -f Dockerfile -t osquery .
 rm -rf build ../osquery
 mkdir build && chmod a+w build
-docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery bash -c "bash << COMMANDS
+
+LAST_COMMIT=`git log -n 1 --format=%h ..`
+
+if [ -z "${GIT_BRANCH}" ]; then
+    BRANCH_NAME=`git symbolic-ref --short HEAD`
+else
+    BRANCH_NAME=`echo ${GIT_BRANCH} | cut -d / -f 2`
+fi
+
+# remove old containers (more than 10 days)
+# builded from other branch
+rm_old_images_except() {
+    BRANCH=$1
+    IMAGES=`docker images --format='{{.Repository}}:{{.Tag}} {{.CreatedSince}}' 'osquery-build-*' | grep -v osquery-build-$BRANCH`
+    if [[ ! -z $IMAGES ]]; then
+        while read -r l; do
+            IMAGE=`echo $l | cut -d' ' -f1`
+            AGO=$(date -d "$(echo $l | cut -d' ' -f2- | sed -e "s/^About an //")" +%s)
+            if [[ ! -z $AGO ]]; then
+                NOW=$(date -d "now" +%s)
+                DAYS=$((($NOW - $AGO) / 86400))
+                if [[ "$DAYS" -gt 10 ]]; then
+                    echo $IMAGE was created $DAYS ago and will be removed.
+                    docker rmi $IMAGE
+                fi
+            fi
+        done <<< "$IMAGES"
+    fi
+}
+
+# remove old images builded from other branches
+rm_old_images_except ${BRANCH_NAME}
+
+# build osquery if necessary
+OSQUERY_BUILD=$(docker images -q osquery-build-${BRANCH_NAME}:${LAST_COMMIT} 2> /dev/null)
+if [ -z "${OSQUERY_BUILD}" ]; then
+    # rm all old images
+    docker images | grep osquery-build-${BRANCH_NAME} | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build-${BRANCH_NAME}:{}
+    # make new one
+    rm -f osquery.tar
+    tar -cvf osquery.tar ../build.sh ../deps ../patches
+    docker build --force-rm=true -f Dockerfile.osquery-build -t osquery-build-${BRANCH_NAME}:${LAST_COMMIT} .
+    rm -f osquery.tar
+fi
+
+docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build-${BRANCH_NAME}:${LAST_COMMIT} bash -c "bash << COMMANDS
     set -ex
-    (wget https://github.com/Kitware/CMake/releases/download/v3.15.3/cmake-3.15.3.tar.gz && tar -xzvf cmake-3.15.3.tar.gz && pushd cmake-3.15.3 && ./configure && sudo make install && popd && rm -rf cmake-3.15.3*)
-    cp -r /osquery/* osquery
-    pushd osquery/osquery-3.3.2
-      ./build.sh
+    cp -r /osquery/* .
+    pushd osquery-3.3.2
       sudo cp osquery/build/linux/osquery/osqueryd /build/
       sudo objcopy --strip-debug /build/osqueryd
     popd
-    pushd osquery/third-party
+    pushd third-party
     ./build_all.sh cleanup
     ./build_all.sh
     popd
-    pushd osquery/raven-extension
+    pushd raven-extension
       rm -rf build
       mkdir build
       pushd build

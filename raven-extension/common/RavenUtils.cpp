@@ -317,3 +317,16 @@ bool ensure_folder_exist(FilePath const& dir)
 	}
 #endif //_LINUX
 } //namespace raven_utils_ns 
+
+std::ostream& operator<<(std::ostream& out, CharBuffer const& buf) {
+	boost::io::ios_flags_saver ifs(out);
+
+	for (auto c : buf) {
+		if (isgraph(c))
+			out << c;
+		else
+			out << std::hex << std::showbase << (uint8_t)c;
+	}
+
+	return out;
+}

@@ -181,10 +181,6 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		}
 
 		for (auto const& constraint : constraints.getAll(EQUALS)) {
-			patterns.emplace_back(finder::PatternDef { constraint, finder::PatternKind::FixedString, finder::CaseSensitive::Yes });
-		}
-
-		for (auto const& constraint : constraints.getAll(REGEXP)) {
 			patterns.emplace_back(finder::PatternDef{ constraint, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
 			if (patterns.size() != 1) {
 				LOG_ERROR("REGEXP must be unique");
@@ -192,10 +188,9 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			}
 		}
 	
-		AnsiStringArray		default_encodings{ "UTF-8" };
-		LG_ProgramOptions	prog_opts{ static_cast<char>(finder::Automaton::NFA) };
+		AnsiStringArray		encodings{ "UTF-8" };
 
-		if (auto err = lg->setup(patterns, default_encodings, prog_opts)) {
+		if (auto err = lg->setup(patterns, encodings, finder::Automaton::NFA)) {
 			LOG(ERROR) << "lightgrep->setup failed: '" << lg->to_string(err) << "'";
 			return res;
 		}
@@ -230,7 +225,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 					r[FLD_INPUT_FILE] = _input_file.string();
 				}
 				_res.push_back(r);
-				TRACE("Row: '" << to_string(r) << "'");
+				//TRACE("Row: '" << to_string(r) << "'");
 			}
 		} lightgrep_callback { res, patterns, input_file };
 		auto ram_callback = [&lg, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 

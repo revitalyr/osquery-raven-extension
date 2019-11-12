@@ -16,7 +16,7 @@ using		Rows = osquery::QueryData;
 
 #undef IN
 enum class Where {
-	EQ, IN, LIKE, REGEXP
+	EQ, IN
 };
 
 struct RavenMemLightgrepTest 
@@ -52,5 +52,6 @@ struct RavenMemLightgrepTest
 	static void		clean();
 	static
 		AnsiString	make_sql(AnsiStringArray const& patterns, Where expr);
-};
 
+	void			compare_qh(FilePath const& f, std::string qh);
+};

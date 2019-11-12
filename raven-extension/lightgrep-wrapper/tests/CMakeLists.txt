@@ -45,6 +45,7 @@ include_directories(
 if (WIN32)
   add_compile_definitions(
       U_STATIC_IMPLEMENTATION
+      $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
   )
   include_directories(
     ../../../third-party/icu/icu/include

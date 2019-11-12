@@ -21,7 +21,11 @@ include_directories(
   ../../third-party/lightgrep/lightgrep/include
 )
 
-if (UNIX)
+if (WIN32)
+  add_compile_definitions(
+	  $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
+  )
+elseif (UNIX)
   include_directories(
     /usr/local/osquery/include
   )

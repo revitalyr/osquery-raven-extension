@@ -1,6 +1,6 @@
 #pragma once
 
-#include <windows.h>
+#include <winioctl.h>
 
 #define PMEM_DEVICE_NAME L"pmem"
 #define PMEM_SERVICE_NAME L"pmem"

@@ -11,6 +11,8 @@ if (WIN32)
     OSQUERY_BUILD_PLATFORM=windows
     OSQUERY_BUILD_DISTRO=windows10
     _CRT_SECURE_NO_WARNINGS
+	WIN32
+	WIN32_LEAN_AND_MEAN
   )
 
   include_directories(
