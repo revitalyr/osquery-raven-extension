@@ -9,8 +9,6 @@
 #include "nfaoptimizer.h"
 #include "compiler.h"
 #include "program.h"
-#include "handles.h"
-#include "lightgrep/api.h"
 
 #define	private	friend struct CrackVM; private
 #include "vm.h"
@@ -143,7 +141,6 @@ TEST(LG_CharClassTest, CompareProgramsNotDigitUTF16LE) {
 
 	ASSERT_EQ(*program, *(prog->Impl));
 }
-#endif
 
 TEST(LG_CharClassTest, SearchNotDigitUTF16LE) {
 	LG_HPATTERNMAP		pmap{ lg_create_pattern_map(1) };
@@ -181,6 +178,7 @@ TEST(LG_CharClassTest, SearchNotDigitUTF16LE) {
 				   });
 	EXPECT_EQ(recd, false) << " REJECT_TEXT: '" << REJECT_TEXT << "', re: '" << RE_PATTERN << "'";
 }
+#endif
 
 struct CrackVM {
 	static void _executeFrame(Vm& vm, ProgramPtr program, CharBuffer const& search_area) {
