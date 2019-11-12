@@ -171,7 +171,7 @@ TEST(LG_CharClassTest, SearchNotDigitUTF16LE) {
 				   [](void* u_data, const LG_SearchHit* const ) { 
 						*reinterpret_cast<bool*> (u_data) = true; 
 				   });
-	EXPECT_EQ(recd, true) << " ACCEPT_TEXT: '" << ACCEPT_TEXT << "', re: '" << RE_PATTERN << "'";
+	EXPECT_EQ(recd, true) << " ACCEPT_TEXT: '" << ACCEPT_TEXT.data() << "', re: '" << RE_PATTERN << "'";
 
 	recd = false;
 	lg_starts_with(searcher, REJECT_TEXT.data(), REJECT_TEXT.data() + REJECT_TEXT.size(), 0,
@@ -179,7 +179,7 @@ TEST(LG_CharClassTest, SearchNotDigitUTF16LE) {
 				   [](void* u_data, const LG_SearchHit* const hit) {
 					   *reinterpret_cast<bool*> (u_data) = true;
 				   });
-	EXPECT_EQ(recd, false) << " REJECT_TEXT: '" << REJECT_TEXT << "', re: '" << RE_PATTERN << "'";
+	EXPECT_EQ(recd, false) << " REJECT_TEXT: '" << REJECT_TEXT.data() << "', re: '" << RE_PATTERN << "'";
 }
 
 struct CrackVM {
