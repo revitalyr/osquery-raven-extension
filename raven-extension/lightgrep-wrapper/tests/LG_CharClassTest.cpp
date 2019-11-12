@@ -182,6 +182,11 @@ TEST(LG_CharClassTest, SearchNotDigitUTF16LE) {
 	EXPECT_EQ(recd, false) << " REJECT_TEXT: '" << REJECT_TEXT.data() << "', re: '" << RE_PATTERN << "'";
 }
 
+#if 0
+//
+// Vm::_executeFrame, Vm::_cleanup()
+// is not defined under Linux (they are inline).
+//
 struct CrackVM {
 	static void _executeFrame(Vm& vm, ProgramPtr program, CharBuffer const& search_area) {
 		//std::cout << "'" << search_area << "'\n";
@@ -212,7 +217,7 @@ TEST(LG_CharClassTest, DISABLED_ProgramNotDigitUTF16LE) {
 	CrackVM::_executeFrame(vm, program, ACCEPT_TEXT);
 	CrackVM::_executeFrame(vm, program, REJECT_TEXT);
 }
-
+#endif
 
 TEST(LG_CharClassTest, TransitionNotDigitUTF16LE) {
 	NFA				nfa16{ 1 };
