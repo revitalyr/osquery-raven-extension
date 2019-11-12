@@ -24,7 +24,7 @@ struct LG_Test
 	using			Creator = boost::function<LightGrepPtr()>;
 	Creator			_creator;
 	LightGrepPtr	_worker;
-	LG_ErrorPtr		_err;
+	ErrorInfo::Ptr 	_err;
 
 	void SetUp() override {
 		using namespace boost;
@@ -51,10 +51,11 @@ TEST_F(LG_Test, DISABLED_NotADigitUTF16BE) {
 	MemoryRegion	search_region{ TO_SEARCH };
 	CallbackImpl	cb(encodings, PATTERNS);
 
-	EXPECT_FALSE((_err = _worker->setup(PATTERNS, encodings, Automaton::NFA)))
-		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
+	PATTERNS[0]._encodings = encodings;
+	EXPECT_FALSE((_err = _worker->setup(PATTERNS, Automaton::NFA)))
+		<< Ctrl(Color::FG_RED) << *_err << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_FALSE((_err = _worker->search(search_region, 0, cb)))
-		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
+		<< Ctrl(Color::FG_RED) << *_err << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_EQ(cb._hit_count[0], 0);
 }
 
@@ -63,10 +64,11 @@ TEST_F(LG_Test, DISABLED_NotADigitUTF16LE) {
 	MemoryRegion	search_region{ TO_SEARCH };
 	CallbackImpl	cb(encodings, PATTERNS);
 
-	EXPECT_FALSE((_err = _worker->setup(PATTERNS, encodings, Automaton::NFA)))
-		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
+	PATTERNS[0]._encodings = encodings;
+	EXPECT_FALSE((_err = _worker->setup(PATTERNS, Automaton::NFA)))
+		<< Ctrl(Color::FG_RED) << *_err << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_FALSE((_err = _worker->search(search_region, 0, cb)))
-		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
+		<< Ctrl(Color::FG_RED) << *_err << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_EQ(cb._hit_count[0], 0);
 }
 
@@ -76,10 +78,11 @@ TEST_F(LG_Test, DISABLED_NotADigitUTF32LE) {
 	MemoryRegion	search_region{ UniConv{ encodings[0] }.fromUTF16LE(TO_SEARCH) };
 	CallbackImpl	cb(encodings, PATTERNS);
 
-	EXPECT_FALSE((_err = _worker->setup(PATTERNS, encodings, Automaton::NFA)))
-		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
+	PATTERNS[0]._encodings = encodings;
+	EXPECT_FALSE((_err = _worker->setup(PATTERNS, Automaton::NFA)))
+		<< Ctrl(Color::FG_RED) << *_err << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_FALSE((_err = _worker->search(search_region, 0, cb)))
-		<< Ctrl(Color::FG_RED) << _worker->to_string(_err) << Ctrl(Color::FG_DEFAULT);;
+		<< Ctrl(Color::FG_RED) << *_err << Ctrl(Color::FG_DEFAULT);;
 	EXPECT_EQ(cb._hit_count[0], 0);
 }
 
