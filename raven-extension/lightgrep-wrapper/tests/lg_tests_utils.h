@@ -51,14 +51,16 @@ inline std::ostream& operator<<(std::ostream& str, std::future_status v) {
 	return str;
 }
 
-inline size_t	count(LG_Error const* err) {
-	size_t	cnt{ 0 };
+template<class Container, typename = typename Container::iterator >
+inline AnsiString	to_string(Container const& container, const char* delim = "\n") {
+	std::ostringstream	buf;
 
-	for (; err; err = err->Next)
-		++cnt;
+	std::transform(container.begin(), container.end(), std::ostream_iterator<std::string>(buf, delim),
+		[](typename Container::value_type const& item) { return to_string(item); });
 
-	return cnt;
+	return buf.str();
 }
+
 
 inline AnsiString	to_string(Duration const& v) {
 	std::stringstream	buf;
@@ -128,6 +130,7 @@ inline AnsiString	to_string(finder::PatternDef const& pat_def) {
 	std::ostringstream	buf;
 
 	buf << "pattern '" << pat_def._pattern << "'"
+		<< ", encodings: " << to_string(pat_def._encodings, ",")
 		<< ", Kind: " << to_string(pat_def._kind)
 		<< ",  CaseSensitive: " << to_string(pat_def._case_sensitive) << '\n';
 
@@ -140,20 +143,5 @@ inline AnsiString	to_string(AnsiString const& s) {
 
 inline AnsiString	to_string(size_t v) {
 	return std::to_string(v);
-}
-
-template<class Container, typename = typename Container::iterator >
-inline AnsiString	to_string(Container const& container, const char * delim = "\n") {
-	std::ostringstream	buf;
-	bool				first = true;
-
-	for (auto const& item : container) {
-		if (first)		first = false;
-		else			buf << delim;
-
-		buf << to_string(item);
-	}
-
-	return buf.str();
 }
 
