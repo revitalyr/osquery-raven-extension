@@ -130,7 +130,7 @@ inline AnsiString	to_string(finder::PatternDef const& pat_def) {
 	std::ostringstream	buf;
 
 	buf << "pattern '" << pat_def._pattern << "'"
-		<< ", encodings: " << to_string(pat_def._encodings, ",")
+		<< ", encodings: " << ::testing::PrintToString(pat_def._encodings)
 		<< ", Kind: " << to_string(pat_def._kind)
 		<< ",  CaseSensitive: " << to_string(pat_def._case_sensitive) << '\n';
 
