@@ -69,6 +69,6 @@ add_subdirectory( raven-extension )
 
 add_dependencies( lightgrep_wrapper common )
 add_dependencies( lightgrep_mem_extension lightgrep_wrapper common )
-add_dependencies( lightgrep_wrapper_tests lightgrep_wrapper lightgrep_mem_extension common )
+add_dependencies( lightgrep_wrapper_tests lightgrep_wrapper lightgrep_mem_extension memkeeper common )
 
 add_subdirectory( memkeeper )
