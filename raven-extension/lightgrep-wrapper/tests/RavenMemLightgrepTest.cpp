@@ -119,9 +119,7 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, Where expr, P
 	ASSERT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
 }
 
-RavenMemLightgrepTest::RavenMemLightgrepTest() 
-	: _memkeeper_dir{ TempDir::create("memkeeper") }
-{ 
+RavenMemLightgrepTest::RavenMemLightgrepTest() { 
 	clean();
 	_report_pipe = std::move(std::make_unique<Pipe>(TRACE_PIPENAME, PIPESIZE, 1));
 }
@@ -136,12 +134,12 @@ void RavenMemLightgrepTest::SetUp() {
 	AnsiString		line;
 	PATH			path{ BIN_PATH };
 	FilePath		shell_path{ bp::search_path(OSQUERY_SHELL) };
-	FilePath		memkeeper_path{ bp::search_path(MEMKEEPER_SHELL, path) };
 	FilePath		extension_path{ bp::search_path(LGM_EXTENSION_BINARY, path) };
 
+	_memkeeper_path =bp::search_path(MEMKEEPER_SHELL, path);
 	ASSERT_TRUE(is_elevated());
 	ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
-	ASSERT_FALSE(memkeeper_path.empty()) << "Could not find path to '" << MEMKEEPER_SHELL << "'";
+	ASSERT_FALSE(_memkeeper_path.empty()) << "Could not find path to '" << MEMKEEPER_SHELL << "'";
 	ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << LGM_EXTENSION_BINARY << "' relative to '" << BIN_PATH.string() << "'";
 
 	_osqueryi = bp::child(	  shell_path
@@ -187,22 +185,26 @@ void RavenMemLightgrepTest::TearDown() {
 }
 
 void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, RavenMemLightgrepTest::Pointers& /*out*/ pointers) {
-	pointers.clear();
-	if (_memkeeper.running()) {
-		_memkeeper.terminate();
+	try {
+		pointers.clear();
+		if (_memkeeper.running()) {
+			_memkeeper.terminate();
+		}
+
+		bp::ipstream out;
+		_memkeeper = bp::child(_memkeeper_path, args, bp::std_out > out);
+		ASSERT_TRUE(_memkeeper.running());
+
+		std::string line;
+		for (auto& unused : args) {
+			uint64_t pointer;
+			out >> std::hex >> pointer;
+			pointers.insert(reinterpret_cast<void*>(pointer));
+		}
 	}
-
-	bp::ipstream out;
-	_memkeeper = bp::child(bp::search_path(MEMKEEPER_SHELL), args, bp::std_out > out);
-	ASSERT_TRUE(_memkeeper.running());
-
-	std::string line;
-	for (auto& unused : args) {
-		uint64_t pointer;
-		out >> std::hex >> pointer;
-		pointers.insert(reinterpret_cast<void*>(pointer));
+	catch (std::exception const& ex) {
+		FAIL() << typeid(ex).name() << ": " << ex.what();
 	}
-
 }
 
 TEST_F(RavenMemLightgrepTest, SimpleSearch) {
