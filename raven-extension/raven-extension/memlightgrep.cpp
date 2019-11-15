@@ -180,18 +180,18 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			input_file = constraint;
 		}
 
+		AnsiStringArray encodings{ "UTF-8" };
+
 		for (auto const& constraint : constraints.getAll(EQUALS)) {
-			patterns.emplace_back(finder::PatternDef{ constraint, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
 			if (patterns.size() != 1) {
 				LOG_ERROR("REGEXP must be unique");
 				return res;
 			}
 		}
 	
-		AnsiStringArray		encodings{ "UTF-8" };
-
-		if (auto err = lg->setup(patterns, encodings, finder::Automaton::NFA)) {
-			LOG(ERROR) << "lightgrep->setup failed: '" << lg->to_string(err) << "'";
+		if (auto err = lg->setup(patterns, finder::Automaton::NFA)) {
+			LOG(ERROR) << "lightgrep->setup failed: '" << *err << "'";
 			return res;
 		}
 
@@ -231,8 +231,8 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		auto ram_callback = [&lg, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
 			{
 				lightgrep_callback._start = start;
-				if (auto err = lg->search(finder::MemoryRegion((char*)data, (char*)data + bytes), 0, lightgrep_callback)) {
-					LOG_ERROR(lg->to_string(err));
+				if (auto err = lg->search(finder::MemoryRegion((unsigned char*)data, (unsigned char*)data + bytes), 0, lightgrep_callback)) {
+					LOG_ERROR(*err);
 				}
 
 				return true; // continue
@@ -241,7 +241,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			finder::FileMemoryRegion region(input_file);
 
 			if (auto err = lg->search(region, 0, lightgrep_callback)) {
-				LOG_ERROR(lg->to_string(err));
+				LOG_ERROR(*err);
 			}
 		}
 		else {

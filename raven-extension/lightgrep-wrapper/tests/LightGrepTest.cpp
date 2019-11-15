@@ -15,6 +15,21 @@
 using namespace raven_color_ns;
 using namespace finder;
 
+namespace {
+	void initICUData() {
+		// init icu data
+		static boost::once_flag once = BOOST_ONCE_INIT;
+		boost::call_once(once, [&]() {
+			return res_to_file("icudata", [](void* buf, size_t size) -> bool {
+				UErrorCode  status = U_ZERO_ERROR;
+				udata_setCommonData(buf, &status);
+				assert(status == U_ZERO_ERROR);
+				return true;
+			});
+		});
+	}
+}
+
 //----------------------------------------------------------------------------------------------
 struct EncodedZone {
 	AnsiString		_encoding;
@@ -53,16 +68,7 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	ErrorInfo::Ptr	_err;
 
 	void SetUp() override {
-		// init icu data
-		static boost::once_flag once = BOOST_ONCE_INIT;
-		boost::call_once(once, [&]() {
-			return res_to_file("icudata", [](void* buf, size_t size) -> bool {
-				UErrorCode  status = U_ZERO_ERROR;
-				udata_setCommonData(buf, &status);
-				assert(status == U_ZERO_ERROR);
-				return true;
-			});
-		});
+		initICUData();
 	}
 
 	struct CallbackImpl : public finder::Callback {
@@ -154,6 +160,8 @@ void fill_case(	AnsiStringArray const& str_patterns,
 	using			namespace icu;
 	using			namespace raven_utils_ns;
 	using			CallbackImpl = LightGrepTest::CallbackImpl;
+
+	initICUData();
 
 	g_params.emplace_back();
 
