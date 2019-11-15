@@ -27,11 +27,11 @@ int main(int argc, char* argv[]) {
 	}
 	catch (std::exception const& ex) {
 		result = ExitCode::Exception;
-		std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
+		std::cerr << argv[0] << " main() caught: " << typeid(ex).name() << ": " << ex.what() << std::endl;
 	}
 	catch(...) {
 		result = ExitCode::UnknownException;
-		std::cerr << "Unknown exception"<< std::endl;
+		std::cerr << argv[0] << " main() caught: Unknown exception"<< std::endl;
 	}
 
 	return static_cast<int>(result);
