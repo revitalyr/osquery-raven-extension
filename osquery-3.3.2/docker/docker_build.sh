@@ -76,9 +76,9 @@ docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-bui
         ../configure.sh RelWithDebInfo
         cmake --build . -v
       popd
-      ./tests.sh
+      sudo ./tests.sh
       mkdir /build/tests
-      cp -f build_RelWithDebInfo/bin/sysinfo.xml /build/tests/
+      cp -f build_RelWithDebInfo/bin/*.xml /build/tests/
       sudo chown -R $(id -u):$(id -g) /build
     popd
 COMMANDS"

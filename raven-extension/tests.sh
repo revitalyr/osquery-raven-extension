@@ -6,5 +6,5 @@ if [ "$OS" == "Linux" ]; then
 fi
 cp -f ../../../osquery-3.3.2/osquery/build/${OS}/osquery/osqueryi .
 PATH=`pwd`:$PATH
-./lightgrep_wrapper_tests --gtest_output=xml:sysinfo.xml
+./lightgrep_wrapper_tests --gtest_output=xml:tests.xml
 popd
