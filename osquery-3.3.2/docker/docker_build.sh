@@ -48,7 +48,7 @@ if [ -z "${OSQUERY_BUILD}" ]; then
     rm -f osquery.tar
 fi
 
-docker run --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build-${BRANCH_NAME}:${LAST_COMMIT} bash -c "bash << COMMANDS
+docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build-${BRANCH_NAME}:${LAST_COMMIT} bash -c "bash << COMMANDS
     set -ex
     cp -r /osquery/* .
     pushd osquery-3.3.2
