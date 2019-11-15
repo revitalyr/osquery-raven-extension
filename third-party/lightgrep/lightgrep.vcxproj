@@ -23,6 +23,7 @@
     <ClCompile Include="lightgrep\src\lib\charencoder.cpp" />
     <ClCompile Include="lightgrep\src\lib\codegen.cpp" />
     <ClCompile Include="lightgrep\src\lib\compiler.cpp" />
+    <ClCompile Include="lightgrep\src\lib\c_api_util.cpp" />
     <ClCompile Include="lightgrep\src\lib\decoders\decoder.cpp" />
     <ClCompile Include="lightgrep\src\lib\decoders\decoderfactory.cpp" />
     <ClCompile Include="lightgrep\src\lib\decoders\ocedecoder.cpp" />
@@ -33,6 +34,7 @@
     <ClCompile Include="lightgrep\src\lib\icuencoder.cpp" />
     <ClCompile Include="lightgrep\src\lib\icuutil.cpp" />
     <ClCompile Include="lightgrep\src\lib\instructions.cpp" />
+    <ClCompile Include="lightgrep\src\lib\lightgrep_c_api.cpp" />
     <ClCompile Include="lightgrep\src\lib\lightgrep_c_util.cpp" />
     <ClCompile Include="lightgrep\src\lib\nfabuilder.cpp" />
     <ClCompile Include="lightgrep\src\lib\nfaoptimizer.cpp" />

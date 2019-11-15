@@ -118,6 +118,12 @@
     <ClCompile Include="lightgrep\src\lib\decoders\ocedecoder.cpp">
       <Filter>Source Files\decoders</Filter>
     </ClCompile>
+    <ClCompile Include="lightgrep\src\lib\c_api_util.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="lightgrep\src\lib\lightgrep_c_api.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="lightgrep\src\lib\lightgrep_c_util.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
