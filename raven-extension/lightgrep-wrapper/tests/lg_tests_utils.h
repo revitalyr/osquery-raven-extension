@@ -51,17 +51,6 @@ inline std::ostream& operator<<(std::ostream& str, std::future_status v) {
 	return str;
 }
 
-template<class Container, typename = typename Container::iterator >
-inline AnsiString	to_string(Container const& container, const char* delim = "\n") {
-	std::ostringstream	buf;
-
-	std::transform(container.begin(), container.end(), std::ostream_iterator<std::string>(buf, delim),
-		[](typename Container::value_type const& item) { return to_string(item); });
-
-	return buf.str();
-}
-
-
 inline AnsiString	to_string(Duration const& v) {
 	std::stringstream	buf;
 	buf << std::chrono::duration_cast<std::chrono::seconds>(v).count() << "sec";
@@ -145,3 +134,12 @@ inline AnsiString	to_string(size_t v) {
 	return std::to_string(v);
 }
 
+template<class Container, typename = typename Container::iterator >
+inline AnsiString	to_string(Container const& container, const char* delim = "\n") {
+	std::ostringstream	buf;
+
+	std::transform(container.begin(), container.end(), std::ostream_iterator<std::string>(buf, delim),
+		[](typename Container::value_type const& item) { return to_string(item); });
+
+	return buf.str();
+}
