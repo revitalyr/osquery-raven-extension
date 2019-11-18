@@ -35,7 +35,7 @@ void FileMemoryRegionTest::SetUp() {
 
 TEST_F(FileMemoryRegionTest, SimpleSearch) {
 	Rows		result;
-	AnsiString	sql{ make_sql({PAT1/*, PAT2, PAT3*/}, Where::EQ) };
+	AnsiString	sql{ make_sql({PAT1/*, PAT2, PAT3*/}, {}, Where::EQ) };
 
 	sql.resize(sql.length() - 1);
 	sql += " AND input_file='" + _work_file->path().string() + "';";
