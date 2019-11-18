@@ -23,6 +23,7 @@ namespace {
 	char const	FLD_KEYWORD[]	{ "keyword" };
 	char const	FLD_CONTEXT[]	{ "context" };
 	char const	FLD_INPUT_FILE[]{ "input_file" };
+	char const	FLD_ENCODINGS[]	{ "encodings" };
 
 	constexpr std::size_t operator""_kB(unsigned long long v) {
 		return 1024u * v;
@@ -181,6 +182,9 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		}
 
 		AnsiStringArray encodings{ "UTF-8" };
+		for (auto const& encoding : request.constraints[FLD_ENCODINGS].getAll(EQUALS)) {
+			encodings.push_back(encoding);
+		}
 
 		for (auto const& constraint : constraints.getAll(EQUALS)) {
 			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
