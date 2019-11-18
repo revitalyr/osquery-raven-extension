@@ -45,13 +45,14 @@ struct RavenMemLightgrepTest
 	void			start_memkeeper(AnsiStringArray const& args, Pointers& pointers);
 
 	void			query(AnsiStringArray const&patterns, 
+						  AnsiStringArray const&encodings, 
 						  Where					expr, 
 						  Pointers const	   &known,
 						  Rows				   &result);
 
 	static void		clean();
 	static
-		AnsiString	make_sql(AnsiStringArray const& patterns, Where expr);
+		AnsiString	make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr);
 
 	void			compare_qh(FilePath const& f, std::string qh);
 };

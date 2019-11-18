@@ -65,53 +65,57 @@ void RavenMemLightgrepTest::clean() {
 	Pipe::remove(TRACE_PIPENAME);
 }
 
-AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Where expr) {
-	AnsiString	result{ "SELECT * FROM lightgrep_mem WHERE (" };
-	bool		first{ true };
+AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr) {
+	using namespace std;
+	ostringstream	result;
+
+	result << "SELECT * FROM lightgrep_mem WHERE (";
 
 	switch (expr) {
 		case Where::EQ:
-			for (auto const& p : patterns) {
-				if (first)	first = false;
-				else		result += " OR";
-				result += " keyword='" + p + "'";
-			}
+			std::transform(	patterns.begin(), patterns.end(), 
+							std::ostream_iterator<std::string>(result, " OR "),
+							[](auto const& p) { return " keyword='" + p + "'"; });
 			break;
 
 		case Where::IN:
-			result += " keyword in (";
-			for (auto const& p : patterns) {
-				if (first)	first = false;
-				else		result += ",";
-				result += "'" + p + "'";
-			}
-			result += ")";
+			result << " keyword in (";
+			std::transform(	patterns.begin(), patterns.end(), 
+							std::ostream_iterator<std::string>(result, ", "),
+							[](auto const& p) { return "'" + p + "'"; });
+			result << ")";
 			break;
 
 		case Where::REGEXP:
-			result += " keyword REGEXP ";
-			for (auto const& p : patterns) {
-				if (first)	first = false;
-				else		result += " || ";
-				result += "'" + p + "'";
-			}
+			result << " keyword REGEXP ";
+			std::transform(	patterns.begin(), patterns.end(),
+							std::ostream_iterator<std::string>(result, " || "),
+							[](auto const& p) { return "'" + p + "'"; });
 			break;
 
 		default:
 			throw std::runtime_error("Unknown Where=" + std::to_string(static_cast<int>(expr)));
 	}
 
-	result += ");";
+	result << ")";
+	if (!encodings.empty()) {
+		result << " AND encodings in (";
+		std::transform(	encodings.begin(), encodings.end(),
+						std::ostream_iterator<std::string>(result, ", "),
+						[](auto const& e) { return "'" + e + "'"; });
+	}
 
-	return result;
+	result << ");";
+
+	return result.str();
 }
 
-void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, Where expr, Pointers const& known, Rows& result) {
+void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr, Pointers const& known, Rows& result) {
 	using	Pointers = std::set<void const*>;
 	using	Differences = std::vector<void const*>;
 
 	try {
-		AnsiString		sql{ make_sql(patterns, expr) };
+		AnsiString		sql{ make_sql(patterns, encodings, expr) };
 		osquery::Status	st{ _osq_client->query(sql, result) };
 		Pointers		found;
 		Differences		diff;
@@ -241,7 +245,7 @@ TEST_F(RavenMemLightgrepTest, RegExpSearch) {
 
 	ASSERT_EQ(strings.size(), pointers.size());
 
-	query(patterns, Where::REGEXP, pointers, res);
+	query(patterns, { "UTF16LE" }, Where::REGEXP, pointers, res);
 
 	//ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
 	//								"\nres_eqs: '" << to_string(res_eqs) << "'"
@@ -257,8 +261,8 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 
 	ASSERT_EQ(patterns.size(), pointers.size());
 
-	query(patterns, Where::EQ, pointers, res_eqs);
-	query(patterns, Where::IN, pointers, res_ins);
+	query(patterns, {}, Where::EQ, pointers, res_eqs);
+	query(patterns, {}, Where::IN, pointers, res_ins);
 
 	ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
 									"\nres_eqs: '" << to_string(res_eqs) << "'"
