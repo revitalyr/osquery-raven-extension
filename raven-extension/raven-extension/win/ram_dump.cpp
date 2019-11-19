@@ -8,6 +8,7 @@
 #include "winpmem.h"
 #include "guards.h"
 #include "ram_dump.h"
+#include "be_api.h"
 
 bool InstallDriver(FilePath const& winpmem)
 {
@@ -86,7 +87,7 @@ static DWORD _GetSystemArch() {
 	return sys_info.wProcessorArchitecture;
 }
 
-static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __int64 end, memcb_t const& f)
+static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __int64 end, memcb_t const& cb)
 {
 	LARGE_INTEGER large_start;
 	size_t buffer_size_ = 1 * 1024 * 1024; // 1 Mb
@@ -109,7 +110,7 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 			return false;
 		};
 
-		if (!f(start, buffer_.data(), bytes_read)) {
+		if (!cb(start, buffer_.data(), bytes_read)) {
 			LOG(ERROR) << "Memory dump aborted";
 			return false;
 		};
@@ -117,10 +118,14 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 		start += to_read;
 	}
 
+
+
+
+
 	return true;
 }
 
-bool DumpMemoryToCallback(memcb_t const& f)
+bool DumpMemoryToCallback(memcb_t const& cb)
 {
 	DWORD size = 0;
 	PmemMemoryInfo info = { 0 };
@@ -155,7 +160,7 @@ bool DumpMemoryToCallback(memcb_t const& f)
 	}
 
 	for (int i = 0; i < info.NumberOfRuns; i++) {
-		if (!DumpMemoryToCallback(fd, info.Runs[i].start, info.Runs[i].start + info.Runs[i].length, f)) {
+		if (!DumpMemoryToCallback(fd, info.Runs[i].start, info.Runs[i].start + info.Runs[i].length, cb)) {
 			LOG(ERROR) << "CopyMemoryToFile() failed";
 			return false;
 		}
