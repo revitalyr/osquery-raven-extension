@@ -29,11 +29,8 @@
 #include <list>
 #include <limits>
 
-#include <boost/dll/alias.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/function.hpp>
-#include <boost/shared_ptr.hpp>
-#include <boost/make_shared.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/numeric/conversion/converter.hpp>
 #include <boost/range/iterator_range.hpp>
@@ -48,6 +45,7 @@
 #include "program.h"
 #include "parsetree.h"
 #include "pattern.h"
-#include "lightgrep/api.h"
+#include "fsmthingy.h"
+#include "compiler.h"
 
 #endif //PCH_H

@@ -34,7 +34,7 @@ struct RavenMemLightgrepTest
 	ClientOSQPtr	_osq_client;
 	PipePtr			_report_pipe;
 
-	TempDir::Ptr	_memkeeper_dir;
+	FilePath		_memkeeper_path;
 	
 
 					RavenMemLightgrepTest();
