@@ -10,6 +10,7 @@
 #include <thread>
 #include <set>
 
+#include <boost/algorithm/string/join.hpp>
 #include <boost/process/search_path.hpp>
 #include <boost/dll.hpp>
 
@@ -67,6 +68,8 @@ void RavenMemLightgrepTest::clean() {
 
 AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr) {
 	using namespace std;
+	using namespace boost::algorithm;
+	AnsiStringArray	temp;
 	ostringstream	result;
 
 	result << "SELECT * FROM lightgrep_mem WHERE (";
@@ -74,23 +77,25 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Ansi
 	switch (expr) {
 		case Where::EQ:
 			std::transform(	patterns.begin(), patterns.end(), 
-							std::ostream_iterator<std::string>(result, " OR "),
+							std::back_inserter(temp),
 							[](auto const& p) { return " keyword='" + p + "'"; });
+			result << join(temp, " OR ");
 			break;
 
 		case Where::IN:
 			result << " keyword in (";
 			std::transform(	patterns.begin(), patterns.end(), 
-							std::ostream_iterator<std::string>(result, ", "),
+							std::back_inserter(temp),
 							[](auto const& p) { return "'" + p + "'"; });
-			result << ")";
+			result << join(temp, ", ") << ")";
 			break;
 
 		case Where::REGEXP:
 			result << " keyword REGEXP ";
 			std::transform(	patterns.begin(), patterns.end(),
-							std::ostream_iterator<std::string>(result, " || "),
+							std::back_inserter(temp),
 							[](auto const& p) { return "'" + p + "'"; });
+			result << join(temp, " || ");
 			break;
 
 		default:
@@ -99,10 +104,12 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Ansi
 
 	result << ")";
 	if (!encodings.empty()) {
+		temp.resize(0);
 		result << " AND encodings in (";
 		std::transform(	encodings.begin(), encodings.end(),
-						std::ostream_iterator<std::string>(result, ", "),
+						std::back_inserter(temp),
 						[](auto const& e) { return "'" + e + "'"; });
+		result << join(temp, ", ");
 	}
 
 	result << ");";
