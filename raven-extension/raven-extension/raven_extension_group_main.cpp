@@ -7,10 +7,12 @@
 
 #include "memlightgrep.h"
 #include "quick_hash.h"
+#include "lightgrep_host.h"
 
 using namespace osquery;
 
 REGISTER_EXTERNAL(LightgrepMem, "table", "lightgrep_mem");
+REGISTER_EXTERNAL(LightgrepHost, "table", "lightgrep_host");
 REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 
 int main(int argc, char* argv[]) {

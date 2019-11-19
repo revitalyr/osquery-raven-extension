@@ -6,7 +6,7 @@ if (WIN32)
 
   link_directories(
     ../../third-party/lightgrep/$(Platform)/$(Configuration)
-
+    ../../third-party/bulk_extractor/be_api/$(Platform)/Release
     ../../third-party/icu/icu/lib64
     ../../osquery-3.3.2/osquery/build/windows10/osquery/$(Configuration)
   )
@@ -44,6 +44,8 @@ include_directories(
   ../../osquery-3.3.2/osquery
   ../../osquery-3.3.2/osquery/third-party/sqlite3
   ../../third-party/lightgrep/lightgrep/include
+  ../../third-party/bulk_extractor/be_api
+  ../../third-party/tsk/src
 )
 
 if (WIN32)
@@ -59,12 +61,14 @@ if (WIN32)
 
   target_link_libraries( lightgrep_mem_extension
     lightgrep
+    be_api
     libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_thread-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_context-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>-x64
+    libboost_locale-mt-s$<$<CONFIG:Debug>:gd>-x64
     icudt$<$<CONFIG:Debug>:d>
     glog$<$<CONFIG:Debug>:_dbg>.lib
     thriftmt$<$<CONFIG:Debug>:d_dbg>.lib
