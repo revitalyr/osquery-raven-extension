@@ -154,6 +154,7 @@ TableColumns LightgrepMem::columns() const {
 		std::make_tuple(FLD_KEYWORD, TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_CONTEXT, TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_INPUT_FILE, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
+		std::make_tuple(FLD_ENCODINGS, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
 	};
 }
 
