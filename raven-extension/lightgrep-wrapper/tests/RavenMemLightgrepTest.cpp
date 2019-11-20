@@ -109,10 +109,10 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Ansi
 		std::transform(	encodings.begin(), encodings.end(),
 						std::back_inserter(temp),
 						[](auto const& e) { return "'" + e + "'"; });
-		result << join(temp, ", ");
+		result << join(temp, ", ") << ")";
 	}
 
-	result << ");";
+	result << ";";
 
 	return result.str();
 }
@@ -136,6 +136,8 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArr
 			void const* ptr{ reinterpret_cast<void const*>(std::stoll(offset)) };
 			found.insert(ptr);
 		}
+
+		ASSERT_GT(found.size(), 0) << "sql: '" << sql << "'";
 
 		std::set_difference(known.begin(), known.end(),
 			found.begin(), found.end(),
