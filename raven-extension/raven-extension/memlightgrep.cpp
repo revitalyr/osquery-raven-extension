@@ -187,14 +187,19 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			encodings.push_back(encoding);
 		}
 
-		for (auto const& constraint : constraints.getAll(EQUALS)) {
+		for (auto const& constraint : constraints.getAll(REGEXP)) {
 			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
 			if (patterns.size() != 1) {
 				LOG_ERROR("REGEXP must be unique");
 				return res;
 			}
 		}
-	
+
+		if (patterns.size() == 0) {
+			LOG(ERROR) << "lightgrep->setup: nothing to find";
+			return res;
+		}
+
 		if (auto err = lg->setup(patterns, finder::Automaton::NFA)) {
 			LOG(ERROR) << "lightgrep->setup failed: '" << *err << "'";
 			return res;
