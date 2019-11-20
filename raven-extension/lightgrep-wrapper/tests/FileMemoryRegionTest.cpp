@@ -6,7 +6,7 @@
 #include "lg_tests_utils.h"
 
 namespace {
-	char const		TEXT_TO_SEARCH[]{ "123 abc ABC" };
+	char const		TEXT_TO_SEARCH[]{ "123 abc ABC 4111111111111111" };
 	char const		PAT1[]{ "123" };
 	char const		PAT2[]{ "abc" };
 	char const		PAT3[]{ "ABC" };
@@ -20,6 +20,7 @@ struct FileMemoryRegionTest
 	TempFile::Ptr	_work_file;
 
 	void			SetUp()	override;
+	void			do_query(AnsiString	sql, Rows *result);
 };
 
 void FileMemoryRegionTest::SetUp() {
@@ -33,15 +34,28 @@ void FileMemoryRegionTest::SetUp() {
 	}
 }
 
+void FileMemoryRegionTest::do_query(AnsiString sql, Rows* result) {
+	sql.resize(sql.length() - 1);
+	sql += " AND input_file='" + _work_file->path().string() + "';";
+
+	osquery::Status	st{ _osq_client->query(sql, *result) };
+
+	ASSERT_TRUE(st.ok()) << st.getMessage() << " sql: '" << sql << "'";
+}
+
 TEST_F(FileMemoryRegionTest, SimpleSearch) {
 	Rows		result;
 	AnsiString	sql{ make_sql({PAT1/*, PAT2, PAT3*/}, {}, Where::EQ) };
 
-	sql.resize(sql.length() - 1);
-	sql += " AND input_file='" + _work_file->path().string() + "';";
+	do_query(sql, &result);
+	std::cout << sql << ":\n" << to_string(result) << std::endl;
+}
 
-	osquery::Status	st{ _osq_client->query(sql, result) };
+TEST_F(FileMemoryRegionTest, RegExpSearch) {
+	AnsiString	sql{ make_sql({"^4[0-9]{12}(?:[0-9]{3})?$"}, {}, Where::REGEXP) };
+	Rows		result;
 
-	ASSERT_TRUE(st.ok()) << st.getMessage();
+	do_query(sql, &result);
+	ASSERT_GT(result.size(), 0) << "sql: '" << sql << "'";
 	std::cout << sql << ":\n" << to_string(result) << std::endl;
 }
