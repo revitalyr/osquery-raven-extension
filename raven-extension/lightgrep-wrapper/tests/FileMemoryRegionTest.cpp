@@ -58,4 +58,5 @@ TEST_F(FileMemoryRegionTest, RegExpSearch) {
 	do_query(sql, &result);
 	ASSERT_GT(result.size(), 0) << "sql: '" << sql << "'";
 	std::cout << sql << ":\n" << to_string(result) << std::endl;
+	ASSERT_TRUE(result[0]["errors"].empty()) << "errors: " << result[0]["errors"];
 }
