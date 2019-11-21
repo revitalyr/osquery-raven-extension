@@ -24,6 +24,7 @@ namespace {
 	char const	FLD_CONTEXT[]	{ "context" };
 	char const	FLD_INPUT_FILE[]{ "input_file" };
 	char const	FLD_ENCODINGS[]	{ "encodings" };
+	char const	FLD_ERRORS[]	{ "errors" };
 
 	constexpr std::size_t operator""_kB(unsigned long long v) {
 		return 1024u * v;
@@ -155,28 +156,30 @@ TableColumns LightgrepMem::columns() const {
 		std::make_tuple(FLD_CONTEXT, TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_INPUT_FILE, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
 		std::make_tuple(FLD_ENCODINGS, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
+		std::make_tuple(FLD_ERRORS, TEXT_TYPE, ColumnOptions::ADDITIONAL),
 	};
 }
 
 QueryData LightgrepMem::generate(QueryContext& request) {
-	QueryData			res;
+	QueryData	res;
+	auto		report_error{ [&res](AnsiString const& msg) -> QueryData {
+								res.push_back(Row{ {FLD_ERRORS, msg} });
+								LOG_ERROR(msg); 
+								return res;
+							} };
+
 	try {
 		auto const		  &	constraints{ request.constraints[FLD_KEYWORD] };
 		FilePath			input_file;
 		finder::Patterns	patterns;
-
 		finder::LightGrepPtr lg(finder::create());
 
-		if (!lg) {
-			LOG_ERROR("can't load lightgrep instance");
-			return res;
-		}
+		if (!lg) 
+			return report_error("can't load lightgrep instance");
 
 		TRACE("constraints: '" << to_string(constraints) << "'");
-		if (!constraints.exists()) {
-			LOG_ERROR("there are no any text to search");
-			return res;
-		}
+		if (!constraints.exists()) 
+			return report_error("there are no any text to search");
 
 		for (auto const& constraint : request.constraints[FLD_INPUT_FILE].getAll(EQUALS)) {
 			input_file = constraint;
@@ -190,19 +193,18 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		for (auto const& constraint : constraints.getAll(REGEXP)) {
 			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
 			if (patterns.size() != 1) {
-				LOG_ERROR("REGEXP must be unique");
-				return res;
+				return report_error("REGEXP must be unique");
 			}
 		}
 
-		if (patterns.size() == 0) {
-			LOG(ERROR) << "lightgrep->setup: nothing to find";
-			return res;
-		}
+		if (patterns.size() == 0) 
+			return report_error("patterns are empty");
 
 		if (auto err = lg->setup(patterns, finder::Automaton::NFA)) {
-			LOG(ERROR) << "lightgrep->setup failed: '" << *err << "'";
+			res.push_back(Row{ {FLD_ERRORS, *err} });
+			LOG_ERROR(*err);
 			return res;
+//			return report_error(*err);
 		}
 
 #if defined(__linux__) && !defined(DUMP_PROCESS)
@@ -238,10 +240,12 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 				//TRACE("Row: '" << to_string(r) << "'");
 			}
 		} lightgrep_callback { res, patterns, input_file };
+
 		auto ram_callback = [&lg, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
 			{
 				lightgrep_callback._start = start;
 				if (auto err = lg->search(finder::MemoryRegion((unsigned char*)data, (unsigned char*)data + bytes), 0, lightgrep_callback)) {
+					lightgrep_callback._res.push_back(Row{ {FLD_ERRORS, *err} });
 					LOG_ERROR(*err);
 				}
 
@@ -251,6 +255,7 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			finder::FileMemoryRegion region(input_file);
 
 			if (auto err = lg->search(region, 0, lightgrep_callback)) {
+				lightgrep_callback._res.push_back(Row{ {FLD_ERRORS, *err} });
 				LOG_ERROR(*err);
 			}
 		}
@@ -259,38 +264,37 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			if (strcmp(CMAKE_INTDIR, "Release") == 0) {
 				LOG_ERROR("Live memory dump!");
 				if (!DumpMemoryToCallback(ram_callback)) {
-					LOG_ERROR("can't dump memory on live system!");
-					return res;
+					return report_error("can't dump memory on live system!");
 				}
 			}
 			else {
 				if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-					LOG_ERROR("can't dump memory process " DUMP_PROCESS);
-					return res;
+					return report_error("can't dump memory process " DUMP_PROCESS);
 				}
 			}
 #elif defined(__APPLE__)
 #ifndef DUMP_PROCESS
             if (!DumpMemoryToCallback(ram_callback)) {
-                LOG_ERROR("can't dump memory on live system!");
-                return res;
-            }
+				return report_error("can't dump memory on live system!");
+			}
 #else
 			if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-				LOG_ERROR("can't dump memory process " DUMP_PROCESS);
-				return res;
+				return report_error("can't dump memory process " DUMP_PROCESS);
 			}
 #endif
 #elif defined (__linux__) && defined (DUMP_PROCESS)
             if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-                LOG_ERROR("can't dump memory process " DUMP_PROCESS);
-                return res;
-            }
+				return report_error("can't dump memory process " DUMP_PROCESS);
+			}
 #endif
 		}
 	}
 	catch (std::exception const& ex) {
-		LOG(ERROR) << typeid(ex).name() <<  ": '" << ex.what();
+		std::ostringstream	msg;
+
+		msg << typeid(ex).name() << ": '" << ex.what();
+		LOG(ERROR) << msg.str();
+		return report_error(msg.str());
 	}
 
 	return res;
