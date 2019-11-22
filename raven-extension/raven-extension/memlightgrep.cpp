@@ -190,21 +190,19 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			encodings.push_back(encoding);
 		}
 
-		for (auto const& constraint : constraints.getAll(REGEXP)) {
-			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
-			if (patterns.size() != 1) {
-				return report_error("REGEXP must be unique");
-			}
+		for (auto const& constraint : constraints.getAll(EQUALS)) {
+			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::FixedString, finder::CaseSensitive::Yes });
 		}
 
-		if (patterns.size() == 0) 
+		for (auto const& constraint : constraints.getAll(REGEXP)) {
+			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+		}
+
+		if (patterns.size() == 0)
 			return report_error("patterns are empty");
 
 		if (auto err = lg->setup(patterns, finder::Automaton::NFA)) {
-			res.push_back(Row{ {FLD_ERRORS, *err} });
-			LOG_ERROR(*err);
-			return res;
-//			return report_error(*err);
+			return report_error(*err);
 		}
 
 #if defined(__linux__) && !defined(DUMP_PROCESS)
