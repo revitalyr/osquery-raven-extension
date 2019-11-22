@@ -11,19 +11,6 @@ using	ArrCharPtrPtr = std::unique_ptr<const char* []>;
 namespace {
 	using namespace finder;
 
-	auto	dup{ [](const char* s) -> char* { return s ? std::strcpy(new char[std::strlen(s) + 1], s) : nullptr; } };
-
-	inline ArrCharPtrPtr c_str_arr(const std::vector<std::string>& vec) {
-		const size_t	size = vec.size();
-		ArrCharPtrPtr	arr(new const char* [size]);
-
-		for (uint32_t i = 0; i < size; ++i) {
-			arr[i] = vec[i].c_str();
-		}
-		return std::move(arr);
-	}
-
-
 	ErrorInfo::Ptr	build_tree(PatternDef const& pd, ParseTree *tree) {
 		Pattern		pattern{ pd._pattern, pd._kind == PatternKind::FixedString, pd._case_sensitive == CaseSensitive::No };
 
