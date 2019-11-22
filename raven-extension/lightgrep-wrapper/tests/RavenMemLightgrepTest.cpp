@@ -7,7 +7,6 @@
 
 #include <iostream>
 #include <chrono>
-#include <thread>
 #include <set>
 
 #include <boost/algorithm/string/join.hpp>
@@ -27,7 +26,7 @@ namespace {
 	FilePath	BIN_PATH				{ boost::dll::program_location().parent_path().string() };
 	char const	MEMKEEPER_BINARY[]		{ "memkeeper" };
 	char const	LGM_EXTENSION_BINARY[]	{ "lightgrep_mem_extension" };
-	char const	LGM_EXTENSION_NAME[]	{ "lightgrep_mem_extension" };
+	char const	LGM_EXTENSION_LOG[]		{ "lightgrep_mem_extension.log" };
 #ifdef _WIN32
     AnsiString	PIPE_PATH				{ R"(\\.\pipe\shell.em)" };
 #else
@@ -199,6 +198,15 @@ void RavenMemLightgrepTest::SetUp() {
 		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
 			break;
 #endif
+
+	_report_listener = std::thread([this]() {
+							AnsiString		text;
+							while (_osq_client) {
+								if (_report_pipe->receive(text, Seconds(1))) {
+									std::ofstream(LGM_EXTENSION_LOG, std::ios_base::app) << text;
+								}
+							}
+						});
 
 	_osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 }

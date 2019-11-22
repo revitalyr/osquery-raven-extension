@@ -1,6 +1,8 @@
 //RavenMemLightgrepTest.h
 #pragma once
 
+#include <thread>
+
 #include <boost/process.hpp>
 
 #include <osquery/extensions/interface.h>
@@ -33,7 +35,7 @@ struct RavenMemLightgrepTest
 	CmdStream		_osq_cmd;
 	ClientOSQPtr	_osq_client;
 	PipePtr			_report_pipe;
-
+	std::thread		_report_listener;
 	FilePath		_memkeeper_path;
 	
 
