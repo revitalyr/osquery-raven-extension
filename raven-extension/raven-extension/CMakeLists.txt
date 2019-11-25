@@ -61,7 +61,7 @@ if (WIN32)
 
   target_link_libraries( lightgrep_mem_extension
     lightgrep
-    be_api
+    be_api.lib
     libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64

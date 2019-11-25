@@ -2,20 +2,6 @@
 
 #include "base_types.h"
 
-#ifdef LIBRARY_EXPORTS
-#ifdef _WIN32
-#    define LIBRARY_API __declspec(dllexport)
-#else
-#    define LIBRARY_API __attribute__((visibility("default")))
-#endif
-#else
-#if defined(_WIN32) && !defined(__MINGW32__)
-#    define LIBRARY_API __declspec(dllimport)
-#else
-#    define LIBRARY_API
-#endif
-#endif
-
 #ifdef __cplusplus
 extern "C"
 {
@@ -69,12 +55,12 @@ extern "C"
 		unsigned long iSizeContextAfter;//size of context after found data 
 	}SSearchParams;
 
-	LIBRARY_API BE_HANDLE BE_CreateFileExtractor(const char* szFilePath, SSearchParams* pSearchParams);
-	LIBRARY_API BE_HANDLE BE_CreateDriveExtractor(const char* szDrive, SSearchParams* pSearchParams);
-	LIBRARY_API int BE_AddSearchPattern(BE_HANDLE hExtractor, const char* szPattern);
-	LIBRARY_API int BE_StartSearch(BE_HANDLE hExtractor);
-	LIBRARY_API int BE_StopSearch(BE_HANDLE hExtractor);
-	LIBRARY_API void BE_Close(BE_HANDLE hExtractor);
+	BE_HANDLE BE_CreateFileExtractor(const char* szFilePath, SSearchParams* pSearchParams);
+	BE_HANDLE BE_CreateDriveExtractor(const char* szDrive, SSearchParams* pSearchParams);
+	int BE_AddSearchPattern(BE_HANDLE hExtractor, const char* szPattern);
+	int BE_StartSearch(BE_HANDLE hExtractor);
+	int BE_StopSearch(BE_HANDLE hExtractor);
+	void BE_Close(BE_HANDLE hExtractor);
 
 #ifdef __cplusplus
 }
