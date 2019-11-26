@@ -38,7 +38,7 @@ INT64 str2ll(std::string const& str)
 		return std::stoll(strNumber);
 	}
 	catch (const std::invalid_argument & ia) {
-		//log_error("can't convert \"%s\" to number: %s", str.c_str(), ia.what());
+		LOG(ERROR) << "can't convert " << str << " to number: " << ia.what();
 	}
 	return 0;
 }
@@ -92,7 +92,7 @@ bool get_file_size(FilePath const& file, PULARGE_INTEGER fileSize)
 		return true;
 	}
 	catch (std::exception & e) {
-		//log_error("file_size(%s): %s", file.c_str(), e.what());
+		LOG(ERROR) << "file_size(" << file << "): " << e.what();
 	}
 	return false;
 }
@@ -204,7 +204,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 		fs::remove("beres.db", ec);
 
 		if (!beResults.open("beres.db")) {
-			//report_err(res, string_utils::string_format("couldn't create database at %s", path.string().c_str()));
+			LOG(ERROR) << "couldn't create database";
 			return res;
 		}
 
@@ -225,7 +225,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 
 			// check if file exist
 			if (!fs::exists(fld_file)) {
-				//report_err(res, string_utils::string_format("requested file \"%s\" doesn't exist", file.string().c_str()));
+				LOG(ERROR) << "requested file " << fld_file.string() << " doesn't exist";
 				return res;
 			}
 
@@ -233,7 +233,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 
 			BE_API be_file(BE_API::BE_PATH::FILEPATH, fld_file.string().c_str(), &sp);
 			if (!be_file) {
-				//report_err(res, std::string("BE_API::BE_CreateFileExtractor() failed"));
+				LOG(ERROR) << "BE_API::BE_CreateFileExtractor() failed";
 				return res;
 			}
 			be = std::move(be_file);
@@ -243,7 +243,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 			fs_type = FindFileFromOffset::GetFSType(fld_file.string());
 
 			if (!get_disk_size(drive_letter, &totalSize)) {
-				//report_err(res, string_utils::string_format("can't get disk space of %s", drive.c_str()));
+				LOG(ERROR) << "can't get disk space of " << drive_letter;
 				return res;
 			}
 
@@ -253,7 +253,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 
 			BE_API be_drive(BE_API::BE_PATH::DRIVEPATH, drive_letter.c_str(), &sp);
 			if (!be_drive) {
-				//report_err(res, std::string("BE_API::BE_CreateDriveExtractor() failed"));
+				LOG(ERROR) << "BE_API::BE_CreateDriveExtractor() failed";
 				return res;
 			}
 			be = std::move(be_drive);
@@ -263,7 +263,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 		std::vector<std::string> keywords;
 		for (auto const& constraint : constraints.getAll(EQUALS)) {
 			if (!(err = be.AddSearchPattern(constraint.c_str()))) {
-				//report_err(res, string_utils::string_format("BE_API::AddSearchPattern(%s) failed with err %d", search_regex[i].asString().c_str(), err));
+				LOG(ERROR) << "BE_API::AddSearchPattern(" << constraint << ") failed with err " << err;
 				return res;
 			}
 			keywords.push_back(constraint);
@@ -274,8 +274,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 		beResults.begin_transaction();
 
 		if (!be.StartSearch()) {
-			//report_err(res, string_utils::string_format("BE_API::StartSearch() failed. dlerror: %s (current_path '%s')",
-			//	dlerror(), fs::current_path().string().c_str()));
+			LOG(ERROR) << "BE_API::StartSearch() failed. last error: " << errno << ", current_path :" << fs::current_path().string();
 			return res;
 		}
 
@@ -285,7 +284,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 		while (!beResults.bSearchDone) {
 			boost::this_thread::sleep_for(ms);
 			waited = waited + ms;
-			if (waited >= Seconds(1)) {
+			if (waited >= Seconds(5)) {
 				INT64 records = 0;
 				INT64 bytesProcessed = 0;
 				{
@@ -294,13 +293,12 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 					records = beResults.numberOfRecords;
 				}
 
-				UCHAR percent = 0;
+				size_t percent = 0;
 				if (totalSize.QuadPart) {
 					percent = (UCHAR)std::nearbyint(double(bytesProcessed) / totalSize.QuadPart * 100.0);
 				}
 
-				// TODO
-				// std::cout records percent
+				LOG(INFO) << percent << "% scanned, found " << records << " records";
 				waited = Milliseconds::zero();
 			}
 		}
@@ -310,15 +308,22 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 		beResults.wait_all_processed();
 		beResults.end_transaction();
 
-		//log_info("search is finished, found %lld offsets", beResults.numberOfRecords);
+		LOG(INFO) << "search is finished, found " << beResults.numberOfRecords << " offsets";
 
 		// fill results
-		auto updateStatus = [this](ULONG i, ULONG N) {
+		waited = Milliseconds::zero();
+		auto updateStatus = [&](ULONG i, ULONG N) {
+			waited = waited + ms;
+			if (waited >= Seconds(1)) {
+				size_t percent = (int)std::nearbyint(double(i) / N * 100.0);
+				LOG(INFO) << "resolving: " << percent << "%";
+				waited = Milliseconds::zero();
+			}
 		};
 
 		if (!device) {
 			beResults.for_each_row([&](std::string const& posFull, size_t matchedIndex, std::vector<char> const& data, std::vector<char> const& context) {
-				//*report_stream << (const char*)posFull.data() << ", " << matchedIndex << ", \"" << data << "\", \"" << context << "\"\n";
+				//LOG(INFO) << (const char*)posFull.data() << ", " << matchedIndex << ", \"" << to_string(data) << "\", \"" << to_string(context) << "\"\n";
 				Row	r;
 				r[FLD_FILE] = fld_file.string();
 				r[FLD_OFFSET] = posFull;
@@ -329,7 +334,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 		} else {
 			if (!fs_type.empty()) {
 
-				//*report_stream << "offset, filename, matched index, matched text, context\n";
+				//LOG(INFO) << "offset, filename, matched index, matched text, context\n";
 
 				FindFileFromOffset fileFromOffset(fs_type, fld_file.string());
 				if (fileFromOffset) {
@@ -380,7 +385,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 					res.push_back(r);
 				});
 			} else {
-				//*report_stream << "offset, matched index, matched text, context\n";
+				//LOG(INFO) << "offset, matched index, matched text, context\n";
 				beResults.for_each_row([&](std::string const& posFull, size_t matchedIndex, std::vector<char> const& data, std::vector<char> const& context) {
 					Row	r;
 					r[FLD_FILE] = fld_file.string();
