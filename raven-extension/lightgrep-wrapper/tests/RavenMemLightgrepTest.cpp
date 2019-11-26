@@ -226,6 +226,9 @@ void RavenMemLightgrepTest::TearDown() {
 		FAIL()<< "exceeded STOP_EXTENSION_TIMEOUT " << raven_utils_ns::to_string(STOP_EXTENSION_TIMEOUT);
 	}
 
+	if(_report_listener.joinable())
+		_report_listener.join();
+
 	ASSERT_EQ(_osqueryi.exit_code(), 0);
 }
 
