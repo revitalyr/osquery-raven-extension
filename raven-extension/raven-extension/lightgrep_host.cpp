@@ -310,6 +310,11 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 
 		LOG(INFO) << "search is finished, found " << beResults.numberOfRecords << " offsets";
 
+		if (beResults.numberOfRecords == 0) {
+			// nothing to resolve, end here
+			return res;
+		}
+
 		// fill results
 		waited = Milliseconds::zero();
 		auto updateStatus = [&](ULONG i, ULONG N) {
