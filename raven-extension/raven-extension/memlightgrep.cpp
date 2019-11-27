@@ -156,37 +156,42 @@ TableColumns LightgrepMem::columns() const {
 		std::make_tuple(FLD_CONTEXT, TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_INPUT_FILE, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
 		std::make_tuple(FLD_ENCODINGS, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
-		std::make_tuple(FLD_ERRORS, TEXT_TYPE, ColumnOptions::ADDITIONAL),
 	};
 }
 
-QueryData LightgrepMem::generate(QueryContext& request) {
-	QueryData	res;
-	auto		report_error{ [&res](AnsiString const& msg) -> QueryData {
-								res.push_back(Row{ {FLD_ERRORS, msg} });
-								LOG_ERROR(msg); 
-								return res;
-							} };
+Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response) {
+	response.clear();
+
+	if (request.count("action") == 0) {
+		return Status(1, "Table plugins must include a request action");
+	}
+
+	if (request.at("action") != "generate")
+		return Status(2, "LightgrepMem: unsupported action");
+
+	QueryContext	context;
+
+	setContextFromRequest(request, context);
 
 	try {
-		auto const		  &	constraints{ request.constraints[FLD_KEYWORD] };
-		FilePath			input_file;
-		finder::Patterns	patterns;
-		finder::LightGrepPtr lg(finder::create());
+		auto const			  &	constraints{ context.constraints[FLD_KEYWORD] };
+		FilePath				input_file;
+		finder::Patterns		patterns;
+		finder::LightGrepPtr	lg(finder::create());
 
-		if (!lg) 
-			return report_error("can't load lightgrep instance");
+		if (!lg)
+			return Status(3, "LightgrepMem: could not create lightgrep instance");
 
 		TRACE("constraints: '" << to_string(constraints) << "'");
-		if (!constraints.exists()) 
-			return report_error("there are no any text to search");
+		if (!constraints.exists())
+			return Status(4, "LightgrepMem: there are no any text to search");
 
-		for (auto const& constraint : request.constraints[FLD_INPUT_FILE].getAll(EQUALS)) {
+		for (auto const& constraint : context.constraints[FLD_INPUT_FILE].getAll(EQUALS)) {
 			input_file = constraint;
 		}
 
 		AnsiStringArray encodings{ "UTF-8" };
-		for (auto const& encoding : request.constraints[FLD_ENCODINGS].getAll(EQUALS)) {
+		for (auto const& encoding : context.constraints[FLD_ENCODINGS].getAll(EQUALS)) {
 			encodings.push_back(encoding);
 		}
 
@@ -199,10 +204,10 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 		}
 
 		if (patterns.size() == 0)
-			return report_error("patterns are empty");
+			return Status(5, "LightgrepMem: patterns are empty");
 
 		if (auto err = lg->setup(patterns, finder::Automaton::NFA)) {
-			return report_error(*err);
+			return Status(6, "LightgrepMem: " + *err);
 		}
 
 #if defined(__linux__) && !defined(DUMP_PROCESS)
@@ -211,18 +216,19 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			int r = boost::process::system(_path, input_file);
 			if (r) {
 				LOG(ERROR) << "avml reported error " << r << " during memory dump";
-				return res;
+				return Status(7, "LightgrepMem: avml reported error " + std::to_string(r) + " during memory dump";
 			}
 			TRACE("dump created: " << input_file);
 		}
 #endif
 		struct LGCB : public finder::Callback {
 			UINT64			  _start = 0;
+			ErrorInfo::Ptr	  _err;
 			QueryData		& _res;
 			finder::Patterns& _patterns;
-			FilePath        & _input_file;
+			FilePath		& _input_file;
 
-			LGCB(QueryData &res, finder::Patterns &patterns, FilePath &input_file)
+			LGCB(QueryData& res, finder::Patterns& patterns, FilePath& input_file)
 				: _res{ res }, _patterns{ patterns }, _input_file{ input_file } {}
 
 			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override
@@ -237,24 +243,27 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 				_res.push_back(r);
 				//TRACE("Row: '" << to_string(r) << "'");
 			}
-		} lightgrep_callback { res, patterns, input_file };
+		} lightgrep_callback{ response, patterns, input_file };
 
-		auto ram_callback = [&lg, &lightgrep_callback] (unsigned long long start, void* data, DWORD bytes) -> bool 
-			{
-				lightgrep_callback._start = start;
-				if (auto err = lg->search(finder::MemoryRegion((unsigned char*)data, (unsigned char*)data + bytes), 0, lightgrep_callback)) {
-					lightgrep_callback._res.push_back(Row{ {FLD_ERRORS, *err} });
-					LOG_ERROR(*err);
-				}
+		auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
+			lightgrep_callback._start = start;
 
-				return true; // continue
-			};
+			if (lightgrep_callback._err = lg->search(finder::MemoryRegion((unsigned char*)data, (unsigned char*)data + bytes), 0, lightgrep_callback)) {
+				LOG_ERROR(*lightgrep_callback._err);
+				return false;
+			}
+
+			return true; // continue
+		};
+
 		if (!input_file.empty()) {
-			finder::FileMemoryRegion region(input_file);
+			finder::FileMemoryRegion	region(input_file);
+			auto						err = lg->search(region, 0, lightgrep_callback);
 
-			if (auto err = lg->search(region, 0, lightgrep_callback)) {
-				lightgrep_callback._res.push_back(Row{ {FLD_ERRORS, *err} });
-				LOG_ERROR(*err);
+			if (err || lightgrep_callback._err) {
+				AnsiString				msg{ *err + " " + *lightgrep_callback._err };
+				LOG_ERROR(msg);
+				return Status(8, "LightgrepMem: " + msg);
 			}
 		}
 		else {
@@ -262,27 +271,27 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 			if (strcmp(CMAKE_INTDIR, "Release") == 0) {
 				LOG_ERROR("Live memory dump!");
 				if (!DumpMemoryToCallback(ram_callback)) {
-					return report_error("can't dump memory on live system!");
+					return Status(9, "LightgrepMem: can't dump memory on live system!");
 				}
 			}
 			else {
 				if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-					return report_error("can't dump memory process " DUMP_PROCESS);
+					return Status(9, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
 				}
 			}
 #elif defined(__APPLE__)
 #ifndef DUMP_PROCESS
-            if (!DumpMemoryToCallback(ram_callback)) {
-				return report_error("can't dump memory on live system!");
+			if (!DumpMemoryToCallback(ram_callback)) {
+				return Status(9, "LightgrepMem: can't dump memory on live system!");
 			}
 #else
 			if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-				return report_error("can't dump memory process " DUMP_PROCESS);
+				return Status(9, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
 			}
 #endif
 #elif defined (__linux__) && defined (DUMP_PROCESS)
-            if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-				return report_error("can't dump memory process " DUMP_PROCESS);
+			if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+				return Status(9, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
 			}
 #endif
 		}
@@ -292,8 +301,9 @@ QueryData LightgrepMem::generate(QueryContext& request) {
 
 		msg << typeid(ex).name() << ": '" << ex.what();
 		LOG(ERROR) << msg.str();
-		return report_error(msg.str());
+		return Status(10, "LightgrepMem: " + msg.str());
 	}
 
-	return res;
+
+	return Status(0, "OK");
 }

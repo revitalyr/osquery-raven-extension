@@ -26,7 +26,7 @@ class LightgrepMem : public osquery::TablePlugin {
 	FilePath				_path;
 
 	osquery::TableColumns	columns() const override;
-	osquery::QueryData		generate(osquery::QueryContext& request) override;
+	osquery::Status			call(const osquery::PluginRequest& request, osquery::PluginResponse& response) override;
 	osquery::Status			setUp() override;
 	void					tearDown() override;
 
