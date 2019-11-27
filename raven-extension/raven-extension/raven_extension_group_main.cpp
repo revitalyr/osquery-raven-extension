@@ -1,7 +1,7 @@
 #include "stdafx.h"
 
 #include <boost/thread.hpp>
-#include <thrift/TOutput.h>
+//#include <thrift/TOutput.h>
 
 #include <osquery/sql/sqlite_util.h>
 
@@ -24,7 +24,7 @@ int main(int argc, char* argv[]) {
 		return -1;
 	}
 
-	apache::thrift::GlobalOutput.setOutputFunction([](const char*) {});
+	//apache::thrift::GlobalOutput.setOutputFunction([](const char*) {});
 
 	TRACE("lightgrep_mem_extension started");
 
