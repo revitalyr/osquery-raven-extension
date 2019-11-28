@@ -7,15 +7,16 @@
 
 #include <iostream>
 #include <chrono>
-#include <thread>
 #include <set>
 
+#include <boost/algorithm/string/join.hpp>
 #include <boost/process/search_path.hpp>
 #include <boost/dll.hpp>
 
 #include "memlightgrep.h"
 #include "lg_tests_utils.h"
 #include "TempFiles.h"
+#include "RavenUtils.h"
 
 using namespace	std::literals;
 
@@ -25,7 +26,7 @@ namespace {
 	FilePath	BIN_PATH				{ boost::dll::program_location().parent_path().string() };
 	char const	MEMKEEPER_BINARY[]		{ "memkeeper" };
 	char const	LGM_EXTENSION_BINARY[]	{ "lightgrep_mem_extension" };
-	char const	LGM_EXTENSION_NAME[]	{ "lightgrep_mem_extension" };
+	char const	LGM_EXTENSION_LOG[]		{ "lightgrep_mem_extension.log" };
 #ifdef _WIN32
     AnsiString	PIPE_PATH				{ R"(\\.\pipe\shell.em)" };
 #else
@@ -64,64 +65,94 @@ void RavenMemLightgrepTest::clean() {
 	Pipe::remove(TRACE_PIPENAME);
 }
 
-AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Where expr) {
-	AnsiString	result{ "SELECT * FROM lightgrep_mem WHERE (" };
-	bool		first{ true };
+AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr) {
+	using namespace std;
+	using namespace boost::algorithm;
+	AnsiStringArray	temp;
+	ostringstream	result;
+
+	result << "SELECT * FROM lightgrep_mem WHERE (";
 
 	switch (expr) {
 		case Where::EQ:
-			for (auto const& p : patterns) {
-				if (first)	first = false;
-				else		result += " OR";
-				result += " keyword='" + p + "'";
-			}
+			std::transform(	patterns.begin(), patterns.end(), 
+							std::back_inserter(temp),
+							[](auto const& p) { return " keyword='" + p + "'"; });
+			result << join(temp, " OR ");
 			break;
+
 		case Where::IN:
-			result += " keyword in (";
-			for (auto const& p : patterns) {
-				if (first)	first = false;
-				else		result += ",";
-				result += "'" + p + "'";
-			}
-			result += ")";
+			result << " keyword in (";
+			std::transform(	patterns.begin(), patterns.end(), 
+							std::back_inserter(temp),
+							[](auto const& p) { return "'" + p + "'"; });
+			result << join(temp, ", ") << ")";
 			break;
+
+		case Where::REGEXP:
+			result << " keyword REGEXP ";
+			std::transform(	patterns.begin(), patterns.end(),
+							std::back_inserter(temp),
+							[](auto const& p) { return "'" + p + "'"; });
+			result << join(temp, " || ");
+			break;
+
 		default:
 			throw std::runtime_error("Unknown Where=" + std::to_string(static_cast<int>(expr)));
 	}
 
-	result += ");";
-
-	return result;
-}
-
-void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, Where expr, Pointers const& known, Rows& result) {
-	using			Pointers = std::set<void const*>;
-	using			Differences = std::vector<void const*>;
-	AnsiString		sql{ make_sql(patterns, expr) };
-	osquery::Status	st{ _osq_client->query(sql, result) };
-	Pointers		found;
-	Differences		diff;
-
-	std::cout << sql << std::endl;
-	ASSERT_TRUE(st.ok()) << st.getMessage();
-	//std::cout << to_string(result) << std::endl;
-
-	for (auto const& row : result) {
-		auto const& offset{ row.at("offset") };
-		void const* ptr{ reinterpret_cast<void const*>(std::stoll(offset)) };
-		found.insert(ptr);
+	result << ")";
+	if (!encodings.empty()) {
+		temp.resize(0);
+		result << " AND encodings in (";
+		std::transform(	encodings.begin(), encodings.end(),
+						std::back_inserter(temp),
+						[](auto const& e) { return "'" + e + "'"; });
+		result << join(temp, ", ") << ")";
 	}
 
-	std::set_difference(known.begin(), known.end(), 
-						found.begin(), found.end(),
-						std::inserter(diff, diff.begin()));
+	result << ";";
 
-	ASSERT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
+	return result.str();
+}
+
+void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr, Pointers const& known, Rows& result) {
+	using	Pointers = std::set<void const*>;
+	using	Differences = std::vector<void const*>;
+
+	try {
+		AnsiString		sql{ make_sql(patterns, encodings, expr) };
+		osquery::Status	st{ _osq_client->query(sql, result) };
+		Pointers		found;
+		Differences		diff;
+
+		std::cout << sql << std::endl;
+		ASSERT_TRUE(st.ok()) << st.getMessage();
+		//std::cout << to_string(result) << std::endl;
+
+		for (auto const& row : result) {
+			auto const& offset{ row.at("offset") };
+			void const* ptr{ reinterpret_cast<void const*>(std::stoll(offset)) };
+			found.insert(ptr);
+		}
+
+		ASSERT_GT(found.size(), 0) << "sql: '" << sql << "'";
+
+		std::set_difference(known.begin(), known.end(),
+			found.begin(), found.end(),
+			std::inserter(diff, diff.begin()));
+
+		ASSERT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
+	}
+	catch (std::exception const& ex) {
+		_memkeeper.terminate();
+		FAIL() << "Exception " << typeid(ex).name() << ": " << ex.what();
+	}
 }
 
 RavenMemLightgrepTest::RavenMemLightgrepTest() { 
 	clean();
-	_report_pipe = std::move(std::make_unique<Pipe>(TRACE_PIPENAME, PIPESIZE, 1));
+	_report_pipe = std::move(std::make_unique<Pipe>(TRACE_PIPENAME, PIPESIZE, 1, true));
 }
 
 RavenMemLightgrepTest::~RavenMemLightgrepTest() {
@@ -155,11 +186,11 @@ void RavenMemLightgrepTest::SetUp() {
 	ASSERT_TRUE(_osqueryi.running());
 
 	ASSERT_TRUE(_report_pipe->receive(line, START_EXTENSION_TIMEOUT))
-		<< "'" << _report_pipe->_name << "' no messages within " << to_string(START_EXTENSION_TIMEOUT);
+		<< "'" << _report_pipe->_name << "' no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
 	ASSERT_EQ(line, "LightgrepMem::columns\n");
 
 	ASSERT_TRUE(_report_pipe->receive(line, START_EXTENSION_TIMEOUT))
-		<< "'" << _report_pipe->_name << "' no messages within " << to_string(START_EXTENSION_TIMEOUT);
+		<< "'" << _report_pipe->_name << "' no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
 	ASSERT_EQ(line, "lightgrep_mem_extension started\n");
 
 #ifdef _WIN32
@@ -167,6 +198,15 @@ void RavenMemLightgrepTest::SetUp() {
 		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
 			break;
 #endif
+
+	_report_listener = std::thread([this]() {
+							AnsiString		text;
+							while (_osq_client) {
+								if (_report_pipe->receive(text, Seconds(1))) {
+									std::ofstream(LGM_EXTENSION_LOG, std::ios_base::app) << text;
+								}
+							}
+						});
 
 	_osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 }
@@ -178,9 +218,17 @@ void RavenMemLightgrepTest::TearDown() {
 	_osq_client.reset();
 	_osq_cmd << ".exit" << std::endl;
 	_osq_cmd.pipe().close();
-	_osqueryi.wait();
-
+	
 	clean();
+
+	if (!_osqueryi.wait_for(std::chrono::seconds(boost::chrono::duration_cast<boost::chrono::seconds>(STOP_EXTENSION_TIMEOUT).count()))) {
+		_osqueryi.terminate();
+		FAIL()<< "exceeded STOP_EXTENSION_TIMEOUT " << raven_utils_ns::to_string(STOP_EXTENSION_TIMEOUT);
+	}
+
+	if(_report_listener.joinable())
+		_report_listener.join();
+
 	ASSERT_EQ(_osqueryi.exit_code(), 0);
 }
 
@@ -207,11 +255,24 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, RavenMe
 	}
 }
 
+TEST_F(RavenMemLightgrepTest, RegExpSearch) {
+	AnsiStringArray	strings{ "123", "abc" };
+	AnsiStringArray	patterns{ "\\d{3}", "\\D{3}" };
+	Rows			res;
+
+	Pointers pointers;
+	start_memkeeper(strings, pointers);
+
+	ASSERT_EQ(strings.size(), pointers.size());
+
+	query(patterns, { "UTF-16LE" }, Where::REGEXP, pointers, res);
+
+	//ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
+	//								"\nres_eqs: '" << to_string(res_eqs) << "'"
+	//								"\nres_ins: '" << to_string(res_ins) << "'";
+}
+
 TEST_F(RavenMemLightgrepTest, SimpleSearch) {
-	using			RowsSet = std::set<Rows::value_type>;
-	auto			is_same{ [](Rows const& r1, Rows const& r2) {
-									return RowsSet{r1.begin(), r1.end()} == RowsSet{r2.begin(), r2.end()};
-								} };
 	AnsiStringArray	patterns{ "123", "abc" };
 	Rows			res_eqs, res_ins;
 
@@ -220,12 +281,12 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 
 	ASSERT_EQ(patterns.size(), pointers.size());
 
-	query(patterns, Where::EQ, pointers, res_eqs);
-	query(patterns, Where::IN, pointers, res_ins);
+	query(patterns, {}, Where::EQ, pointers, res_eqs);
+	query(patterns, {}, Where::IN, pointers, res_ins);
 
-	ASSERT_TRUE(is_same(res_eqs, res_ins)) <<	"patterns: '" << to_string(patterns) << "'"
-												"\nres_eqs: '" << to_string(res_eqs) << "'"
-												"\nres_ins: '" << to_string(res_ins) << "'";
+	ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
+									"\nres_eqs: '" << to_string(res_eqs) << "'"
+									"\nres_ins: '" << to_string(res_ins) << "'";
 }
 
 void RavenMemLightgrepTest::compare_qh(FilePath const& f, std::string qh) {
