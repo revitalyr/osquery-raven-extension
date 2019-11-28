@@ -21,17 +21,18 @@ int main(int argc, char* argv[]) {
 	ExitCode	result{ ExitCode::Unexpected };
 
 	try {
+		_CrtSetDbgFlag(_CRTDBG_CHECK_ALWAYS_DF);
 		::testing::GTEST_FLAG(catch_exceptions) = 0;
 		::testing::InitGoogleTest(&argc, argv);
 		result = static_cast<ExitCode>(RUN_ALL_TESTS());
 	}
 	catch (std::exception const& ex) {
 		result = ExitCode::Exception;
-		std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
+		std::cerr << argv[0] << " main() caught: " << typeid(ex).name() << ": " << ex.what() << std::endl;
 	}
 	catch(...) {
 		result = ExitCode::UnknownException;
-		std::cerr << "Unknown exception"<< std::endl;
+		std::cerr << argv[0] << " main() caught: Unknown exception"<< std::endl;
 	}
 
 	return static_cast<int>(result);
