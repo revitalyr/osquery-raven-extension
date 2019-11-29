@@ -289,6 +289,16 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 									"\nres_ins: '" << to_string(res_ins) << "'";
 }
 
+TEST_F(RavenMemLightgrepTest, ReportBadSyntaxSQL) {
+	//AnsiString		sql{ "SELECT * FROM lightgrep_mem WHERE keyword='' AND encodings='bad encoding';" };
+	AnsiString		sql{ "SELECT * FROM lightgrep_mem WHERE just garbage;" };
+	Rows			result;
+	osquery::Status	st{ _osq_client->query(sql, result) };
+
+	ASSERT_FALSE(st.ok());
+	ASSERT_EQ("Error running query: near \"garbage\": syntax error", st.getMessage());
+}
+
 void RavenMemLightgrepTest::compare_qh(FilePath const& f, std::string qh) {
 	Rows result;
 	AnsiString		sql{ "select qh from quick_hash where path='" + f.string() + "';" };
