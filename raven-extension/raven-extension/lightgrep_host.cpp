@@ -197,8 +197,6 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 			fld_file = constraint;
 		}
 
-		//
-
 		BEResults beResults;
 		boost::system::error_code ec;
 		fs::remove("beres.db", ec);
@@ -268,6 +266,8 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 			}
 			keywords.push_back(constraint);
 		}
+
+		LOG(INFO) << "Will scan " << fld_file << " for " << keywords[0] << "(" << keywords.size() << ")";
 
 		INT64 bytesProcessedOld = 0;
 
