@@ -1,7 +1,7 @@
 @echo off
 
 set ICU=icu4c-64_2-src.tgz
-set ICU_URL=http://download.icu-project.org/files/icu4c/64.2/%ICU%
+set ICU_URL=https://nchc.dl.sourceforge.net/project/icu/ICU4C/64.2/%ICU%
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
