@@ -224,18 +224,23 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		struct LGCB : public finder::Callback {
 			UINT64			  _start = 0;
 			ErrorInfo::Ptr	  _err;
+			size_t			  _encodings_cnt;
 			QueryData		& _res;
 			finder::Patterns& _patterns;
 			FilePath		& _input_file;
 
-			LGCB(QueryData& res, finder::Patterns& patterns, FilePath& input_file)
-				: _res{ res }, _patterns{ patterns }, _input_file{ input_file } {}
+			LGCB(QueryData& res, finder::Patterns& patterns, FilePath& input_file, size_t encodings_cnt)
+				: _res{ res }
+				, _patterns{ patterns }
+				, _input_file{ input_file } 
+				, _encodings_cnt{ encodings_cnt }
+			{}
 
 			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override
 			{
 				Row	r;
 				r[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-				r[FLD_KEYWORD] = _patterns.at(keyword_index)._pattern;
+				r[FLD_KEYWORD] = _patterns.at(keyword_index / _encodings_cnt)._pattern;
 				r[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
 				if (!_input_file.empty()) {
 					r[FLD_INPUT_FILE] = _input_file.string();
@@ -243,7 +248,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 				_res.push_back(r);
 				//TRACE("Row: '" << to_string(r) << "'");
 			}
-		} lightgrep_callback{ response, patterns, input_file };
+		} lightgrep_callback{ response, patterns, input_file, encodings.size() };
 
 		auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
 			lightgrep_callback._start = start;

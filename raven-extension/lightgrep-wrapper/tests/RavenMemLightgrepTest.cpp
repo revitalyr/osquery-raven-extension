@@ -152,7 +152,7 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArr
 
 RavenMemLightgrepTest::RavenMemLightgrepTest() { 
 	clean();
-	_report_pipe = std::move(std::make_unique<Pipe>(TRACE_PIPENAME, PIPESIZE, 1));
+	_report_pipe = std::move(std::make_unique<Pipe>(TRACE_PIPENAME, PIPESIZE, 1, true));
 }
 
 RavenMemLightgrepTest::~RavenMemLightgrepTest() {
@@ -265,7 +265,7 @@ TEST_F(RavenMemLightgrepTest, RegExpSearch) {
 
 	ASSERT_EQ(strings.size(), pointers.size());
 
-	query(patterns, { "UTF16LE" }, Where::REGEXP, pointers, res);
+	query(patterns, { "UTF-16LE" }, Where::REGEXP, pointers, res);
 
 	//ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
 	//								"\nres_eqs: '" << to_string(res_eqs) << "'"
@@ -287,6 +287,16 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 	ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
 									"\nres_eqs: '" << to_string(res_eqs) << "'"
 									"\nres_ins: '" << to_string(res_ins) << "'";
+}
+
+TEST_F(RavenMemLightgrepTest, ReportBadSyntaxSQL) {
+	//AnsiString		sql{ "SELECT * FROM lightgrep_mem WHERE keyword='' AND encodings='bad encoding';" };
+	AnsiString		sql{ "SELECT * FROM lightgrep_mem WHERE just garbage;" };
+	Rows			result;
+	osquery::Status	st{ _osq_client->query(sql, result) };
+
+	ASSERT_FALSE(st.ok());
+	ASSERT_EQ("Error running query: near \"garbage\": syntax error", st.getMessage());
 }
 
 void RavenMemLightgrepTest::compare_qh(FilePath const& f, std::string qh) {
