@@ -1,6 +1,8 @@
 ﻿//FileMemoryRegionTest.cpp
 #include "tests_pch.h"
 
+#include <codecvt>
+
 #include "RavenMemLightgrepTest.h"
 #include "TempFiles.h"
 #include "lg_tests_utils.h"
@@ -52,13 +54,16 @@ TEST_F(FileMemoryRegionTest, SimpleSearch) {
 }
 
 TEST_F(FileMemoryRegionTest, RegExpSearch) {
-	Rows		result;
-	AnsiString	sql{ make_sql({R"((\d{4}[- ]){3}\d{4}|\d{16})"}
-								, {}
-								, Where::REGEXP) };
-
-	fs::ofstream(_work_file->path()) <<
-		"4321432143214321"
+	Rows			result;
+	fs::wofstream	search_data{ _work_file->path(), std::ios::app | std::ios::out };
+	AnsiString		sql{ make_sql({R"((\d{4}[- ]){3}\d{4}|\d{16})"}
+									, { "UTF-16LE" }
+									, Where::REGEXP) };
+	std::locale		loc(std::locale::classic(), new std::codecvt_utf16<wchar_t, 0x10ffff, std::little_endian>);
+	
+	search_data.imbue(loc);
+	search_data <<
+		L"4321432143214321"
 		"4321-4321-4321-4321"
 		"4321 4321 4321 4321"
 		"4321.4321.4321.4321"
@@ -66,20 +71,8 @@ TEST_F(FileMemoryRegionTest, RegExpSearch) {
 		"4321\\4321\\4321\\4321"
 		"4321432143214321"
 		"4321-4321-4321-4321"
-		"4321 4321 4321 4321"
-		"4321.4321.4321.4321"
-		"4321/4321/4321/4321"
-		"4321\\4321\\4321\\4321"
-		"42345678912345678"
-		"423.456.789.123"
-		"4123567898767"
-		"4123409875678"
-		"VISA 4012888888881881"
-		"MasterCard 5105105105105100"
-		"Amex 371449635398431"
-		"Dinersclub 30569309025904"
-		"Discover 6011111111111117"
-		"JCB  3530111333300000";
+		"4321 4321 4321 4321";
+	search_data.close();
 
 	do_query(sql, &result);
 	ASSERT_GT(result.size(), 0) << "sql: '" << sql << "'";
