@@ -190,7 +190,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			input_file = constraint;
 		}
 
-		AnsiStringArray encodings{ "UTF-8" };
+		AnsiStringArray encodings;
 		for (auto const& encoding : context.constraints[FLD_ENCODINGS].getAll(EQUALS)) {
 			encodings.push_back(encoding);
 		}
@@ -205,6 +205,9 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 
 		if (patterns.size() == 0)
 			return Status(5, "LightgrepMem: patterns are empty");
+
+		if (encodings.empty())
+			encodings.push_back("UTF-8");
 
 		if (auto err = lg->setup(patterns, finder::Automaton::NFA)) {
 			return Status(6, "LightgrepMem: " + *err);
