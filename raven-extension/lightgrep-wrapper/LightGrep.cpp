@@ -6,6 +6,15 @@
 
 //#define	DEBUGGING_LightGrep
 
+#ifdef DEBUGGING_LightGrep
+#	include "utility.h"
+#	include "Pipe_IPC.h"
+
+#	define	TRACE_PIPENAME	"LightgrepMem"
+#	define	PIPESIZE		1024
+#endif // DEBUGGING_LightGrep
+
+
 using	ArrCharPtrPtr = std::unique_ptr<const char* []>;
 
 namespace {
@@ -67,8 +76,10 @@ namespace finder {
 				_program = Compiler::createProgram(*fsm.Fsm);
 
 #ifdef DEBUGGING_LightGrep
-			std::cerr << "\n" << *(_program->Impl) << "\n";
-			writeGraphviz(std::cerr, *(_fsm->Impl->Fsm));
+			std::ostringstream	buf;
+			buf << "\n" << *(_program) << "\n";
+			writeGraphviz(buf, *fsm.Fsm);
+			raven_ipc_ns::Pipe{ TRACE_PIPENAME, PIPESIZE }.send(buf.str(), Seconds(1));
 #endif //DEBUGGING_LightGrep
 		}
 		catch (std::exception const& ex) {
@@ -105,46 +116,30 @@ namespace finder {
 		return errors;
 	}
 
-	//https://stackoverflow.com/questions/1000663/using-a-c-class-member-function-as-a-c-callback-function
-	template <typename T> struct CallbackT;
+	struct CallbackAdapter {
+		MemoryRegion const&	_region;
+		Callback		  &	_callback;
+		ErrorInfo::Ptr		_errors;
 
-	template <typename Ret, typename... Params>
-	struct CallbackT<Ret(Params...)> {
-		template <typename... Args>
-		static Ret callback(Args... args) {
-			func(args...);
+		static void	adapter(void* userData, const LG_SearchHit* const hit) {
+			CallbackAdapter& self = *reinterpret_cast<CallbackAdapter*>(userData);
+
+			try {
+
+				self._callback(self._region, hit->Start, hit->End, hit->KeywordIndex);
+			}
+			catch (std::exception const& ex) {
+				self._errors = ErrorInfo::append(self._errors, ErrorInfo::create(ex));
+			}
 		}
-		static std::function<Ret(Params...)> func;
 	};
 
-	template <typename Ret, typename... Params>
-	std::function<Ret(Params...)> CallbackT<Ret(Params...)>::func;
-
 	ErrorInfo::Ptr	LightGrep::search(MemoryRegion const& region, uint64_t start_offset, Callback& callback) {
-		using		std::placeholders::_1;
-		using		std::placeholders::_2;
-		using		LG_CB = void(void*, const LG_SearchHit * const);
+		CallbackAdapter		cb{ region, callback };
+		ErrorInfo::Ptr		errors = search(region, start_offset, &cb, CallbackAdapter::adapter);
 
-		struct CallbackAdapter {
-			MemoryRegion const& _region;
-			ErrorInfo::Ptr		errors;
-
-			void	adapter(void* userData, const LG_SearchHit* const hit) {
-								try {
-									(*reinterpret_cast<Callback*>(userData))(_region, hit->Start, hit->End, hit->KeywordIndex);
-								}
-								catch (std::exception const& ex) {
-									errors = ErrorInfo::append(errors, ErrorInfo::create(ex));
-								}
-							}
-		}	cb{ region };
-
-		CallbackT<LG_CB>::	func = std::bind(&CallbackAdapter::adapter, &cb, _1, _2);
-		LG_HITCALLBACK_FN	func = CallbackT<LG_CB>::callback;
-		ErrorInfo::Ptr		errors = search(region, start_offset, static_cast<void*>(&callback), func);
-
-		if (cb.errors)
-			errors = ErrorInfo::append(errors, cb.errors);
+		if (cb._errors)
+			errors = ErrorInfo::append(errors, cb._errors);
 
 		return errors;
 	}
