@@ -55,23 +55,24 @@ TEST_F(FileMemoryRegionTest, SimpleSearch) {
 
 TEST_F(FileMemoryRegionTest, RegExpSearch) {
 	Rows			result;
-	fs::wofstream	search_data{ _work_file->path(), std::ios::app | std::ios::out };
-	AnsiString		sql{ make_sql({R"((\d{4}[- ]){3}\d{4}|\d{16})"}
-									, { "UTF-16LE" }
+	fs::wofstream	search_data{ _work_file->path(), /*std::ios::app |*/ std::ios::out };
+	AnsiString		sql{ make_sql({"123"}/* {R"((\d{4}[- ]){3}\d{4}|\d{16})"}*/
+									, { "UTF-16LE", "UTF-16BE" }
 									, Where::REGEXP) };
 	std::locale		loc(std::locale::classic(), new std::codecvt_utf16<wchar_t, 0x10ffff, std::little_endian>);
 	
 	search_data.imbue(loc);
 	search_data <<
-		L"4321432143214321"
-		"4321-4321-4321-4321"
-		"4321 4321 4321 4321"
-		"4321.4321.4321.4321"
-		"4321/4321/4321/4321"
-		"4321\\4321\\4321\\4321"
-		"4321432143214321"
-		"4321-4321-4321-4321"
-		"4321 4321 4321 4321";
+		L"123";
+		//L"4321432143214321"
+		//"4321-4321-4321-4321"
+		//"4321 4321 4321 4321"
+		//"4321.4321.4321.4321"
+		//"4321/4321/4321/4321"
+		//"4321\\4321\\4321\\4321"
+		//"4321432143214321"
+		//"4321-4321-4321-4321"
+		//"4321 4321 4321 4321";
 	search_data.close();
 
 	do_query(sql, &result);
