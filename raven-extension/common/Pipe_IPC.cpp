@@ -36,7 +36,13 @@ Pipe::~Pipe(){
 }
 
 bool Pipe::send(AnsiString const & msg, TimeSpan time_out) {
-	return _pipe.timed_send(msg.data(), msg.length(), 0, deadline(time_out));
+	char const	*data{ msg.data() };
+
+	for(size_t offs = 0; offs < msg.length(); offs += _size_buf)
+		if(!_pipe.timed_send(data, std::min(msg.length() - offs, _size_buf), 0, deadline(time_out)))
+			return false;
+
+	return true;
 }
 
 bool Pipe::receive(AnsiString & msg, TimeSpan time_out) {
