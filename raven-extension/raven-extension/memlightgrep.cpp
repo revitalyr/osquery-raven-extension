@@ -154,8 +154,8 @@ TableColumns LightgrepMem::columns() const {
 		std::make_tuple(FLD_OFFSET, UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_KEYWORD, TEXT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_CONTEXT, TEXT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_INPUT_FILE, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
-		std::make_tuple(FLD_ENCODINGS, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN),
+		std::make_tuple(FLD_INPUT_FILE, TEXT_TYPE, ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_ENCODINGS, TEXT_TYPE, ColumnOptions::ADDITIONAL),
 	};
 }
 
@@ -241,15 +241,17 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 
 			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override
 			{
-				Row	r;
-				r[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-				r[FLD_KEYWORD] = _patterns.at(keyword_index / _encodings_cnt)._pattern;
-				r[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
-				if (!_input_file.empty()) {
-					r[FLD_INPUT_FILE] = _input_file.string();
-				}
-				_res.push_back(r);
-				//TRACE("Row: '" << to_string(r) << "'");
+				finder::PatternDef const  &	pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
+				Row							row;
+
+				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
+				row[FLD_KEYWORD] = pat_def._pattern;
+				row[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
+				row[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
+				row[FLD_INPUT_FILE] = _input_file.string();
+				_res.push_back(row);
+
+				TRACE("Row: '" << to_string(row) << "'");
 			}
 		} lightgrep_callback{ response, patterns, input_file, encodings.size() };
 
