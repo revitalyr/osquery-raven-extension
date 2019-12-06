@@ -207,11 +207,15 @@ void DumpProcessMemory(DWORD processID, memcb_t const& f)
 				SIZE_T bytes_read;
 
 				buffer.resize(info.RegionSize);
-				ReadProcessMemory(hProcess, p, &buffer[0], info.RegionSize, &bytes_read);
-				buffer.resize(bytes_read);
-				if (!f((unsigned __int64)p, buffer.data(), (DWORD) buffer.size())) {
-					LOG(ERROR) << "Process memory dump aborted";
-					return;
+				if (ReadProcessMemory(hProcess, p, &buffer[0], info.RegionSize, &bytes_read)) {
+					buffer.resize(bytes_read);
+					if (!f((unsigned __int64)p, buffer.data(), (DWORD)buffer.size())) {
+						LOG(ERROR) << "Process memory dump aborted";
+						return;
+					}
+				}
+				else {
+					LOG(ERROR) << "ReadProcessMemory has failed. Error: " << GetLastError();
 				}
 			}
 		}
