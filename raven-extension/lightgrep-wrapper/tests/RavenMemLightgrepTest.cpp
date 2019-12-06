@@ -145,8 +145,12 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArr
 		ASSERT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
 	}
 	catch (std::exception const& ex) {
-		_memkeeper.terminate();
+		TearDown();
 		FAIL() << "Exception " << typeid(ex).name() << ": " << ex.what();
+	}
+	catch (...) {
+		TearDown();
+		FAIL() << "Unknown exception ";
 	}
 }
 
@@ -232,7 +236,7 @@ void RavenMemLightgrepTest::TearDown() {
 	ASSERT_EQ(_osqueryi.exit_code(), 0);
 }
 
-void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, RavenMemLightgrepTest::Pointers& /*out*/ pointers) {
+void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, Pointers& /*out*/ pointers) {
 	try {
 		pointers.clear();
 		if (_memkeeper.running()) {
@@ -243,7 +247,6 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, RavenMe
 		_memkeeper = bp::child(_memkeeper_path, args, bp::std_out > out);
 		ASSERT_TRUE(_memkeeper.running());
 
-		std::string line;
 		for (auto& unused : args) {
 			uint64_t pointer;
 			out >> std::hex >> pointer;
