@@ -195,6 +195,9 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			encodings.push_back(encoding);
 		}
 
+		if (encodings.empty())
+			encodings.push_back("UTF-8");
+
 		for (auto const& constraint : constraints.getAll(EQUALS)) {
 			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::FixedString, finder::CaseSensitive::Yes });
 		}
@@ -205,9 +208,6 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 
 		if (patterns.size() == 0)
 			return Status(5, "LightgrepMem: patterns are empty");
-
-		if (encodings.empty())
-			encodings.push_back("UTF-8");
 
 		if (auto err = lg->setup(patterns, finder::Automaton::NFA)) {
 			return Status(6, "LightgrepMem: " + *err);
