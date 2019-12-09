@@ -16,8 +16,6 @@
 using namespace osquery;
 using boost::system::error_code;
 
-#define	LOG_ERROR(msg)	TRACE(msg);	LOG(ERROR) << msg;
-
 namespace {
 	char const	FLD_OFFSET[]	{ "offset" };
 	char const	FLD_KEYWORD[]	{ "keyword" };
@@ -100,13 +98,13 @@ Status LightgrepMem::setUp() {
 		_path = tmp_path / pmem_name;
 		if (!fs::exists(_path, ec)) {
 			if (!extract_lib(_path, pmem_res)) {
-				LOG_ERROR("cannot extract winpmem from resource");
+				LOG(ERROR) << "cannot extract winpmem from resource";
 				return Status(Error::extract_from_resource, "cannot extract winpmem from resource");
 			}
 		}
 
 		if (!InstallDriver(_path)) {
-			LOG_ERROR("cannot install driver");
+			LOG(ERROR) << "cannot install driver";
 			return Status(Error::cannot_install_driver, "cannot install driver");
 		}
 #elif defined(__linux__)
@@ -149,7 +147,7 @@ void LightgrepMem::tearDown() {
 }
 
 TableColumns LightgrepMem::columns() const {
-	TRACE("LightgrepMem::columns");
+	LOG(INFO) << "LightgrepMem::columns";
 	return {
 		std::make_tuple(FLD_OFFSET, UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_KEYWORD, TEXT_TYPE, ColumnOptions::DEFAULT),
@@ -182,7 +180,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		if (!lg)
 			return Status(3, "LightgrepMem: could not create lightgrep instance");
 
-		TRACE("constraints: '" << to_string(constraints) << "'");
+		LOG(INFO) << "constraints: '" << to_string(constraints) << "'";
 		if (!constraints.exists())
 			return Status(4, "LightgrepMem: there are no any text to search");
 
@@ -221,7 +219,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 				LOG(ERROR) << "avml reported error " << r << " during memory dump";
 				return Status(7, "LightgrepMem: avml reported error " + std::to_string(r) + " during memory dump";
 			}
-			TRACE("dump created: " << input_file);
+			LOG(INFO) << "dump created: " << input_file;
 		}
 #endif
 		struct LGCB : public finder::Callback {
@@ -251,7 +249,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 				row[FLD_INPUT_FILE] = _input_file.string();
 				_res.push_back(row);
 
-				TRACE("Row: '" << to_string(row) << "'");
+				LOG(INFO) << "Row: '" << to_string(row) << "'";
 			}
 		} lightgrep_callback{ response, patterns, input_file, encodings.size() };
 
@@ -259,7 +257,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			lightgrep_callback._start = start;
 
 			if (lightgrep_callback._err = lg->search(finder::MemoryRegion((unsigned char*)data, (unsigned char*)data + bytes), 0, lightgrep_callback)) {
-				LOG_ERROR(*lightgrep_callback._err);
+				LOG(ERROR) << (*lightgrep_callback._err);
 				return false;
 			}
 
@@ -272,14 +270,14 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 
 			if (err || lightgrep_callback._err) {
 				AnsiString				msg{ *err + " " + *lightgrep_callback._err };
-				LOG_ERROR(msg);
+				LOG(ERROR) << msg;
 				return Status(8, "LightgrepMem: " + msg);
 			}
 		}
 		else {
 #if defined(_WIN32)
 			if (strcmp(CMAKE_INTDIR, "Release") == 0) {
-				LOG_ERROR("Live memory dump!");
+				LOG(ERROR) << "Live memory dump!";
 				if (!DumpMemoryToCallback(ram_callback)) {
 					return Status(9, "LightgrepMem: can't dump memory on live system!");
 				}
