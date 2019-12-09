@@ -20,13 +20,12 @@ int main(int argc, char* argv[]) {
 	auto status = startExtension("lightgrep_mem_extension", "1.0");
 	if (!status.ok()) {
 		LOG(ERROR) << status.getMessage();
-		TRACE(status.getMessage());
 		return -1;
 	}
 
 	//apache::thrift::GlobalOutput.setOutputFunction([](const char*) {});
 
-	TRACE("lightgrep_mem_extension started");
+	LOG(INFO) << "lightgrep_mem_extension started";
 
 	// Finally wait for a signal / interrupt to shutdown.
 	runner.waitForShutdown();
