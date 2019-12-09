@@ -8,10 +8,8 @@
 
 #ifdef DEBUGGING_LightGrep
 #	include "utility.h"
-#	include "Pipe_IPC.h"
-
-#	define	TRACE_PIPENAME	"LightgrepMem"
-#	define	PIPESIZE		1024
+#	define	GLOG_NO_ABBREVIATED_SEVERITIES
+#	include "glog/logging.h"
 #endif // DEBUGGING_LightGrep
 
 
@@ -79,7 +77,7 @@ namespace finder {
 			std::ostringstream	buf;
 			buf << "\n" << *(_program) << "\n";
 			writeGraphviz(buf, *fsm.Fsm);
-			raven_ipc_ns::Pipe{ TRACE_PIPENAME, PIPESIZE }.send(buf.str(), Seconds(1));
+			LOG(INFO) << buf.str();
 #endif //DEBUGGING_LightGrep
 		}
 		catch (std::exception const& ex) {
