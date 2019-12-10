@@ -1,0 +1,13 @@
+﻿//notifier.trift
+namespace cpp	raven_ipc_ns
+
+typedef	i64		time
+
+struct Message {
+	1:	time	Timestamp
+	2:	string	Text
+}
+
+service NotifierAPI {
+    oneway void notify(1:Message message)
+}
