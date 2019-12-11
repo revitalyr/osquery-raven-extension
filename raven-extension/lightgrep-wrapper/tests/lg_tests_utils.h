@@ -53,7 +53,7 @@ inline std::ostream& operator<<(std::ostream& str, std::future_status v) {
 
 inline AnsiString	to_string(Duration const& v) {
 	Seconds	ts{ std::chrono::duration_cast<std::chrono::seconds>(v).count() };
-	return to_string(ts);
+	return boost::chrono::to_string(ts);
 }
 
 inline AnsiString	to_string(AnsiStringArray const& v) {
