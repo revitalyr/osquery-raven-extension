@@ -11,7 +11,8 @@
 
 #include "base_types.h"
 #include "TempFiles.h"
-#include "Pipe_IPC.h"
+#include "Notifier.h"
+#include "message_queue.h"
 
 namespace	bp = boost::process;
 using		Rows = osquery::QueryData;
@@ -28,15 +29,16 @@ struct RavenMemLightgrepTest
 	using			CmdStream	= bp::opstream;
 	using			OutStream	= bp::ipstream;
 	using			ClientOSQPtr= std::unique_ptr<osquery::ExtensionManagerClient>;
-	using			PipePtr		= std::unique_ptr<raven_ipc_ns::Pipe>;
+	using			Notifier	= raven_ipc_ns::Notifier;
+	using			ReportPipe	= raven_ipc_ns::message_queue<AnsiString>;
 
 	bp::child		_osqueryi;
 	bp::child		_memkeeper;
 	CmdStream		_osq_cmd;
 	ClientOSQPtr	_osq_client;
-	PipePtr			_report_pipe;
-	std::thread		_report_listener;
 	FilePath		_memkeeper_path;
+	Notifier		_listener;
+	ReportPipe		_report_pipe;
 	
 
 					RavenMemLightgrepTest();

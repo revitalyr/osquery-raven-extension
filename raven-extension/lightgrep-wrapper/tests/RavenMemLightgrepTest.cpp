@@ -12,6 +12,7 @@
 #include <boost/algorithm/string/join.hpp>
 #include <boost/process/search_path.hpp>
 #include <boost/dll.hpp>
+//#include <boost/interprocess/sync/named_semaphore.hpp>
 
 #include "memlightgrep.h"
 #include "lg_tests_utils.h"
@@ -19,6 +20,7 @@
 #include "RavenUtils.h"
 
 using namespace	std::literals;
+//namespace		ipc = boost::interprocess;
 
 namespace {
 	char const	OSQUERY_SHELL[]			{ "osqueryi" };
@@ -62,7 +64,6 @@ namespace {
 }
 
 void RavenMemLightgrepTest::clean() {
-	Pipe::remove(TRACE_PIPENAME);
 }
 
 AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr) {
@@ -154,9 +155,10 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArr
 	}
 }
 
-RavenMemLightgrepTest::RavenMemLightgrepTest() { 
+RavenMemLightgrepTest::RavenMemLightgrepTest() 
+	: _listener([this](AnsiString const &msg) { _report_pipe.push_back(msg); })
+{ 
 	clean();
-	_report_pipe = std::move(std::make_unique<Pipe>(TRACE_PIPENAME, PIPESIZE, 1, true));
 }
 
 RavenMemLightgrepTest::~RavenMemLightgrepTest() {
@@ -189,20 +191,20 @@ void RavenMemLightgrepTest::SetUp() {
 
 	ASSERT_TRUE(_osqueryi.running());
 
-	ASSERT_TRUE(_report_pipe->receive(line, START_EXTENSION_TIMEOUT))
-		<< "'" << _report_pipe->_name << "' no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
-	ASSERT_EQ(line, "LightgrepMem::columns\n");
+	ASSERT_TRUE(_report_pipe.wait(START_EXTENSION_TIMEOUT) && _report_pipe.pop_front(line, false))
+		<< "no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
+	ASSERT_EQ(line, "LightgrepMem::columns");
 
-	ASSERT_TRUE(_report_pipe->receive(line, START_EXTENSION_TIMEOUT))
-		<< "'" << _report_pipe->_name << "' no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
-	ASSERT_EQ(line, "lightgrep_mem_extension started\n");
+	ASSERT_TRUE(_report_pipe.wait(START_EXTENSION_TIMEOUT) && _report_pipe.pop_front(line, false))
+		<< "no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
+	ASSERT_EQ(line, "lightgrep_mem_extension started");
 
 #ifdef _WIN32
 	for (auto limit{ SystemClock::now() + START_EXTENSION_TIMEOUT }; SystemClock::now() < limit; std::this_thread::yield())
 		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
 			break;
 #endif
-
+/*
 	_report_listener = std::thread([this]() {
 							AnsiString		text;
 							while (_osq_client) {
@@ -211,7 +213,7 @@ void RavenMemLightgrepTest::SetUp() {
 								}
 							}
 						});
-
+*/
 	_osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 }
 
@@ -230,8 +232,8 @@ void RavenMemLightgrepTest::TearDown() {
 		FAIL()<< "exceeded STOP_EXTENSION_TIMEOUT " << raven_utils_ns::to_string(STOP_EXTENSION_TIMEOUT);
 	}
 
-	if(_report_listener.joinable())
-		_report_listener.join();
+	//if(_report_listener.joinable())
+	//	_report_listener.join();
 
 	ASSERT_EQ(_osqueryi.exit_code(), 0);
 }
