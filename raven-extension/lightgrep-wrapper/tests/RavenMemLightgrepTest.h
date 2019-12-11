@@ -18,7 +18,7 @@ using		Rows = osquery::QueryData;
 
 #undef IN
 enum class Where {
-	EQ, IN, REGEXP
+	EQ, IN
 };
 
 struct RavenMemLightgrepTest 

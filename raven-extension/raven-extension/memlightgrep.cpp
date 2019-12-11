@@ -24,7 +24,6 @@ namespace {
 	char const	FLD_CONTEXT[]	{ "context" };
 	char const	FLD_INPUT_FILE[]{ "input_file" };
 	char const	FLD_ENCODINGS[]	{ "encodings" };
-	char const	FLD_ERRORS[]	{ "errors" };
 
 	constexpr std::size_t operator""_kB(unsigned long long v) {
 		return 1024u * v;
@@ -190,16 +189,19 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			input_file = constraint;
 		}
 
-		AnsiStringArray encodings{ "UTF-8" };
-		for (auto const& encoding : context.constraints[FLD_ENCODINGS].getAll(EQUALS)) {
-			encodings.push_back(encoding);
+		bool custom_encodings = false;
+		AnsiStringArray encodings;
+		auto& encodings_constraints = context.constraints[FLD_ENCODINGS].getAll(EQUALS);
+		if ((custom_encodings = (encodings_constraints.size() > 0))) {
+			for (auto const& encoding : encodings_constraints) {
+				encodings.push_back(encoding);
+			}
+		} else {
+			// default
+			encodings.push_back("UTF-8");
 		}
 
 		for (auto const& constraint : constraints.getAll(EQUALS)) {
-			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::FixedString, finder::CaseSensitive::Yes });
-		}
-
-		for (auto const& constraint : constraints.getAll(REGEXP)) {
 			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
 		}
 
@@ -224,23 +226,28 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		struct LGCB : public finder::Callback {
 			UINT64			  _start = 0;
 			ErrorInfo::Ptr	  _err;
-			size_t			  _encodings_cnt;
 			QueryData		& _res;
 			finder::Patterns& _patterns;
 			FilePath		& _input_file;
+			bool              _custom_encodings;
 
-			LGCB(QueryData& res, finder::Patterns& patterns, FilePath& input_file, size_t encodings_cnt)
+			LGCB(QueryData& res, finder::Patterns& patterns, FilePath& input_file, bool custom_encodings)
 				: _res{ res }
 				, _patterns{ patterns }
-				, _input_file{ input_file } 
-				, _encodings_cnt{ encodings_cnt }
+				, _input_file{ input_file }
+				, _custom_encodings(custom_encodings)
 			{}
 
 			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override
 			{
 				Row	r;
 				r[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-				r[FLD_KEYWORD] = _patterns.at(keyword_index / _encodings_cnt)._pattern;
+				auto p = _patterns.at(keyword_index / _patterns[0]._encodings.size());
+				r[FLD_KEYWORD] = p._pattern;
+				// if enc field was requested
+				if (_custom_encodings) {
+					r[FLD_ENCODINGS] = p._encodings.at(keyword_index % p._encodings.size());
+				}
 				r[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
 				if (!_input_file.empty()) {
 					r[FLD_INPUT_FILE] = _input_file.string();
@@ -248,7 +255,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 				_res.push_back(r);
 				//TRACE("Row: '" << to_string(r) << "'");
 			}
-		} lightgrep_callback{ response, patterns, input_file, encodings.size() };
+		} lightgrep_callback{ response, patterns, input_file, custom_encodings };
 
 		auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
 			lightgrep_callback._start = start;

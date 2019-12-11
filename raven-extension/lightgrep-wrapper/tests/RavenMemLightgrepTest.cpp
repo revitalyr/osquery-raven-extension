@@ -89,14 +89,6 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Ansi
 			result << join(temp, ", ") << ")";
 			break;
 
-		case Where::REGEXP:
-			result << " keyword REGEXP ";
-			std::transform(	patterns.begin(), patterns.end(),
-							std::back_inserter(temp),
-							[](auto const& p) { return "'" + p + "'"; });
-			result << join(temp, " || ");
-			break;
-
 		default:
 			throw std::runtime_error("Unknown Where=" + std::to_string(static_cast<int>(expr)));
 	}
@@ -256,8 +248,8 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, RavenMe
 }
 
 TEST_F(RavenMemLightgrepTest, RegExpSearch) {
-	AnsiStringArray	strings{ "123", "abc" };
-	AnsiStringArray	patterns{ "\\d{3}", "\\D{3}" };
+	AnsiStringArray	strings{ "123", "ABC" };
+	AnsiStringArray	patterns{ "1\\d{2}", "A\\D{2}" };
 	Rows			res;
 
 	Pointers pointers;
@@ -265,7 +257,7 @@ TEST_F(RavenMemLightgrepTest, RegExpSearch) {
 
 	ASSERT_EQ(strings.size(), pointers.size());
 
-	query(patterns, { "UTF-16LE" }, Where::REGEXP, pointers, res);
+	query(patterns, { "UTF-8" }, Where::EQ, pointers, res);
 
 	//ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
 	//								"\nres_eqs: '" << to_string(res_eqs) << "'"
