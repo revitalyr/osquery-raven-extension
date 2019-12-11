@@ -12,6 +12,7 @@
 #include "ram_dump.h"
 #include "guards.h"
 #include "bin_obj.h"
+#include "Notifier.h"
 
 using namespace osquery;
 using boost::system::error_code;
@@ -23,6 +24,8 @@ namespace {
 	char const	FLD_INPUT_FILE[]{ "input_file" };
 	char const	FLD_ENCODINGS[]	{ "encodings" };
 	char const	FLD_ERRORS[]	{ "errors" };
+
+	raven_ipc_ns::Notifier	gNotifier(raven_ipc_ns::Notifier::Conduct::StopOnFailure);
 
 	constexpr std::size_t operator""_kB(unsigned long long v) {
 		return 1024u * v;
@@ -129,6 +132,7 @@ Status LightgrepMem::setUp() {
             return Status(Error::cannot_install_driver, "cannot install kernel extension");
         }
 #endif
+		gNotifier.notify("lightgrep_mem_extension started");
 	}
 	catch (std::exception const& ex) {
 		return Status(Error::exception, ex.what());
@@ -147,7 +151,8 @@ void LightgrepMem::tearDown() {
 }
 
 TableColumns LightgrepMem::columns() const {
-	LOG(INFO) << "LightgrepMem::columns";
+	gNotifier.notify("LightgrepMem::columns");
+
 	return {
 		std::make_tuple(FLD_OFFSET, UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_KEYWORD, TEXT_TYPE, ColumnOptions::DEFAULT),

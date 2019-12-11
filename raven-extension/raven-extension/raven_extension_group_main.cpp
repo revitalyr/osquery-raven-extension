@@ -23,10 +23,6 @@ int main(int argc, char* argv[]) {
 		return -1;
 	}
 
-	//apache::thrift::GlobalOutput.setOutputFunction([](const char*) {});
-
-	LOG(INFO) << "lightgrep_mem_extension started";
-
 	// Finally wait for a signal / interrupt to shutdown.
 	runner.waitForShutdown();
 
