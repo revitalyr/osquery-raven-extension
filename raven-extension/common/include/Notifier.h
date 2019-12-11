@@ -1,24 +1,31 @@
 //Notifier.h
 #pragma once
 
+#include <memory>
 #include <functional>
 
 #include "base_types.h"
 
+namespace apache { namespace thrift { namespace server { class	TSimpleServer; } } }
+
 namespace raven_ipc_ns {
+	class			NotifierAPIClient;
 
 	struct Notifier {
 		using		Sink = std::function<void (AnsiString const &msg)>;
 		using		ListenerCantBeServer = std::logic_error;
+		using		ServerPtr = std::shared_ptr<::apache::thrift::server::TSimpleServer>;
+		using		ClientPtr = std::shared_ptr<NotifierAPIClient>;
 
-		AnsiString	_end_point;
-		Sink		_listener;
+		enum		Conduct {None, StopOnFailure};
+		ServerPtr	_server;
+		ClientPtr	_client;
+		Conduct		_conduct;
 
-					Notifier	(AnsiString const & end_point);	                        ///< Server
-					Notifier	(AnsiString const & end_point, Sink listener);			///< Client
+					Notifier	(Conduct conduct);
+					Notifier	(Sink listener);
 					~Notifier	();
 
-		void		start		();
-		void		notify		(AnsiString const & msg);
+		void		notify		(AnsiString const & text);
 	};
 } //namespace raven_ipc_ns
