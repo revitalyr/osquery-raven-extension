@@ -135,4 +135,12 @@ notify (AnsiString const & text) {
     }
 }
 
+void Notifier::
+stop() {
+    if (_server) {
+        _server->stop();
+        _server.reset();
+    }
+}
+
 } //namespace raven_ipc_ns

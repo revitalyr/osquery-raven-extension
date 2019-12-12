@@ -27,5 +27,6 @@ namespace raven_ipc_ns {
 					~Notifier	();
 
 		void		notify		(AnsiString const & text);
+		void		stop		();
 	};
 } //namespace raven_ipc_ns
