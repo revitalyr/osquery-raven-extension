@@ -52,7 +52,7 @@ TEST_F(FileMemoryRegionTest, SimpleSearch) {
 }
 
 TEST_F(FileMemoryRegionTest, RegExpSearch) {
-	AnsiString	sql{ make_sql({"^4[0-9]{12}(?:[0-9]{3})?$"}, {}, Where::EQ) };
+	AnsiString	sql{ make_sql({"4[0-9]{12}([0-9]{3})"}, {}, Where::EQ) };
 	Rows		result;
 
 	do_query(sql, &result);
