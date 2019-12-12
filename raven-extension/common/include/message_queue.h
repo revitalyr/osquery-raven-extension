@@ -62,15 +62,9 @@ public:
     }
 
 	bool wait(TimeSpan duration) {
-		using namespace boost;
-		unique_lock<mutex>		l(_lock);
-		cv_status				st = cv_status::no_timeout;
-		TimePoint				tp = TimePoint::clock::now() + duration;
-
-		while (st == boost::cv_status::no_timeout && _queue.size() == 0 && !_stopped) {
-			st = _event.wait_until(l, tp);
-		}
-		return (st == boost::cv_status::timeout);
+		using namespace		boost;
+		unique_lock<mutex>	l(_lock);
+		return _event.wait_for(l, duration, [this]() {return _queue.size() > 0 || _stopped; });
 	}
 
     void stop() {
