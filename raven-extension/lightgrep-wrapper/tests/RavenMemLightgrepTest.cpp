@@ -35,7 +35,7 @@ namespace {
 	AnsiString	PIPE_PATH				{ R"(/tmp/shell.em)" };
 #endif
 
-	TimeSpan	START_EXTENSION_TIMEOUT	{ Seconds(10) };
+	TimeSpan	START_EXTENSION_TIMEOUT	{ Seconds(100) };
 	TimeSpan	STOP_EXTENSION_TIMEOUT	{ Seconds(10) };
 	TimeSpan	LOG_EXTENSION_TIMEOUT	{ Seconds(10) };
 
@@ -61,9 +61,6 @@ namespace {
         return true;
 #endif
 	}
-}
-
-void RavenMemLightgrepTest::clean() {
 }
 
 AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr) {
@@ -158,11 +155,10 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArr
 RavenMemLightgrepTest::RavenMemLightgrepTest() 
 	: _listener([this](AnsiString const &msg) { _report_pipe.push_back(msg); })
 { 
-	clean();
 }
 
 RavenMemLightgrepTest::~RavenMemLightgrepTest() {
-	clean();
+	_listener.stop();
 }
 
 void RavenMemLightgrepTest::SetUp() {
@@ -219,21 +215,17 @@ void RavenMemLightgrepTest::SetUp() {
 
 void RavenMemLightgrepTest::TearDown() {
 
+	_listener.stop();
 	_memkeeper.terminate();
 
 	_osq_client.reset();
 	_osq_cmd << ".exit" << std::endl;
 	_osq_cmd.pipe().close();
 	
-	clean();
-
 	if (!_osqueryi.wait_for(std::chrono::seconds(boost::chrono::duration_cast<boost::chrono::seconds>(STOP_EXTENSION_TIMEOUT).count()))) {
 		_osqueryi.terminate();
 		FAIL()<< "exceeded STOP_EXTENSION_TIMEOUT " << raven_utils_ns::to_string(STOP_EXTENSION_TIMEOUT);
 	}
-
-	//if(_report_listener.joinable())
-	//	_report_listener.join();
 
 	ASSERT_EQ(_osqueryi.exit_code(), 0);
 }

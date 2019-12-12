@@ -54,7 +54,6 @@ struct RavenMemLightgrepTest
 						  Pointers const	   &known,
 						  Rows				   &result);
 
-	static void		clean();
 	static
 		AnsiString	make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr);
 
