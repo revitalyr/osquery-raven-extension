@@ -191,7 +191,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 
 		bool custom_encodings = false;
 		AnsiStringArray encodings;
-		auto& encodings_constraints = context.constraints[FLD_ENCODINGS].getAll(EQUALS);
+		auto const& encodings_constraints = context.constraints[FLD_ENCODINGS].getAll(EQUALS);
 		if ((custom_encodings = (encodings_constraints.size() > 0))) {
 			for (auto const& encoding : encodings_constraints) {
 				encodings.push_back(encoding);
@@ -260,7 +260,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
 			lightgrep_callback._start = start;
 
-			if (lightgrep_callback._err = lg->search(finder::MemoryRegion((unsigned char*)data, (unsigned char*)data + bytes), 0, lightgrep_callback)) {
+			if ((lightgrep_callback._err = lg->search(finder::MemoryRegion((unsigned char*)data, (unsigned char*)data + bytes), 0, lightgrep_callback))) {
 				LOG_ERROR(*lightgrep_callback._err);
 				return false;
 			}
