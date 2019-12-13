@@ -218,7 +218,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			int r = boost::process::system(_path, input_file);
 			if (r) {
 				LOG(ERROR) << "avml reported error " << r << " during memory dump";
-				return Status(7, "LightgrepMem: avml reported error " + std::to_string(r) + " during memory dump";
+				return Status(7, "LightgrepMem: avml reported error " + std::to_string(r) + " during memory dump");
 			}
 			TRACE("dump created: " << input_file);
 		}
