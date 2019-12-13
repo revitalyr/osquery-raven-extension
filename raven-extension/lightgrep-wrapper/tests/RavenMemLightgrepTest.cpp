@@ -56,7 +56,7 @@ namespace {
 
 		return yes;
 #else
-        return true;
+        return (geteuid() == 0);
 #endif
 	}
 }
@@ -189,9 +189,12 @@ void RavenMemLightgrepTest::SetUp() {
 	for (auto limit{ SystemClock::now() + START_EXTENSION_TIMEOUT }; SystemClock::now() < limit; std::this_thread::yield())
 		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
 			break;
+#else
+    sleep(1);
 #endif
+    _osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 
-	_report_listener = std::thread([this]() {
+    _report_listener = std::thread([this]() {
 							AnsiString		text;
 							while (_osq_client) {
 								if (_report_pipe->receive(text, Seconds(1))) {
@@ -199,8 +202,6 @@ void RavenMemLightgrepTest::SetUp() {
 								}
 							}
 						});
-
-	_osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 }
 
 void RavenMemLightgrepTest::TearDown() {
