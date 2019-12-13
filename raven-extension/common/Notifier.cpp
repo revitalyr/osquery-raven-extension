@@ -110,6 +110,8 @@ Notifier::
 
 void Notifier::
 notify (AnsiString const & text) {
+    LOG(INFO) << "Notifier: " << text;
+
     if (_client) {
         try {
             Message         msg;
