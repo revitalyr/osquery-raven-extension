@@ -16,12 +16,12 @@ REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 int main(int argc, char* argv[]) {
 	osquery::Initializer runner(argc, argv, ToolType::EXTENSION);
 
-	if (!FLAGS_log_dir.empty()) {
-		FilePath	fp{ FLAGS_log_dir };
-
-		google::SetLogDestination(google::GLOG_INFO, (fp / "lightgrep_mem.log").string().c_str());
+#ifdef _DEBUG
+	if (FLAGS_logtostderr) {
+		FLAGS_logtostderr = false;
+		LOG(WARNING) << "'--logtostderr=true' prevents logging to file";
 	}
-
+#endif // _DEBUG
 
 	auto status = startExtension("lightgrep_mem_extension", "1.0");
 	if (!status.ok()) {
