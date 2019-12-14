@@ -35,7 +35,7 @@ namespace {
 	AnsiString	PIPE_PATH				{ R"(/tmp/shell.em)" };
 #endif
 
-	TimeSpan	START_EXTENSION_TIMEOUT	{ Seconds(100) };
+	TimeSpan	START_EXTENSION_TIMEOUT	{ Seconds(10) };
 	TimeSpan	STOP_EXTENSION_TIMEOUT	{ Seconds(10) };
 	TimeSpan	LOG_EXTENSION_TIMEOUT	{ Seconds(10) };
 
