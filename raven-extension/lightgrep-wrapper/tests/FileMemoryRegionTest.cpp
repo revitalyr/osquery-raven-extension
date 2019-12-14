@@ -42,7 +42,10 @@ void FileMemoryRegionTest::do_query(AnsiString sql, Rows* result) {
 
 	osquery::Status	st{ _osq_client->query(sql, *result) };
 
-	ASSERT_TRUE(st.ok()) << st.getMessage() << " sql: '" << sql << "'";
+	if (!st.ok()) {
+		TearDown();
+		FAIL() << st.getMessage() << " sql: '" << sql << "'";
+	}
 }
 
 TEST_F(FileMemoryRegionTest, SimpleSearch) {
