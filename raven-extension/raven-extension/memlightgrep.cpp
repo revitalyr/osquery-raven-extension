@@ -135,7 +135,10 @@ Status LightgrepMem::setUp() {
 		gNotifier.notify("lightgrep_mem_extension started");
 	}
 	catch (std::exception const& ex) {
-		return Status(Error::exception, ex.what());
+		std::ostringstream	msg;
+		msg << typeid(ex).name() << ": '" << ex.what();
+		LOG(ERROR) << msg.str();
+		return Status(Error::exception, "LightgrepMem: " + msg.str());
 	}
 
 	return Status();
@@ -166,11 +169,11 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 	response.clear();
 
 	if (request.count("action") == 0) {
-		return Status(1, "Table plugins must include a request action");
+		return Status(Error::no_action, "Table plugins must include a request action");
 	}
 
 	if (request.at("action") != "generate")
-		return Status(2, "LightgrepMem: unsupported action");
+		return Status(Error::bad_action, "LightgrepMem: unsupported action");
 
 	QueryContext	context;
 
@@ -183,11 +186,11 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		finder::LightGrepPtr	lg(finder::create());
 
 		if (!lg)
-			return Status(3, "LightgrepMem: could not create lightgrep instance");
+			return Status(Error::create_instance, "LightgrepMem: could not create lightgrep instance");
 
 		LOG(INFO) << "constraints: '" << to_string(constraints) << "'";
 		if (!constraints.exists())
-			return Status(4, "LightgrepMem: there are no any text to search");
+			return Status(Error::no_constraints, "LightgrepMem: there are no any text to search");
 
 		for (auto const& constraint : context.constraints[FLD_INPUT_FILE].getAll(EQUALS)) {
 			input_file = constraint;
@@ -210,10 +213,10 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		}
 
 		if (patterns.size() == 0)
-			return Status(5, "LightgrepMem: patterns are empty");
+			return Status(Error::no_patterns, "LightgrepMem: patterns are empty");
 
 		if (auto err = lg->setup(patterns, finder::Automaton::NFA)) {
-			return Status(6, "LightgrepMem: " + *err);
+			return Status(Error::setup_failed, "LightgrepMem: " + *err);
 		}
 
 #if defined(__linux__) && !defined(DUMP_PROCESS)
@@ -222,7 +225,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			int r = boost::process::system(_path, input_file);
 			if (r) {
 				LOG(ERROR) << "avml reported error " << r << " during memory dump";
-				return Status(7, "LightgrepMem: avml reported error " + std::to_string(r) + " during memory dump";
+				return Status(Error::avml, "LightgrepMem: avml reported error " + std::to_string(r) + " during memory dump";
 			}
 			LOG(INFO) << "dump created: " << input_file;
 		}
@@ -276,7 +279,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			if (err || lightgrep_callback._err) {
 				AnsiString				msg{ *err + " " + *lightgrep_callback._err };
 				LOG(ERROR) << msg;
-				return Status(8, "LightgrepMem: " + msg);
+				return Status(Error::lightgrep_callback, "LightgrepMem: " + msg);
 			}
 		}
 		else {
@@ -284,39 +287,38 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			if (strcmp(CMAKE_INTDIR, "Release") == 0) {
 				LOG(ERROR) << "Live memory dump!";
 				if (!DumpMemoryToCallback(ram_callback)) {
-					return Status(9, "LightgrepMem: can't dump memory on live system!");
+					return Status(Error::dump_memory, "LightgrepMem: can't dump memory on live system!");
 				}
 			}
 			else {
 				if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-					return Status(9, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
+					return Status(Error::dump_memory, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
 				}
 			}
 #elif defined(__APPLE__)
 #ifndef DUMP_PROCESS
 			if (!DumpMemoryToCallback(ram_callback)) {
-				return Status(9, "LightgrepMem: can't dump memory on live system!");
+				return Status(Error::dump_memory, "LightgrepMem: can't dump memory on live system!");
 			}
 #else
 			if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-				return Status(9, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
+				return Status(Error::dump_memory, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
 			}
 #endif
 #elif defined (__linux__) && defined (DUMP_PROCESS)
 			if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-				return Status(9, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
+				return Status(Error::dump_memory, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
 			}
 #endif
 		}
 	}
 	catch (std::exception const& ex) {
 		std::ostringstream	msg;
-
 		msg << typeid(ex).name() << ": '" << ex.what();
 		LOG(ERROR) << msg.str();
-		return Status(10, "LightgrepMem: " + msg.str());
+		return Status(Error::exception, "LightgrepMem: " + msg.str());
 	}
 
 
-	return Status(0, "OK");
+	return Status();
 }

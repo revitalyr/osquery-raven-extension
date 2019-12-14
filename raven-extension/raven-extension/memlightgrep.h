@@ -20,6 +20,15 @@ public:
 		temp_directory_path = 1,
 		extract_from_resource,
 		cannot_install_driver,
-		exception
+		exception,
+		no_action,
+		bad_action,
+		create_instance,
+		no_constraints,
+		no_patterns,
+		setup_failed,
+		avml,
+		lightgrep_callback,
+		dump_memory
 	};
 };
