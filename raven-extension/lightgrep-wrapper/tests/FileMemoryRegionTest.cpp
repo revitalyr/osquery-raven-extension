@@ -37,15 +37,12 @@ void FileMemoryRegionTest::SetUp() {
 }
 
 void FileMemoryRegionTest::do_query(AnsiString sql, Rows* result) {
-	sql.resize(sql.length() - 1);
-	sql += " AND input_file='" + _work_file->path().string() + "';";
+	osquery::Status	st;
 
-	osquery::Status	st{ _osq_client->query(sql, *result) };
+	sql.insert(sql.length() - 1, " AND input_file='" + _work_file->path().string() + "'");
+	st = _osq_client->query(sql, *result);
 
-	if (!st.ok()) {
-		TearDown();
-		FAIL() << st.getMessage() << " sql: '" << sql << "'";
-	}
+	ASSERT_TRUE(st.ok()) << st.getMessage() << " sql: '" << sql << "'";
 }
 
 TEST_F(FileMemoryRegionTest, SimpleSearch) {
@@ -53,7 +50,7 @@ TEST_F(FileMemoryRegionTest, SimpleSearch) {
 	AnsiString	sql{ make_sql({PAT1/*, PAT2, PAT3*/}, {}, Where::EQ) };
 
 	do_query(sql, &result);
-	std::cout << sql << ":\n" << to_string(result) << std::endl;
+	LOG(INFO) << sql << ":\n" << to_string(result) << std::endl;
 }
 
 TEST_F(FileMemoryRegionTest, RegExpSearch) {
@@ -79,7 +76,7 @@ TEST_F(FileMemoryRegionTest, RegExpSearch) {
 
 	do_query(sql, &result);
 	ASSERT_GT(result.size(), 0) << "sql: '" << sql << "'";
-	std::cout << sql << ":\n" << to_string(result) << std::endl;
+	LOG(INFO) << sql << ":\n" << to_string(result) << std::endl;
 	ASSERT_TRUE(result[0]["errors"].empty()) << "errors: " << result[0]["errors"];
 	ASSERT_EQ(result.size(), 11);
 }
