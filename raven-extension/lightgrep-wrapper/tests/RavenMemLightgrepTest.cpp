@@ -20,7 +20,6 @@
 #include "RavenUtils.h"
 
 using namespace	std::literals;
-//namespace		ipc = boost::interprocess;
 
 namespace {
 	char const	OSQUERY_SHELL[]			{ "osqueryi" };
@@ -63,19 +62,39 @@ namespace {
 	}
 }
 
+TestEnv	* TestEnv::instance{ nullptr };
+
+void TestEnv::SetUp() {
+	_listener = std::make_unique<NotifierPtr::element_type>([this](AnsiString const& msg) { _report_pipe.push_back(msg); });
+}
+
+void TestEnv::TearDown() {
+	if (_listener) {
+		_listener->stop();
+		_listener.reset();
+	}
+}
+
 AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr) {
 	using namespace std;
 	using namespace boost::algorithm;
 	AnsiStringArray	temp;
 	ostringstream	result;
+	AnsiString		field;
 
 	result << "SELECT * FROM lightgrep_mem WHERE (";
 
 	switch (expr) {
 		case Where::EQ:
-			std::transform(	patterns.begin(), patterns.end(), 
+			field = "keyword";
+			//no break
+		case Where::REGEXP:
+			if (field.empty())
+				field = "regexp";
+
+			std::transform(	patterns.begin(), patterns.end(),
 							std::back_inserter(temp),
-							[](auto const& p) { return " keyword='" + p + "'"; });
+							[&field](auto const& p) { return " " + field + "='" + p + "'"; });
 			result << join(temp, " OR ");
 			break;
 
@@ -85,14 +104,6 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Ansi
 							std::back_inserter(temp),
 							[](auto const& p) { return "'" + p + "'"; });
 			result << join(temp, ", ") << ")";
-			break;
-
-		case Where::REGEXP:
-			result << " keyword REGEXP ";
-			std::transform(	patterns.begin(), patterns.end(),
-							std::back_inserter(temp),
-							[](auto const& p) { return "'" + p + "'"; });
-			result << join(temp, " || ");
 			break;
 
 		default:
@@ -143,28 +154,24 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArr
 		ASSERT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
 	}
 	catch (std::exception const& ex) {
-		TearDown();
 		FAIL() << "Exception " << typeid(ex).name() << ": " << ex.what();
 	}
 	catch (...) {
-		TearDown();
 		FAIL() << "Unknown exception ";
 	}
 }
 
-RavenMemLightgrepTest::RavenMemLightgrepTest() 
-	: _listener([this](AnsiString const &msg) { _report_pipe.push_back(msg); })
-{ 
+RavenMemLightgrepTest::RavenMemLightgrepTest() { 
 }
 
 RavenMemLightgrepTest::~RavenMemLightgrepTest() {
-	_listener.stop();
 }
 
 void RavenMemLightgrepTest::SetUp() {
 	using namespace	boost;
 	using			PATH = std::vector<FilePath>;
 	AnsiString		line;
+	auto		  & report_pipe{ TestEnv::instance->_report_pipe };
 	PATH			path{ BIN_PATH };
 	FilePath		shell_path{ bp::search_path(OSQUERY_SHELL) };
 	FilePath		extension_path{ bp::search_path(LGM_EXTENSION_BINARY, path) };
@@ -187,11 +194,11 @@ void RavenMemLightgrepTest::SetUp() {
 
 	ASSERT_TRUE(_osqueryi.running());
 
-	ASSERT_TRUE(_report_pipe.wait(START_EXTENSION_TIMEOUT) && _report_pipe.pop_front(line, false))
+	ASSERT_TRUE(report_pipe.wait(START_EXTENSION_TIMEOUT) && report_pipe.pop_front(line, false))
 		<< "no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
 	ASSERT_EQ(line, "LightgrepMem::columns");
 
-	ASSERT_TRUE(_report_pipe.wait(START_EXTENSION_TIMEOUT) && _report_pipe.pop_front(line, false))
+	ASSERT_TRUE(report_pipe.wait(START_EXTENSION_TIMEOUT) && report_pipe.pop_front(line, false))
 		<< "no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
 	ASSERT_EQ(line, "lightgrep_mem_extension started");
 
@@ -214,8 +221,6 @@ void RavenMemLightgrepTest::SetUp() {
 }
 
 void RavenMemLightgrepTest::TearDown() {
-
-	_listener.stop();
 	_memkeeper.terminate();
 
 	_osq_client.reset();

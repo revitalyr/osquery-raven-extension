@@ -17,6 +17,21 @@
 namespace	bp = boost::process;
 using		Rows = osquery::QueryData;
 
+struct TestEnv
+	: ::testing::Environment
+{
+	using			NotifierPtr = std::unique_ptr<raven_ipc_ns::Notifier>;
+	using			ReportPipe = raven_ipc_ns::message_queue<AnsiString>;
+
+	NotifierPtr		_listener;
+	ReportPipe		_report_pipe;
+
+	void			SetUp() override;
+	void			TearDown() override;
+
+	static TestEnv*	instance;
+};
+
 #undef IN
 enum class Where {
 	EQ, IN, REGEXP
@@ -29,18 +44,13 @@ struct RavenMemLightgrepTest
 	using			CmdStream	= bp::opstream;
 	using			OutStream	= bp::ipstream;
 	using			ClientOSQPtr= std::unique_ptr<osquery::ExtensionManagerClient>;
-	using			Notifier	= raven_ipc_ns::Notifier;
-	using			ReportPipe	= raven_ipc_ns::message_queue<AnsiString>;
 
 	bp::child		_osqueryi;
 	bp::child		_memkeeper;
 	CmdStream		_osq_cmd;
 	ClientOSQPtr	_osq_client;
 	FilePath		_memkeeper_path;
-	Notifier		_listener;
-	ReportPipe		_report_pipe;
 	
-
 					RavenMemLightgrepTest();
 					~RavenMemLightgrepTest();
 	void			SetUp()	override;
