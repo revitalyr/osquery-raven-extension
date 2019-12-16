@@ -7,7 +7,7 @@
 #include <boost/core/noncopyable.hpp>
 #include <osquery/sdk.h>
 
-#include <gtest/gtest.h>
+#include "RavenMemLightgrepTest.h"
 
 enum class ExitCode {
 	Ok,
@@ -22,6 +22,8 @@ int main(int argc, char* argv[]) {
 
 	try {
 		_CrtSetDbgFlag(_CRTDBG_CHECK_ALWAYS_DF);
+		TestEnv::instance = new TestEnv();
+		::testing::AddGlobalTestEnvironment(TestEnv::instance);
 		::testing::GTEST_FLAG(catch_exceptions) = 0;
 		::testing::InitGoogleTest(&argc, argv);
 		result = static_cast<ExitCode>(RUN_ALL_TESTS());
