@@ -25,6 +25,7 @@ public:
 		bad_action,
 		create_instance,
 		no_constraints,
+		many_constraints,
 		no_patterns,
 		setup_failed,
 		avml,

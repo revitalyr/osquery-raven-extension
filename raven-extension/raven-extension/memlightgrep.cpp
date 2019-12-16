@@ -20,6 +20,7 @@ using boost::system::error_code;
 namespace {
 	char const	FLD_OFFSET[]	{ "offset" };
 	char const	FLD_KEYWORD[]	{ "keyword" };
+	char const	FLD_REGEXP[]	{ "regexp" };
 	char const	FLD_CONTEXT[]	{ "context" };
 	char const	FLD_INPUT_FILE[]{ "input_file" };
 	char const	FLD_ENCODINGS[]	{ "encodings" };
@@ -157,11 +158,12 @@ TableColumns LightgrepMem::columns() const {
 	gNotifier.notify("LightgrepMem::columns");
 
 	return {
-		std::make_tuple(FLD_OFFSET, UNSIGNED_BIGINT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_KEYWORD, TEXT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_CONTEXT, TEXT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_INPUT_FILE, TEXT_TYPE, ColumnOptions::ADDITIONAL),
-		std::make_tuple(FLD_ENCODINGS, TEXT_TYPE, ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_OFFSET,		UNSIGNED_BIGINT_TYPE,	ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_KEYWORD,	TEXT_TYPE,				ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_REGEXP,		TEXT_TYPE,				ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_CONTEXT,	TEXT_TYPE,				ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_INPUT_FILE,	TEXT_TYPE,				ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_ENCODINGS,	TEXT_TYPE,				ColumnOptions::ADDITIONAL),
 	};
 }
 
@@ -180,7 +182,8 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 	setContextFromRequest(request, context);
 
 	try {
-		auto const			  &	constraints{ context.constraints[FLD_KEYWORD] };
+		auto const			  &	keywords{ context.constraints[FLD_KEYWORD] };
+		auto const			  &	regexps{ context.constraints[FLD_REGEXP] };
 		FilePath				input_file;
 		finder::Patterns		patterns;
 		finder::LightGrepPtr	lg(finder::create());
@@ -188,9 +191,12 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		if (!lg)
 			return Status(Error::create_instance, "LightgrepMem: could not create lightgrep instance");
 
-		LOG(INFO) << "constraints: '" << to_string(constraints) << "'";
-		if (!constraints.exists())
+		LOG(INFO) << "keywords: '" << to_string(keywords) << "'";
+		LOG(INFO) << "regexps: '" << to_string(regexps) << "'";
+		if (!(keywords.exists() || regexps.exists()))
 			return Status(Error::no_constraints, "LightgrepMem: there are no any text to search");
+		if (keywords.exists() && regexps.exists())
+			return Status(Error::many_constraints, "LightgrepMem: keyword and regexp cannot be used at the same time");
 
 		for (auto const& constraint : context.constraints[FLD_INPUT_FILE].getAll(EQUALS)) {
 			input_file = constraint;
@@ -204,12 +210,12 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		if (encodings.empty())
 			encodings.push_back("UTF-8");
 
-		for (auto const& constraint : constraints.getAll(EQUALS)) {
-			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::FixedString, finder::CaseSensitive::Yes });
+		for (auto const& keyword : keywords.getAll(EQUALS)) {
+			patterns.emplace_back(finder::PatternDef{ keyword, encodings, finder::PatternKind::FixedString, finder::CaseSensitive::Yes });
 		}
 
-		for (auto const& constraint : constraints.getAll(REGEXP)) {
-			patterns.emplace_back(finder::PatternDef{ constraint, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+		for (auto const& regexp : regexps.getAll(EQUALS)) {
+			patterns.emplace_back(finder::PatternDef{ regexp, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
 		}
 
 		if (patterns.size() == 0)
