@@ -135,9 +135,11 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArr
 		Pointers		found;
 		Differences		diff;
 
-		std::cout << sql << std::endl;
+		LOG(INFO) << sql;
+		TearDown();
+
 		ASSERT_TRUE(st.ok()) << st.getMessage();
-		//std::cout << to_string(result) << std::endl;
+		LOG(INFO) << to_string(result);
 
 		for (auto const& row : result) {
 			auto const& offset{ row.at("offset") };
@@ -207,16 +209,7 @@ void RavenMemLightgrepTest::SetUp() {
 		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
 			break;
 #endif
-/*
-	_report_listener = std::thread([this]() {
-							AnsiString		text;
-							while (_osq_client) {
-								if (_report_pipe->receive(text, Seconds(1))) {
-									std::ofstream(LGM_EXTENSION_LOG, std::ios_base::app) << text;
-								}
-							}
-						});
-*/
+
 	_osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 }
 
@@ -258,8 +251,8 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, Pointer
 }
 
 TEST_F(RavenMemLightgrepTest, RegExpSearch) {
-	AnsiStringArray	strings{ "123", "abc" };
-	AnsiStringArray	patterns{ "\\d{3}", "\\D{3}" };
+	AnsiStringArray	strings{ R"("My name's Sawyer. 'The Adventures of Huckleberry Finn', published in 1885.)" };
+	AnsiStringArray	patterns{ R"(([A-Za-z]awyer|[A-Za-z]inn)[^a-zA-Z])" };
 	Rows			res;
 
 	Pointers pointers;
@@ -304,11 +297,12 @@ TEST_F(RavenMemLightgrepTest, ReportBadSyntaxSQL) {
 void RavenMemLightgrepTest::compare_qh(FilePath const& f, std::string qh) {
 	Rows result;
 	AnsiString		sql{ "select qh from quick_hash where path='" + f.string() + "';" };
-	//std::cout << sql << std::endl;
+
+	LOG(INFO) << sql;
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
-	//std::cout << to_string(result) << std::endl;
+	LOG(INFO) << to_string(result);
 
 	ASSERT_TRUE(result[0].at("qh") == qh) << to_string(result) << std::endl << "expected qh: " << qh;
 }
