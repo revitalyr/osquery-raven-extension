@@ -257,7 +257,8 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 				Row							row;
 
 				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-				row[FLD_KEYWORD] = pat_def._pattern;
+				if(pat_def._kind == finder::PatternKind::FixedString)	row[FLD_KEYWORD] = pat_def._pattern;
+				else													row[FLD_REGEXP] = pat_def._pattern;
 				row[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
 				row[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
 				row[FLD_INPUT_FILE] = _input_file.string();
