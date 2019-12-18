@@ -2,8 +2,8 @@
 setlocal EnableDelayedExpansion
 
 set URL=https://github.com/osquery/osquery.git
-rem 4.0.2
-set REV=3e1dd14d8dbe17570cde2cfc9707514378e433a4
+rem 4.1.2
+set REV=551d548b478f416bbfadaa0a0450c05873d2a9f6
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
@@ -35,7 +35,7 @@ if %ERRORLEVEL% neq 0 (exit 1)
 popd
 
 mkdir tools\buckconfigs\windows-x86_64\toolchain
-powershell.exe -NoProfile -ExecutionPolicy Bypass tools\generate_buck_config.ps1 -VsInstall '%VS160COMNTOOLS%\..\..\' -VcToolsVersion '14.23.28105' -Python3Path 'C:\Python36\python.exe' -BuckConfigRoot .\tools\buckconfigs\
+powershell.exe -NoProfile -ExecutionPolicy Bypass tools\generate_buck_config.ps1 -VsInstall '%VS160COMNTOOLS%\..\..\' -VcToolsVersion '' -Python3Path 'C:\Python36\python.exe' -BuckConfigRoot .\tools\buckconfigs\
 
 buck build @mode/windows-x86_64/release //osquery:osqueryd
 if %ERRORLEVEL% neq 0 (exit 1)
