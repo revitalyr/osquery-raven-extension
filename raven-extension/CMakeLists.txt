@@ -62,6 +62,7 @@ add_compile_definitions(
   $<$<CONFIG:MinSizeRel>:TRACE_TO_PIPE>
 )
 
+add_subdirectory( common/gen-cpp )
 add_subdirectory( common )
 add_subdirectory( lightgrep-wrapper )
 add_subdirectory( lightgrep-wrapper/tests )
