@@ -4,7 +4,9 @@
 #include "be_api.h"
 #include "FindFileFromOffsetTSK.h"
 
+#ifdef _WIN32
 #include <WinSock2.h>
+#endif
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/locale.hpp>
