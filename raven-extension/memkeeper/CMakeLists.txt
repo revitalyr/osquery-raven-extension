@@ -4,4 +4,8 @@ if (ADDRESS_SANITIZER)
 string(REPLACE "-fsanitize=address" "" CMAKE_CXX_FLAGS ${CMAKE_CXX_FLAGS})
 endif()
 
+include_directories(
+  ../common/include
+)
+
 add_executable( memkeeper ${memkeeper_SOURCES} )
