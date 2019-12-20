@@ -124,6 +124,7 @@ endif()
 
 target_link_libraries( lightgrep_mem_extension
   common
+  common_gen_cpp
   lightgrep_wrapper
   icuuc$<$<CONFIG:Debug>:d>
   osquery

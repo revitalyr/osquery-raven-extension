@@ -110,6 +110,7 @@ endif()
 
 target_link_libraries( lightgrep_wrapper_tests
   common
+  common_gen_cpp
   lightgrep_wrapper
   osquery
   gtest$<$<CONFIG:Debug>:d>
