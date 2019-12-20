@@ -63,6 +63,7 @@ add_compile_definitions(
 )
 
 add_subdirectory( common )
+add_subdirectory( common/gen-cpp )
 add_subdirectory( lightgrep-wrapper )
 add_subdirectory( lightgrep-wrapper/tests )
 add_subdirectory( raven-extension )
