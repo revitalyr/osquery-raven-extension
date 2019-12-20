@@ -35,7 +35,7 @@ set -e
 usage() {
     echo "Usage:"
     echo "------"
-    echo "./build.sh build [all | x64 | x86]"
+    echo "./build.sh build [all | x64]"
     echo
     echo "Default is \"build all\"."
 }
@@ -53,7 +53,7 @@ if [ "$CMD" != "build" ]; then
     exit -1
 fi
 
-if [ "$ARCH" != "all" ] && [ "$ARCH" != "x64" ] && [ "$ARCH" != "x86" ]; then
+if [ "$ARCH" != "all" ] && [ "$ARCH" != "x64" ]; then
     usage
     exit -1
 fi
@@ -74,47 +74,11 @@ if [[ -n "$FETCH_ONLY" ]]; then
     exit 0
 fi
 
-prebuild_32bit() {
-    if [[ "$OS" == "mingw" ]] && ! [[ $CROSS_BUILD ]]; then
-        export PATH=/mingw32/bin:$PATH
-    fi
-}
-
-postbuild_32bit() {
-    if [[ "$OS" == "mingw" ]] && ! [[ $CROSS_BUILD ]]; then
-        export PATH=$PATH_BACKUP
-    fi
-}
-
-if [[ $CROSS_BUILD ]]; then
-    CXX64="x86_64-w64-mingw32-g++"
-    CC64="x86_64-w64-mingw32-gcc"
-    CXX86="i686-w64-mingw32-g++"
-    CC86="i686-w64-mingw32-gcc"
-    CFLAGS64="-I/usr/share/mingw-w64/include"
-    CFLAGS86="-I/usr/i686-w64-mingw32/include"
-    CPPFLAGS64="$CFLAGS64 -I$CWD/../disk_scanner/libregex"
-    CPPFLAGS86="$CFLAGS86 -I$CWD/../disk_scanner/libregex"
-    LDFLAGS64="-L$CWD/../disk_scanner/bulk_extractor_bins/$OS/x64 -lregex"
-    LDFLAGS86="-L$CWD/../disk_scanner/bulk_extractor_bins/$OS/x86 -lregex"
-    HOST64="--host=x86_64-w64-mingw32"
-    HOST86="--host=i686-w64-mingw32"
-else
-    if [[ "$OS" == "mingw" ]]; then
-        CFLAGS64="-fPIC"
-        CFLAGS86="-m32"
-        CPPFLAGS64="$CFLAGS64 -I$CWD/../disk_scanner/libregex"
-        CPPFLAGS86="$CFLAGS86 -I$CWD/../disk_scanner/libregex"
-        LDFLAGS64="-L$CWD/../disk_scanner/bulk_extractor_bins/$OS/x64 -lregex"
-        LDFLAGS86="-m32 -L$CWD/../disk_scanner/bulk_extractor_bins/$OS/x86 -lregex"
-    else
-        CFLAGS64="-fPIC"
-        CPPFLAGS64="$CFLAGS64"
-        CFLAGS86="-m32"
-        CPPFLAGS86="$CFLAGS86"
-        LDFLAGS86="-m32"
-    fi
-fi
+CFLAGS64="-fPIC"
+CPPFLAGS64="$CFLAGS64"
+CFLAGS86="-m32"
+CPPFLAGS86="$CFLAGS86"
+LDFLAGS86="-m32"
 
 build_sleuthkit() {
     pushd src
@@ -124,28 +88,9 @@ build_sleuthkit() {
     if [[ "$ARCH" == "all" || "$ARCH" == "x64" ]]; then
         CXX="$CXX64" CC="$CC64" CFLAGS="$CFLAGS64" CPPFLAGS="$CPPFLAGS64" LDFLAGS="$LDFLAGS64" \
          ./configure --enable-static --disable-shared --without-afflib --without-libewf $HOST64
-        cd tsk
+        pushd tsk
         make -j4
-        cd ..
-        if [ ! -d ../../../bins/$OS/$1/x64 ]; then
-            mkdir ../../../bins/$OS/$1/x64
-        fi
-        mv tsk/\.libs/libtsk.a ../../../bins/$OS/$1/x64
-        make clean
-    fi
-
-    # x86 build
-    if [[ "$ARCH" == "all" || "$ARCH" == "x86" ]] && [[ "$OS" != "mac" ]]; then
-        prebuild_32bit
-        CXX="$CXX86" CC="$CC86" CFLAGS="$CFLAGS86" CPPFLAGS="$CPPFLAGS86" LDFLAGS="$LDFLAGS86" ./configure --enable-static --disable-shared --without-afflib --without-libewf $HOST86
-        cd tsk
-        make -j4
-        cd ..
-        postbuild_32bit
-        if [ ! -d ../../../bins/$OS/$1/x86 ]; then
-            mkdir ../../../bins/$OS/$1/x86
-        fi
-        mv tsk/.libs/libtsk.a ../../../bins/$OS/$1/x86
+        popd
     fi
 
     popd
