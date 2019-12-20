@@ -22,7 +22,7 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     exit -1
 fi
 
-for d in icu lightgrep gtest zlib; do
+for d in icu gtest lightgrep tsk bulk_extractor/be_api; do
     pushd $d
     ./build.sh $CMD
     popd

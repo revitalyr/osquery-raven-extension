@@ -14,6 +14,7 @@ elseif (UNIX)
   link_directories(
     ../../third-party/lightgrep/lightgrep/src/lib/.libs
     ../../third-party/icu/icu/source/linux_build/lib
+    ../../third-party/bulk_extractor/be_api/build/
     ../../third-party/zlib/zlib
     /usr/local/osquery/lib
   )
@@ -111,6 +112,7 @@ elseif (UNIX)
     dl
     pthread
     z
+    be_api
   )
 endif()
 if (UNIX AND NOT APPLE)
