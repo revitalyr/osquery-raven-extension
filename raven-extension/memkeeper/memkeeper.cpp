@@ -1,13 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <iostream>
+
+#include "base_types.h"
 
 #ifdef _WIN32
 #define sleep _sleep
-#define POINTER "0x%p"
 #else
 #include <unistd.h>
-#define POINTER "%p"
 #endif
 
 int main(int argc, char* argv[])
@@ -18,13 +16,13 @@ int main(int argc, char* argv[])
 	}
 
 	for (int i = 1; i < argc; i++) {
+		AnsiString	s{ argv[i] };
+		size_t		N{ s.length() + 1 };
+		void	  *	p = malloc(N);
 
-		char* s = argv[i];
-		char* p = (char*)malloc(strlen(s) + 1);
-		memcpy(p, s, strlen(s) + 1);
+		memcpy(p, s.c_str(), N);
 
-		printf(POINTER "\n", p);
-		fflush(stdout);
+		std::cout << "0x" << p << std::endl;
 	}
 
 	while (1) {
