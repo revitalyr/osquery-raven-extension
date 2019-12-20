@@ -1,9 +1,12 @@
 file( GLOB common_SOURCES *.cpp )
 include_directories(
   include
+)
+if (WIN32)
+include_directories(
   C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
 )
-if (UNIX)
+elseif (UNIX)
 include_directories(
   /usr/local/osquery/include
 )
