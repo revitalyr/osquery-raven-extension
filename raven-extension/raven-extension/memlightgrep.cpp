@@ -13,6 +13,7 @@
 #include "guards.h"
 #include "bin_obj.h"
 #include "Notifier.h"
+#include "RavenUtils.h"
 
 using namespace osquery;
 using boost::system::error_code;
@@ -251,17 +252,18 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 				, _encodings_cnt{ encodings_cnt }
 			{}
 
-			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override
-			{
-				finder::PatternDef const  &	pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
-				Row							row;
+			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
+				using namespace		finder;
+				PatternDef const  &	pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
+				Row					row;
 
 				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-				if(pat_def._kind == finder::PatternKind::FixedString)	row[FLD_KEYWORD] = pat_def._pattern;
-				else													row[FLD_REGEXP] = pat_def._pattern;
-				row[FLD_CONTEXT] = AnsiString{ region.begin() + start, region.begin() + end };
+				row[FLD_CONTEXT] = raven_utils_ns::hexdump(reinterpret_cast<char const *>(&(*region.begin())) + start, end - start);
 				row[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
 				row[FLD_INPUT_FILE] = _input_file.string();
+				if (pat_def._kind == PatternKind::GREP)		row[FLD_REGEXP] = pat_def._pattern;
+				else										row[FLD_KEYWORD] = pat_def._pattern;
+
 				_res.push_back(row);
 
 				LOG(INFO) << "Row: '" << to_string(row) << "'";
