@@ -12,7 +12,7 @@
 #include <boost/algorithm/string/join.hpp>
 #include <boost/process/search_path.hpp>
 #include <boost/dll.hpp>
-//#include <boost/interprocess/sync/named_semaphore.hpp>
+#include <boost/format.hpp>
 
 #include "memlightgrep.h"
 #include "lg_tests_utils.h"
@@ -239,14 +239,18 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, Pointer
 		_memkeeper = bp::child(_memkeeper_path, args, bp::std_out > out);
 		ASSERT_TRUE(_memkeeper.running());
 
-		for (auto& unused : args) {
+		for (auto const & str : args) {
 			uint64_t pointer;
 			out >> std::hex >> pointer;
 			pointers.insert(reinterpret_cast<void*>(pointer));
+			LOG(INFO) << boost::format("_memkeeper: '%s' at %0#18x") % str % pointer;
 		}
 	}
 	catch (std::exception const& ex) {
-		FAIL() << typeid(ex).name() << ": " << ex.what();
+		std::stringstream	msg;
+		msg << typeid(ex).name() << ": " << ex.what();
+		LOG(ERROR) << msg.str();
+		FAIL() << msg.str();
 	}
 }
 
