@@ -22,6 +22,11 @@ int main(int argc, char* argv[]) {
 
 	try {
 		_CrtSetDbgFlag(_CRTDBG_CHECK_ALWAYS_DF);
+		if (FLAGS_logtostderr) {
+			FLAGS_logtostderr = false;
+			LOG(WARNING) << "'--logtostderr=true' prevents logging to file";
+		}
+		google::InitGoogleLogging(argv[0]);
 		TestEnv::instance = new TestEnv();
 		::testing::AddGlobalTestEnvironment(TestEnv::instance);
 		::testing::GTEST_FLAG(catch_exceptions) = 0;
