@@ -1,6 +1,8 @@
 //RavenMemLightgrepTest.h
 #pragma once
 
+#include <thread>
+
 #include <boost/process.hpp>
 
 #include <osquery/extensions/interface.h>
@@ -33,7 +35,7 @@ struct RavenMemLightgrepTest
 	CmdStream		_osq_cmd;
 	ClientOSQPtr	_osq_client;
 	PipePtr			_report_pipe;
-
+	std::thread		_report_listener;
 	FilePath		_memkeeper_path;
 	
 
@@ -45,13 +47,14 @@ struct RavenMemLightgrepTest
 	void			start_memkeeper(AnsiStringArray const& args, Pointers& pointers);
 
 	void			query(AnsiStringArray const&patterns, 
+						  AnsiStringArray const&encodings, 
 						  Where					expr, 
 						  Pointers const	   &known,
 						  Rows				   &result);
 
 	static void		clean();
 	static
-		AnsiString	make_sql(AnsiStringArray const& patterns, Where expr);
+		AnsiString	make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr);
 
 	void			compare_qh(FilePath const& f, std::string qh);
 };

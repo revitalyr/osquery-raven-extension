@@ -8,7 +8,6 @@
 #include "winpmem.h"
 #include "guards.h"
 #include "ram_dump.h"
-#include "be_api.h"
 
 bool InstallDriver(FilePath const& winpmem)
 {

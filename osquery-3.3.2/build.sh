@@ -78,6 +78,7 @@ add_tsk() {
     patch -p1 < ../patches/boost.patch
     patch -p1 < ../patches/carver_using_libtsk.patch
     patch -p1 < ../patches/carver_tests.patch
+    patch -p1 < ../patches/impl_thrift.cpp.patch
 }
 
 build_osquery() {

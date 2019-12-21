@@ -46,7 +46,7 @@ diff -r -u -N -w a/osquery/sql/sqlite_util.h" b/osquery/sql/sqlite_util.h
    friend class SQLiteDBManager;
 diff -r -u -N -w a/osquery/sql/virtual_table.cpp b/osquery/sql/virtual_table.cpp
 --- a/osquery/sql/virtual_table.cpp	2018-10-29 23:24:29.000000000 +0200
-+++ b/osquery/sql/virtual_table.cpp	2019-09-25 18:55:37.321690700 +0300
++++ b/osquery/sql/virtual_table.cpp	2019-11-27 15:53:13.327002800 +0200
 @@ -322,7 +322,7 @@
  
  int xDestroy(sqlite3_vtab* p) {
@@ -101,6 +101,20 @@ diff -r -u -N -w a/osquery/sql/virtual_table.cpp b/osquery/sql/virtual_table.cpp
    if (FLAGS_table_delay > 0 && pVtab->instance->tableCalled(content)) {
      // Apply an optional sleep between table calls.
      sleepFor(FLAGS_table_delay);
+@@ -1028,7 +1028,12 @@
+   } else {
+     PluginRequest request = {{"action", "generate"}};
+     TablePlugin::setRequestFromContext(context, request);
+-    Registry::call("table", pVtab->content->name, request, pCur->data);
++
++    Status  status{Registry::call("table", pVtab->content->name, request, pCur->data)};
++    if (!status.ok()) {
++      setTableErrorMessage(pVtabCursor->pVtab, status.getMessage());
++      return SQLITE_ABORT;
++    }
+   }
+ 
+   // Set the number of rows.
 diff -r -u -N -w a/osquery/sql/virtual_table.h b/osquery/sql/virtual_table.h
 --- a/osquery/sql/virtual_table.h	2018-10-29 23:24:29.000000000 +0200
 +++ b/osquery/sql/virtual_table.h	2019-09-25 18:54:10.471101500 +0300

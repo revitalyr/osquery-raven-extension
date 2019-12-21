@@ -1,0 +1,13 @@
+diff --git a/osquery/extensions/impl_thrift.cpp b/osquery/extensions/impl_thrift.cpp
+index 5aa6bab7..47615cb0 100644
+--- a/osquery/extensions/impl_thrift.cpp
++++ b/osquery/extensions/impl_thrift.cpp
+@@ -433,7 +433,7 @@ Status ExtensionManagerClient::query(const std::string& sql, QueryData& qd) {
+     qd.push_back(row);
+   }
+ 
+-  return Status();
++  return Status(er.status.code, er.status.message);
+ }
+ 
+ Status ExtensionManagerClient::getQueryColumns(const std::string& sql,
