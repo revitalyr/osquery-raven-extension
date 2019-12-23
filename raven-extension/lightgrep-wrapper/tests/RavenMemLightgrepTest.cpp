@@ -64,11 +64,29 @@ namespace {
 
 TestEnv	* TestEnv::instance{ nullptr };
 
+TestEnv::TestEnv() 
+	: _done_event{ ipc::create_only, shared_name() }
+{ }
+
+char const* TestEnv::shared_name() const {
+	return typeid(this).name();
+}
+
 void TestEnv::SetUp() {
-	_listener = std::make_unique<NotifierPtr::element_type>([this](AnsiString const& msg) { _report_pipe.push_back(msg); });
+	ipc::shared_memory_object::remove(shared_name());
+	_shared_mem = SharedMem(ipc::create_only, shared_name(), ipc::read_write);
+
+	_listener = std::make_unique<NotifierPtr::element_type>(
+					[this] (AnsiString const& msg) { 
+						_report_pipe.push_back(msg); 
+					});
 }
 
 void TestEnv::TearDown() {
+	_done_event.notify_all();
+	_shared_mem = SharedMem();
+	ipc::shared_memory_object::remove(typeid(this).name());
+
 	if (_listener) {
 		_listener->stop();
 		_listener.reset();
@@ -214,7 +232,9 @@ void RavenMemLightgrepTest::SetUp() {
 }
 
 void RavenMemLightgrepTest::TearDown() {
-	_memkeeper.terminate();
+	{
+		_memkeeper.terminate();
+	}
 
 	_osq_client.reset();
 	_osq_cmd << ".exit" << std::endl;
@@ -228,23 +248,28 @@ void RavenMemLightgrepTest::TearDown() {
 	ASSERT_EQ(_osqueryi.exit_code(), 0);
 }
 
-void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, Pointers& /*out*/ pointers) {
+void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, AnsiStringArray const& encodings, Pointers * pointers) {
 	try {
-		pointers.clear();
+		TestEnv		  &	test_env	{ *TestEnv::instance };
+		size_t			data_size	{ std::accumulate(args.begin(), args.end(), 0, [](auto const &s, size_t n) { return n + s.length(); }) };
+		char const	  *	shared_name	{ TestEnv::instance->shared_name() };
+		bp::ipstream	out;
+		uint64_t		pointer;
+
+		pointers->clear();
 		if (_memkeeper.running()) {
 			_memkeeper.terminate();
 		}
 
-		bp::ipstream out;
+		test_env._shared_mem.truncate(data_size);
+		test_env._shared_range = TestEnv::SharedRange{ test_env._shared_mem, ipc::read_write };
+			
 		_memkeeper = bp::child(_memkeeper_path, args, bp::std_out > out);
 		ASSERT_TRUE(_memkeeper.running());
 
-		for (auto const & str : args) {
-			uint64_t pointer;
-			out >> std::hex >> pointer;
-			pointers.insert(reinterpret_cast<void*>(pointer));
-			LOG(INFO) << boost::format("_memkeeper: '%s' at %0#18x") % str % pointer;
-		}
+		out >> std::hex >> pointer;
+		pointers->insert(reinterpret_cast<Pointers::value_type>(pointer));
+		//LOG(INFO) << boost::format("_memkeeper: '%s' at %0#18x") % str % pointer;
 	}
 	catch (std::exception const& ex) {
 		std::stringstream	msg;
