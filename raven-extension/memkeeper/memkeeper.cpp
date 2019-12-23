@@ -1,5 +1,11 @@
 #include <iostream>
 
+#include <boost/interprocess/shared_memory_object.hpp>
+#include <boost/interprocess/mapped_region.hpp>
+#include <boost/interprocess/sync/interprocess_mutex.hpp>
+#include <boost/interprocess/sync/named_condition_any.hpp>
+#include <boost/interprocess/sync/scoped_lock.hpp>
+
 #include "base_types.h"
 
 #ifdef _WIN32
@@ -8,26 +14,28 @@
 #include <unistd.h>
 #endif
 
-int main(int argc, char* argv[])
-{
+namespace	ipc = boost::interprocess;
+using		Mutex = ipc::interprocess_mutex;
+using		Lock = ipc::scoped_lock<Mutex>;
+
+int main(int argc, char* argv[]) {
+
 	if (argc < 2) {
-		printf("arg1 required - string to store in memory");
+		printf("arg1 required - name of shared memory object");
 		return -1;
 	}
 
-	for (int i = 1; i < argc; i++) {
-		AnsiString	s{ argv[i] };
-		size_t		N{ s.length() + 1 };
-		void	  *	p = malloc(N);
+	char const				  *	ipc_name{ argv[1] };
+	ipc::shared_memory_object	shdmem{ ipc::open_only, ipc_name, ipc::read_only };
+	ipc::mapped_region			region{ shdmem, ipc::read_only };
 
-		memcpy(p, s.c_str(), N);
+	std::cout << "0x" << region.get_address() << std::endl;
 
-		std::cout << "0x" << p << std::endl;
-	}
+	ipc::named_condition_any	done_event{ ipc::open_only, ipc_name };
+	Mutex						done_mtx;
+	Lock						lock(done_mtx);
 
-	while (1) {
-		sleep(100);
-	}
+	done_event.wait(lock);
 
 	return 0;
 }
