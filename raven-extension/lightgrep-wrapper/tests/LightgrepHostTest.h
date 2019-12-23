@@ -6,6 +6,8 @@
 struct LightgrepHostTest
 	: public RavenMemLightgrepTest 
 {
+	LightgrepHostTest();
+
 	void			SetUp()	override;
 	void			TearDown() override;
 

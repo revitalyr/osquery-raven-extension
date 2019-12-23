@@ -157,12 +157,15 @@ void LightgrepHostTest::vdrive(AnsiString const& op) {
 	EXEC_CMD_A(cmd, res);
 }
 
+LightgrepHostTest::LightgrepHostTest()
+	: _tmp(TempDir::create("LightgrepHostTest"))
+{
+	TempFile::Ptr vdisk_file{ _tmp->get_file("tmp", "vhd") };
+	prepare_scripts(_tmp->path(), vdisk_file->path().string());
+}
+
 void LightgrepHostTest::SetUp() {
 	RavenMemLightgrepTest::SetUp();
-
-	_tmp = TempDir::create("LightgrepHostTest");
-	TempFile::Ptr	vdisk_file{ _tmp->get_file("tmp", "vhd") };
-	prepare_scripts(_tmp->path(), vdisk_file->path().string());
 
 	boost::system::error_code ec;
 	if (fs::exists("A:\\", ec))
@@ -189,4 +192,21 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	ASSERT_TRUE(result.size() == 3);
 	ASSERT_TRUE(result[2].at("context") == "microsoft");
 	ASSERT_TRUE(result[0].at("fn") == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
+}
+
+TEST_F(LightgrepHostTest, SearchNtfsResidence) {
+	{
+		std::ofstream f("A:\\resid.txt");
+		f << "reside";
+	}
+	Rows result;
+	AnsiString sql{ "select fn from lightgrep_host where file='\\\\.\\A:' and keyword='reside';" };
+	//std::cout << sql << std::endl;
+	osquery::Status	st{ _osq_client->query(sql, result) };
+
+	ASSERT_TRUE(st.ok()) << st.getMessage();
+	//std::cout << to_string(result) << std::endl;
+
+	ASSERT_TRUE(result.size() == 1);
+	ASSERT_TRUE(result[0].at("fn") == "resid.txt") << to_string(result) << std::endl << "expected \"resid.txt\"";
 }
