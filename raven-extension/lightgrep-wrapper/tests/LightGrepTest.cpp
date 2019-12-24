@@ -7,13 +7,11 @@
 #include <unicode/regex.h>
 #include <unicode/udata.h>
 
+#include "LightGrepTest.h"
+
 #include "bin_obj.h"
 #include "UniConv.h"
 #include "lg_tests_utils.h"
-#include "colored_ostream.h"
-
-using namespace raven_color_ns;
-using namespace finder;
 
 namespace {
 	void initICUData() {
@@ -31,28 +29,10 @@ namespace {
 }
 
 //----------------------------------------------------------------------------------------------
-struct EncodedZone {
-	AnsiString		_encoding;
-	MemoryRegion	_data;
-	friend std::ostream& operator<<(std::ostream& ostr, EncodedZone const& zone) {
-		return ostr << "_encoding: " << zone._encoding << ", _data: '" << zone._data << "'";
-	}
-};
-using	EncodedZones = std::vector<EncodedZone>;
-using	Counts	= std::vector<size_t>;
-using	Data	= std::vector<byte>;
 
-MemoryRegion as_MemoryRegion(Data const & data_holder) {
-	return { &*data_holder.begin(), &*data_holder.begin() + data_holder.size() };
+inline std::ostream& operator<<(std::ostream& ostr, EncodedZone const& zone) {
+	return ostr << "_encoding: " << zone._encoding << ", _data: '" << zone._data << "'";
 }
-
-struct TestParams {
-	Automaton		_automaton_kind;
-	Patterns		_patterns;
-	Data			_data_holder;
-	EncodedZones	_zones;
-	Counts			_expected_hits;
-};
 
 inline std::ostream& operator<<(std::ostream& os, TestParams const& params) {
 	return os
@@ -63,89 +43,76 @@ inline std::ostream& operator<<(std::ostream& os, TestParams const& params) {
 		;
 }
 
-struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
-	LightGrepPtr	_worker = finder::create();
-	ErrorInfo::Ptr	_err;
+void LightGrepTest::SetUp() {
+	initICUData();
+}
 
-	void SetUp() override {
-		initICUData();
+LightGrepTest::CallbackImpl::CallbackImpl(Patterns const& patterns)
+	: _patterns{ patterns }
+{
+	size_t		total{ 0 };
+
+	_enc_sizes.reserve(_patterns.size());
+	for (auto const& pat : _patterns) {
+		_enc_sizes.push_back(pat._encodings.size());
+		total += pat._encodings.size();
 	}
 
-	struct CallbackImpl : public finder::Callback {
-		Counts			_hit_count;
-		Patterns const&	_patterns;
-		Counts			_enc_sizes;
+	_hit_count.resize(total);
+}
 
-								CallbackImpl(Patterns const& patterns) 
-									: _patterns{ patterns }
-								{
-									size_t		total{ 0 };
+PatternDef const & LightGrepTest::CallbackImpl::get_pattern(uint32_t keyword_index, size_t *enc_no) const {
+	size_t	i{ keyword_index };
+	auto	it{	std::find_if(_patterns.begin(), _patterns.end(), [&i](auto const& pat) {
+					auto	n{ pat._encodings.size() };
 
-									_enc_sizes.reserve(_patterns.size());
-									for (auto const& pat : _patterns) {
-										_enc_sizes.push_back(pat._encodings.size());
-										total += pat._encodings.size();
-									}
+					if (i < n)
+						return true;
+					i -= n;
+					return false;
+				})};
 
-									_hit_count.resize(total);
-								}
+	if (it == _patterns.end())
+		BOOST_THROW_EXCEPTION(std::out_of_range(std::to_string(keyword_index)));
 
-			PatternDef const &	get_pattern(uint32_t keyword_index, size_t *enc_no) const {
-				size_t	i{ keyword_index };
-				auto	it{	std::find_if(_patterns.begin(), _patterns.end(), [&i](auto const& pat) {
-								auto	n{ pat._encodings.size() };
+	*enc_no = i;
+	return *it;
+}
 
-								if (i < n)
-									return true;
-								i -= n;
-								return false;
-							})};
+AnsiString	LightGrepTest::CallbackImpl::pattern(uint32_t keyword_index) const {
+	size_t	enc_no;
+	auto	pat{ get_pattern(keyword_index, &enc_no) };
+	return pat._pattern;
+}
 
-							if (it == _patterns.end())
-								BOOST_THROW_EXCEPTION(std::out_of_range(std::to_string(keyword_index)));
+AnsiString	LightGrepTest::CallbackImpl::encoding(uint32_t keyword_index) const {
+	size_t	enc_no;
+	auto	pat{ get_pattern(keyword_index, &enc_no) };
+	return pat._encodings[enc_no];
+}
 
-							*enc_no = i;
-							return *it;
-						}
-
-			AnsiString	pattern(uint32_t keyword_index) const {
-							size_t	enc_no;
-							auto	pat{ get_pattern(keyword_index, &enc_no) };
-							return pat._pattern;
-						}
-
-			AnsiString	encoding(uint32_t keyword_index) const {
-							size_t	enc_no;
-							auto	pat{ get_pattern(keyword_index, &enc_no) };
-							return pat._encodings[enc_no];
-						}
-
-			void		operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
-							++_hit_count.at(keyword_index);
-							//AnsiString	text{ region.begin() + start, region.begin() + end };
-							//std::clog	<< "_hit_count[" << encoding(keyword_index) 
-							//			<< ": " << pattern(keyword_index) << "]: " << _hit_count[keyword_index] 
-							//			<< ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
-						}
-	};
-};
+void LightGrepTest::CallbackImpl::operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) {
+	++_hit_count.at(keyword_index);
+	//AnsiString	text{ region.begin() + start, region.begin() + end };
+	//std::clog	<< "_hit_count[" << encoding(keyword_index) 
+	//			<< ": " << pattern(keyword_index) << "]: " << _hit_count[keyword_index] 
+	//			<< ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
+}
 
 TEST_P(LightGrepTest, Search) {
 	TestParams const  &	params{ GetParam() };
 	CallbackImpl		cb(params._patterns);
 
-	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._automaton_kind)))
-					<< Ctrl(Color::FG_RED) << *_err << Ctrl(Color::FG_DEFAULT);
+	EXPECT_FALSE((_err = _worker->setup(params._patterns, params._automaton_kind))) << *_err;
 
 	for (auto const& zone : params._zones) {
 		auto const& search_region{ zone._data };
 
 //		std::clog << zone._encoding << ": '" << search_region << "'" << std::endl;
 
-		EXPECT_FALSE((_err = _worker->search(search_region, 0, cb)))
-					<< Ctrl(Color::FG_RED) << *_err << Ctrl(Color::FG_DEFAULT);
+		EXPECT_FALSE((_err = _worker->search(search_region, 0, cb))) << *_err;
 	}
-	EXPECT_GE(cb._hit_count, params._expected_hits) << Ctrl(Color::FG_RED) << "params: " << params << Ctrl(Color::FG_DEFAULT);;
+	EXPECT_GE(cb._hit_count, params._expected_hits) << "params: " << params;
 }
 
 std::list<TestParams>	g_params;
@@ -155,7 +122,8 @@ void fill_case(	AnsiStringArray const& str_patterns,
 				PatternKind kind, 
 				CaseSensitive case_sens, 
 				AnsiString const& search_area, 
-				Automaton automaton)
+				Automaton automaton,
+				Data ** data_holder_ptr)
 {
 	using			namespace icu;
 	using			namespace raven_utils_ns;
@@ -190,6 +158,7 @@ void fill_case(	AnsiStringArray const& str_patterns,
 	params._automaton_kind = automaton;
 	expected_hits.resize(hits_size);
 	data_holder.resize(search_area.length() * hits_size * max_char_size);
+	*data_holder_ptr = &data_holder;
 	zones.resize(encodings_cnt);
 
 	for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
@@ -229,13 +198,14 @@ struct ParamHelper {
 		AnsiString			simple_region	{ u8"***** 123 abc ABC aBc *****" };
 		AnsiStringArray		regex_strings	{ u8R"(\d{3})", u8R"(\D{3})" };
 		AnsiString			regex_region	{ u8"***** 123 abc ABC *****" };
+		Data			  *	dummy;
 
 		try {
 			for (auto const& encoding : encodings) {
 				for (auto automaton : std::set<Automaton>{ Automaton::NFA, Automaton::DFA }) {
 					for (auto case_sens : std::set<CaseSensitive>{ CaseSensitive::No, CaseSensitive::Yes }) {
-						fill_case(regex_strings, encodings, PatternKind::GREP, case_sens, regex_region, automaton);
-						fill_case(simple_strings, encodings, PatternKind::FixedString, case_sens, simple_region, automaton);
+						fill_case(regex_strings, encodings, PatternKind::GREP, case_sens, regex_region, automaton, &dummy);
+						fill_case(simple_strings, encodings, PatternKind::FixedString, case_sens, simple_region, automaton, &dummy);
 					}
 				}
 			}
