@@ -13,29 +13,11 @@
 using	Clock		= std::chrono::steady_clock;
 using	Duration	= Clock::duration;
 using	PointInTime	= Clock::time_point;
-using	Counts		= std::vector<size_t>;
+using	MemoryRegion= finder::MemoryRegion;
 
-struct CallbackImpl : public finder::Callback {
-	using	MemoryRegion = finder::MemoryRegion;
-	Counts					_hit_count;
-	AnsiStringArray const&	_encodings;
-	finder::Patterns const&	_patterns;
-
-	CallbackImpl(AnsiStringArray const& encodings, finder::Patterns const& patterns) 
-		: _encodings{ encodings }
-		, _patterns{ patterns }
-	{
-		_hit_count.resize(encodings.size() * patterns.size());
-	}
-	void operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
-		++_hit_count.at(keyword_index);
-
-		MemoryRegion	text{ region.begin() + start, region.begin() + end };
-		size_t			enc_no{ keyword_index % _encodings.size() };
-		size_t			pat_no{ keyword_index / _encodings.size() };
-		std::clog << "_hit_count[" << _encodings[enc_no] << ": " << _patterns[pat_no]._pattern << "]: " << _hit_count[keyword_index] << ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
-	}
-};
+inline MemoryRegion as_MemoryRegion(Data const& data_holder) {
+	return { &*data_holder.begin(), &*data_holder.begin() + data_holder.size() };
+}
 
 inline PointInTime	now() {
 	return PointInTime::clock::now();
