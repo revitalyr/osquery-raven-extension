@@ -27,6 +27,7 @@ struct TestEnv
 	ReportPipe		_report_pipe;
 	SharedMem		_shared_mem;
 	SharedRange		_shared_range;
+	AnsiString		_shared_name;
 	SharedEvent		_done_event;
 
 					TestEnv();

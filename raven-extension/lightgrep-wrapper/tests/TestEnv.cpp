@@ -10,7 +10,12 @@ TestEnv::TestEnv()
 { }
 
 char const* TestEnv::shared_name() const {
-	return typeid(this).name();
+	if (_shared_name.empty()) {
+		AnsiString	& name{ const_cast<TestEnv&>(*this)._shared_name };
+		name = typeid(this).name();
+		name = std::regex_replace(name, std::regex("[^a-zA-Z0-9]+"), "_");
+	}
+	return _shared_name.c_str();
 }
 
 void TestEnv::SetUp() {
