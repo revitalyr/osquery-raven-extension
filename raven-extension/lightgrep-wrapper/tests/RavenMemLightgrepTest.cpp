@@ -18,6 +18,7 @@
 #include "lg_tests_utils.h"
 #include "TempFiles.h"
 #include "RavenUtils.h"
+#include "TestEnv.h"
 
 using namespace	std::literals;
 
@@ -59,37 +60,6 @@ namespace {
 #else
         return true;
 #endif
-	}
-}
-
-TestEnv	* TestEnv::instance{ nullptr };
-
-TestEnv::TestEnv() 
-	: _done_event{ ipc::create_only, shared_name() }
-{ }
-
-char const* TestEnv::shared_name() const {
-	return typeid(this).name();
-}
-
-void TestEnv::SetUp() {
-	ipc::shared_memory_object::remove(shared_name());
-	_shared_mem = SharedMem(ipc::create_only, shared_name(), ipc::read_write);
-
-	_listener = std::make_unique<NotifierPtr::element_type>(
-					[this] (AnsiString const& msg) { 
-						_report_pipe.push_back(msg); 
-					});
-}
-
-void TestEnv::TearDown() {
-	_done_event.notify_all();
-	_shared_mem = SharedMem();
-	ipc::shared_memory_object::remove(typeid(this).name());
-
-	if (_listener) {
-		_listener->stop();
-		_listener.reset();
 	}
 }
 
@@ -189,6 +159,10 @@ RavenMemLightgrepTest::~RavenMemLightgrepTest() {
 
 void RavenMemLightgrepTest::SetUp() {
 	using namespace	boost;
+	
+	LightGrepTest::SetUp();
+	ASSERT_FALSE(HasFatalFailure());
+
 	using			PATH = std::vector<FilePath>;
 	AnsiString		line;
 	auto		  & report_pipe{ TestEnv::instance->_report_pipe };
@@ -240,6 +214,8 @@ void RavenMemLightgrepTest::TearDown() {
 	_osq_cmd << ".exit" << std::endl;
 	_osq_cmd.pipe().close();
 	
+	LightGrepTest::TearDown();
+
 	if (!_osqueryi.wait_for(std::chrono::seconds(boost::chrono::duration_cast<boost::chrono::seconds>(STOP_EXTENSION_TIMEOUT).count()))) {
 		_osqueryi.terminate();
 		FAIL()<< "exceeded STOP_EXTENSION_TIMEOUT " << raven_utils_ns::to_string(STOP_EXTENSION_TIMEOUT);
@@ -248,11 +224,12 @@ void RavenMemLightgrepTest::TearDown() {
 	ASSERT_EQ(_osqueryi.exit_code(), 0);
 }
 
-void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, AnsiStringArray const& encodings, Pointers * pointers) {
+void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& str_patterns, AnsiStringArray const& encodings, PatternKind kind, CaseSensitive case_sens,
+											AnsiString const& search_area, Automaton automaton,	Pointers* pointers) {
 	try {
 		TestEnv		  &	test_env	{ *TestEnv::instance };
-		size_t			data_size	{ std::accumulate(args.begin(), args.end(), 0, [](auto const &s, size_t n) { return n + s.length(); }) };
 		char const	  *	shared_name	{ TestEnv::instance->shared_name() };
+		Data		  *	data;
 		bp::ipstream	out;
 		uint64_t		pointer;
 
@@ -261,10 +238,12 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, AnsiStr
 			_memkeeper.terminate();
 		}
 
-		test_env._shared_mem.truncate(data_size);
+		fill_case(str_patterns, encodings, kind, case_sens, search_area, automaton, &data);
+
+		test_env._shared_mem.truncate(data->size());
 		test_env._shared_range = TestEnv::SharedRange{ test_env._shared_mem, ipc::read_write };
 			
-		_memkeeper = bp::child(_memkeeper_path, args, bp::std_out > out);
+		_memkeeper = bp::child(_memkeeper_path, shared_name, bp::std_out > out);
 		ASSERT_TRUE(_memkeeper.running());
 
 		out >> std::hex >> pointer;
@@ -280,16 +259,14 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& args, AnsiStr
 }
 
 TEST_F(RavenMemLightgrepTest, RegExpSearch) {
-	AnsiStringArray	strings{ R"("My name's Sawyer. 'The Adventures of Huckleberry Finn', published in 1885.)" };
+	AnsiString		search_area{ R"("My name's Sawyer. 'The Adventures of Huckleberry Finn', published in 1885.)" };
 	AnsiStringArray	patterns{ R"(([A-Za-z]awyer|[A-Za-z]inn)[^a-zA-Z])" };
+	AnsiStringArray	encodings{ u8"UTF-16LE" };
 	Rows			res;
+	Pointers		pointers;
 
-	Pointers pointers;
-	start_memkeeper(strings, pointers);
-
-	ASSERT_EQ(strings.size(), pointers.size());
-
-	query(patterns, { "UTF-16LE" }, Where::REGEXP, pointers, res);
+	start_memkeeper(patterns, encodings, PatternKind::GREP, CaseSensitive::Yes, search_area, Automaton::NFA, &pointers);
+	query(patterns, encodings, Where::REGEXP, pointers, res);
 
 	//ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
 	//								"\nres_eqs: '" << to_string(res_eqs) << "'"
@@ -297,14 +274,13 @@ TEST_F(RavenMemLightgrepTest, RegExpSearch) {
 }
 
 TEST_F(RavenMemLightgrepTest, SimpleSearch) {
+	using namespace boost::algorithm;
 	AnsiStringArray	patterns{ "123", "abc" };
+	AnsiStringArray	encodings{ u8"UTF-16LE", u8"UTF-32BE" };
 	Rows			res_eqs, res_ins;
+	Pointers		pointers;
 
-	Pointers pointers;
-	start_memkeeper(patterns, pointers);
-
-	ASSERT_EQ(patterns.size(), pointers.size());
-
+	start_memkeeper(patterns, encodings, PatternKind::FixedString, CaseSensitive::Yes, join(patterns, " "), Automaton::DFA, &pointers);
 	query(patterns, {}, Where::EQ, pointers, res_eqs);
 	query(patterns, {}, Where::IN, pointers, res_ins);
 
