@@ -7,7 +7,7 @@
 #include <boost/core/noncopyable.hpp>
 #include <osquery/sdk.h>
 
-#include "RavenMemLightgrepTest.h"
+#include "TestEnv.h"
 
 enum class ExitCode {
 	Ok,
