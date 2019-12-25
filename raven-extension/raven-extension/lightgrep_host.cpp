@@ -1,8 +1,23 @@
+#define _LARGEFILE64_SOURCE
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+#if defined(__linux__)
+#include <sys/ioctl.h>
+#include <sys/vfs.h>
+#include <linux/fs.h>
+#else
+#include <sys/disk.h>
+#endif
+
 #include "lightgrep_host.h"
 #include "ram_dump.h"
 #include "beresults.h"
 #include "be_api.h"
 #include "FindFileFromOffsetTSK.h"
+#include "guards.h"
 
 #ifdef _WIN32
 #include <WinSock2.h>
@@ -87,6 +102,7 @@ int BECallback(SSearchResults* res)
 	return 0;
 }
 
+#ifdef _WIN32
 bool get_file_size(FilePath const& file, PULARGE_INTEGER fileSize)
 {
 	try {
@@ -113,6 +129,58 @@ bool get_disk_size(FilePath const& disk, PULARGE_INTEGER diskSize)
 	diskSize->QuadPart = si.capacity;
 	return true;
 }
+#else
+bool get_file_size(FilePath const& file, PULARGE_INTEGER fileSize)
+{
+    int fd = open(file.c_str(), O_RDONLY);
+    if (fd == -1) {
+		return false;
+	}
+    destroy_guard fd_close([&fd](){
+        close(fd);
+    });
+
+    struct stat st = {0};
+    if(fstat(fd, &st)) {
+        return false;
+    }
+    if (S_ISREG(st.st_mode)) {
+        // regular file
+        fileSize->QuadPart = st.st_size;
+        return true;
+    }
+
+#if defined(__linux__)
+	uint64_t size = 0;
+	if (ioctl(fd, BLKGETSIZE64, &size) == -1) {
+		return false;
+	}
+	fileSize->QuadPart = size;
+#else
+	uint64_t size = 0;
+	int devBlkSize = 0;
+	long long devBlkCnt = 0;
+
+	if (ioctl(fd, DKIOCGETBLOCKSIZE, &devBlkSize) < 0) {
+		return false;
+	}
+	if (ioctl(fd, DKIOCGETBLOCKCOUNT, &devBlkCnt) < 0) {
+		return false;
+	}
+
+	size = (UINT64)devBlkSize * devBlkCnt;
+
+	fileSize->QuadPart = size;
+#endif
+    return true;
+}
+
+bool get_disk_size(FilePath const& disk, PULARGE_INTEGER diskSize)
+{
+    return get_file_size(disk, diskSize);
+}
+
+#endif
 
 std::string to_string(std::vector<char> const& v)
 {
@@ -128,7 +196,7 @@ std::string to_string(std::vector<char> const& v)
 	return s.str();
 }
 
-#if defined (_LINUX) || defined (_MACOSX)
+#if defined (__linux__) || defined (__APPLE__)
 #include <sys/stat.h>
 #include <langinfo.h>
 #else
@@ -216,11 +284,14 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 		sp.iSearchModulesBitmask = SM_ZIP | SM_GZIP | SM_RAR | SM_PDF | SM_NTFSRESID;
 		sp.fnCallback = BECallback;
 		sp.pUser = &beResults;
-
+#ifdef _WIN32
 		bool device = boost::starts_with(fld_file.string(), "\\\\.\\");
 		std::string drive_letter = device ? fld_file.string().substr(4, 1) : fld_file.string().substr(0, 1);
+#else
+		bool device = boost::starts_with(fld_file.string(), "/dev/");
+		std::string drive_letter = fld_file.string();
+#endif
 
-		// Win32 device namespace
 		if (!device) {
 
 			// check if file exist
@@ -309,6 +380,12 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 
 		beResults.wait_all_processed();
 		beResults.end_transaction();
+
+        if (beResults.bytesProcessed != totalSize.QuadPart) {
+            // scan was interrupted
+            LOG(ERROR) << "Scan was interrupted, abort.";
+            return {};
+        }
 
 		LOG(INFO) << "search is finished, found " << beResults.numberOfRecords << " offsets";
 
