@@ -124,6 +124,7 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArr
 		Differences		diff;
 
 		LOG(INFO) << sql;
+
 		TearDown();
 
 		ASSERT_TRUE(st.ok()) << st.getMessage();
@@ -231,7 +232,7 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& str_patterns,
 		char const	  *	shared_name	{ TestEnv::instance->shared_name() };
 		Data		  *	data;
 		bp::ipstream	out;
-		uint64_t		pointer;
+		ptrdiff_t		pointer;
 
 		pointers->clear();
 		if (_memkeeper.running()) {
@@ -242,13 +243,14 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& str_patterns,
 
 		test_env._shared_mem.truncate(data->size());
 		test_env._shared_range = TestEnv::SharedRange{ test_env._shared_mem, ipc::read_write };
+		memcpy(test_env._shared_range.get_address(), data->data(), data->size());
 			
-		_memkeeper = bp::child(_memkeeper_path, shared_name, bp::std_out > out);
+		_memkeeper = bp::child(_memkeeper_path, bp::args += {shared_name, TestEnv::instance->event_name().c_str()}, bp::std_out > out);
 		ASSERT_TRUE(_memkeeper.running());
 
 		out >> std::hex >> pointer;
 		pointers->insert(reinterpret_cast<Pointers::value_type>(pointer));
-		//LOG(INFO) << boost::format("_memkeeper: '%s' at %0#18x") % str % pointer;
+		LOG(INFO) << "_memkeeper: '" << search_area << "' at " << std::hex << std::setfill('0') << std::setw(18) << pointer;
 	}
 	catch (std::exception const& ex) {
 		std::stringstream	msg;
