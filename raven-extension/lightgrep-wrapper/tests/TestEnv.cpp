@@ -5,9 +5,16 @@
 
 TestEnv	* TestEnv::instance{ nullptr };
 
-TestEnv::TestEnv() 
-	: _done_event{ ipc::create_only, shared_name() }
-{ }
+TestEnv::TestEnv() { 
+	AnsiString	ev_name{ event_name() };
+	ipc::named_condition::remove(ev_name.c_str());
+	_done_event = std::make_unique<EventPtr::element_type>(ipc::create_only, ev_name.c_str());
+}
+
+AnsiString TestEnv::event_name() const {
+	AnsiString		name{ shared_name() };
+	return name += "_ev_done";
+}
 
 char const* TestEnv::shared_name() const {
 	if (_shared_name.empty()) {
@@ -29,13 +36,18 @@ void TestEnv::SetUp() {
 }
 
 void TestEnv::TearDown() {
-	_done_event.notify_all();
-	_shared_mem = SharedMem();
-	ipc::shared_memory_object::remove(typeid(this).name());
+	if (_done_event) {
+		_done_event->notify_all();
+		_done_event.reset();
+	}
 
 	if (_listener) {
 		_listener->stop();
 		_listener.reset();
 	}
+
+	_shared_mem = SharedMem();
+	ipc::shared_memory_object::remove(typeid(this).name());
+	ipc::named_condition::remove(shared_name());
 }
 

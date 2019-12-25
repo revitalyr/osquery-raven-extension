@@ -1,6 +1,8 @@
 ﻿//TestEnv.h
 #pragma once
 
+#include <memory>
+
 #include <boost/interprocess/shared_memory_object.hpp>
 #include <boost/interprocess/mapped_region.hpp>
 #include <boost/interprocess/sync/named_mutex.hpp>
@@ -21,19 +23,20 @@ struct TestEnv
 	using			ReportPipe	= raven_ipc_ns::message_queue<AnsiString>;
 	using			SharedMem	= ipc::shared_memory_object;
 	using			SharedRange = ipc::mapped_region;
-	using			SharedEvent	= ipc::named_condition;
+	using			EventPtr	= std::unique_ptr<ipc::named_condition>;
 
 	NotifierPtr		_listener;
 	ReportPipe		_report_pipe;
 	SharedMem		_shared_mem;
 	SharedRange		_shared_range;
 	AnsiString		_shared_name;
-	SharedEvent		_done_event;
+	EventPtr		_done_event;
 
 					TestEnv();
 	void			SetUp() override;
 	void			TearDown() override;
 	char const	  *	shared_name() const;
+	AnsiString		event_name() const;
 
 	static TestEnv*	instance;
 };
