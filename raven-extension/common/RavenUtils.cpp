@@ -59,7 +59,7 @@ AnsiString  dump(boost::property_tree::ptree const& pt, AnsiString const& indent
 }
 
 //https://stackoverflow.com/questions/16804251/how-would-i-create-a-hex-dump-utility-in-c?utm_medium=organic&utm_source=google_rich_qa&utm_campaign=google_rich_qa
-AnsiString hexdump(char const * p, size_t size) {
+AnsiString hexdump(char const * p, size_t size, ptrdiff_t offset) {
 	using namespace		std;
 	std::ostringstream	result;
 
@@ -75,7 +75,7 @@ AnsiString hexdump(char const * p, size_t size) {
         if( nread == 0 ) break;
         
         // Show the address
-        result << setw(8) << address;
+        result << setw(18) << (address + offset);
 
         // Show the hex codes
         for(size_t i = 0; i < sizeof(buf); ++i) {

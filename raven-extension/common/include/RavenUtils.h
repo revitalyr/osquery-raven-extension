@@ -14,17 +14,19 @@ namespace raven_utils_ns {
 namespace		pt			= boost::property_tree;
 using			ptree		= pt::ptree;
 
+using			error_code	= boost::system::error_code;
 using			size_t2uint = boost::numeric::converter<unsigned int, size_t>;
 using			dist2uint64 = boost::numeric::converter<uint64_t, decltype(std::distance<char*>(0,0))>;
 using			int642int32_t=boost::numeric::converter<int32_t, int64_t>;
 
-AnsiString		to_string		(boost::system::error_code const	& ec);
-AnsiString		to_string		(TimeSpan const						& duration);
-AnsiString		to_string		(TimePoint const					& tp);
-AnsiString		dump			(pt::ptree const					& pt, 
-								 AnsiString const					& indent = "");
-AnsiString		hexdump			(char const							* p, 
-								 size_t								  size);
+AnsiString		to_string		(error_code const	& ec);
+AnsiString		to_string		(TimeSpan const		& duration);
+AnsiString		to_string		(TimePoint const	& tp);
+AnsiString		dump			(pt::ptree const	& pt, 
+								 AnsiString const	& indent = "");
+AnsiString		hexdump			(char const			* p, 
+								 size_t				  size,
+								 ptrdiff_t			  offset = 0);
 
 #define	DECLARE_FROM_STRING( Type )	bool 	from_string (AnsiString const & s, Type & v, bool & succeeded);	\
 									Type	Type##_from_string (AnsiString const & s);
