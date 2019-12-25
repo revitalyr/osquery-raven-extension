@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iomanip>
 
 #include <boost/interprocess/shared_memory_object.hpp>
 #include <boost/interprocess/mapped_region.hpp>
@@ -20,18 +21,19 @@ using		Lock = ipc::scoped_lock<Mutex>;
 
 int main(int argc, char* argv[]) {
 
-	if (argc < 2) {
-		printf("arg1 required - name of shared memory object");
+	if (argc < 3) {
+		printf("args required - name of shared memory object and name of done event");
 		return -1;
 	}
 
-	char const				  *	ipc_name{ argv[1] };
-	ipc::shared_memory_object	shdmem{ ipc::open_only, ipc_name, ipc::read_only };
+	AnsiString					ipc_name{ argv[1] };
+	ipc::shared_memory_object	shdmem{ ipc::open_only, ipc_name.c_str(), ipc::read_only };
 	ipc::mapped_region			region{ shdmem, ipc::read_only };
+	ptrdiff_t					p { reinterpret_cast<ptrdiff_t>(region.get_address()) };
 
-	std::cout << "0x" << region.get_address() << std::endl;
+	std::cout << std::hex << std::setfill('0') << std::setw(18) << p << std::endl;
 
-	ipc::named_condition_any	done_event{ ipc::open_only, ipc_name };
+	ipc::named_condition_any	done_event{ ipc::open_only, argv[2] };
 	Mutex						done_mtx;
 	Lock						lock(done_mtx);
 
