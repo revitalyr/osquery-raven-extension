@@ -14,13 +14,17 @@
 #include <boost/dll.hpp>
 #include <boost/format.hpp>
 
+#include <unicode/regex.h>
+
 #include "memlightgrep.h"
 #include "lg_tests_utils.h"
 #include "TempFiles.h"
 #include "RavenUtils.h"
 #include "TestEnv.h"
+#include "UniConv.h"
 
 using namespace	std::literals;
+using namespace	raven_utils_ns;
 
 namespace {
 	char const	OSQUERY_SHELL[]			{ "osqueryi" };
@@ -230,27 +234,51 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& str_patterns,
 	try {
 		TestEnv		  &	test_env	{ *TestEnv::instance };
 		char const	  *	shared_name	{ TestEnv::instance->shared_name() };
-		Data		  *	data;
+		TestParams	  * test_params;
 		bp::ipstream	out;
-		ptrdiff_t		pointer;
+		ptrdiff_t		base_ptr;
 
 		pointers->clear();
 		if (_memkeeper.running()) {
 			_memkeeper.terminate();
 		}
 
-		fill_case(str_patterns, encodings, kind, case_sens, search_area, automaton, &data);
+		fill_case(str_patterns, encodings, kind, case_sens, search_area, automaton, &test_params);
 
-		test_env._shared_mem.truncate(data->size());
+		test_env._shared_mem.truncate(test_params->_data_holder.size());
 		test_env._shared_range = TestEnv::SharedRange{ test_env._shared_mem, ipc::read_write };
-		memcpy(test_env._shared_range.get_address(), data->data(), data->size());
+		memcpy(test_env._shared_range.get_address(), test_params->_data_holder.data(), test_params->_data_holder.size());
 			
 		_memkeeper = bp::child(_memkeeper_path, bp::args += {shared_name, TestEnv::instance->event_name().c_str()}, bp::std_out > out);
 		ASSERT_TRUE(_memkeeper.running());
 
-		out >> std::hex >> pointer;
-		pointers->insert(reinterpret_cast<Pointers::value_type>(pointer));
-		LOG(INFO) << "_memkeeper: '" << search_area << "' at " << std::hex << std::setfill('0') << std::setw(18) << pointer;
+		out >> std::hex >> base_ptr;
+
+		using namespace icu;
+		auto const			  &	zones{ test_params->_zones };
+
+		for (auto const& pat : str_patterns) {
+			for (size_t enc_no = 0; enc_no < encodings.size(); ++enc_no) {
+				auto const	  & encoding{ encodings[enc_no] };
+				UErrorCode		status{ U_ZERO_ERROR };
+				UniConv			uni_conv{ encoding };
+				CharBuffer		chars{ uni_conv.fromUTF8(pat) };
+				uint32_t		flags{ get_icu_flags(case_sens, kind) };
+				UnicodeString	re_str{ chars.data(), static_cast<int32_t>(chars.size()), encoding.c_str() };
+				RegexMatcher	re{ re_str, flags, status };
+				auto const	  & zone{ zones[enc_no] };
+				UnicodeString	u_str(zone._data.begin(), std::distance(zone._data.begin(), zone._data.end()), encoding.c_str());
+				
+				ASSERT_TRUE(U_SUCCESS(status)) << "RegexMatcher fail: " << u_errorName(status);
+
+				re.reset(u_str);
+				while (re.find(status)) {
+					auto		addr = base_ptr + re.start(status);
+					pointers->insert(reinterpret_cast<Pointers::value_type>(addr));
+				}
+			}
+		}
+		LOG(INFO) << "_memkeeper: '" << search_area << "' at " << std::hex << std::setfill('0') << std::setw(18) << base_ptr;
 	}
 	catch (std::exception const& ex) {
 		std::stringstream	msg;
