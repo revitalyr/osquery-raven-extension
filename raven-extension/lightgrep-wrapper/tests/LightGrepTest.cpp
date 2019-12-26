@@ -117,13 +117,20 @@ TEST_P(LightGrepTest, Search) {
 
 std::list<TestParams>	g_params;
 
+uint32_t get_icu_flags(CaseSensitive case_sens, PatternKind kind) {
+	uint32_t flags = 0;
+	if (case_sens == CaseSensitive::No)		flags |= UREGEX_CASE_INSENSITIVE;
+	if (kind == PatternKind::FixedString)	flags |= UREGEX_LITERAL;
+	return flags;
+}
+
 void fill_case(	AnsiStringArray const& str_patterns, 
 				AnsiStringArray const& encodings, 
 				PatternKind kind, 
 				CaseSensitive case_sens, 
 				AnsiString const& search_area, 
 				Automaton automaton,
-				Data ** data_holder_ptr)
+				TestParams **test_params_ptr)
 {
 	using			namespace icu;
 	using			namespace raven_utils_ns;
@@ -132,14 +139,9 @@ void fill_case(	AnsiStringArray const& str_patterns,
 	initICUData();
 
 	g_params.emplace_back();
+	*test_params_ptr = &g_params.back();
 
-	auto			get_flags		{ [case_sens, kind]()->uint32_t {
-										uint32_t flags = 0;
-										if (case_sens == CaseSensitive::No)		flags |= UREGEX_CASE_INSENSITIVE;
-										if (kind == PatternKind::FixedString)	flags |= UREGEX_LITERAL;
-										return flags;
-									} };
-	TestParams	  &	params			{ g_params.back() };
+	TestParams	  &	params			{ **test_params_ptr };
 	auto		  &	patterns		{ params._patterns };
 	auto		  &	data_holder		{ params._data_holder};
 	auto		  &	expected_hits	{ params._expected_hits };
@@ -151,14 +153,12 @@ void fill_case(	AnsiStringArray const& str_patterns,
 	size_t			max_char_size	{ 4 };
 	size_t			holder_offset	{ 0 };
 
-
 	for (auto const& pat : str_patterns)
 		patterns.push_back({ pat, encodings, kind, case_sens });
 
 	params._automaton_kind = automaton;
 	expected_hits.resize(hits_size);
 	data_holder.resize(search_area.length() * hits_size * max_char_size);
-	*data_holder_ptr = &data_holder;
 	zones.resize(encodings_cnt);
 
 	for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
@@ -174,7 +174,7 @@ void fill_case(	AnsiStringArray const& str_patterns,
 
 	for (size_t pat_no = 0; pat_no < patterns.size(); ++pat_no) {
 		auto const		  &	pattern	{ patterns[pat_no] };
-		uint32_t			flags	{ get_flags() };
+		uint32_t			flags	{ get_icu_flags(case_sens, kind) };
 		UnicodeString		re_str	{ UnicodeString::fromUTF8(pattern._pattern) };
 		RegexMatcher		re		{ re_str, flags, status };
 		
@@ -198,7 +198,7 @@ struct ParamHelper {
 		AnsiString			simple_region	{ u8"***** 123 abc ABC aBc *****" };
 		AnsiStringArray		regex_strings	{ u8R"(\d{3})", u8R"(\D{3})" };
 		AnsiString			regex_region	{ u8"***** 123 abc ABC *****" };
-		Data			  *	dummy;
+		TestParams		  *	dummy;
 
 		try {
 			for (auto const& encoding : encodings) {

@@ -41,10 +41,12 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	};
 };
 
-void fill_case(	AnsiStringArray const&	str_patterns,
-				AnsiStringArray const &	encodings,
-				PatternKind				kind,
-				CaseSensitive			case_sens,
-				AnsiString const	  &	search_area,
-				Automaton				automaton, 
-				Data				 ** data_holder_ptr);
+uint32_t	get_icu_flags	(CaseSensitive case_sens, 
+							PatternKind kind);
+void		fill_case		(AnsiStringArray const&	str_patterns,
+							AnsiStringArray const &	encodings,
+							PatternKind				kind,
+							CaseSensitive			case_sens,
+							AnsiString const	  &	search_area,
+							Automaton				automaton, 
+							TestParams			 ** test_params_ptr);
