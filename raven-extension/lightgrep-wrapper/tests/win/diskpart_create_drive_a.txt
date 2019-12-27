@@ -1,6 +1,0 @@
-create vdisk file=%1% maximum=10
-select vdisk file=%1%
-attach vdisk 
-create partition primary 
-format label="test_volume" quick
-assign letter=a

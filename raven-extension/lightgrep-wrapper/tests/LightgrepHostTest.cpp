@@ -6,7 +6,6 @@
 
 #include "LightgrepHostTest.h"
 #include "lg_tests_utils.h"
-#include "bin_obj.h"
 
 #ifdef _WIN32
 #	define	popen	_popen 
@@ -84,24 +83,70 @@ namespace {
 		return result;
 	}
 
+	char const	DISKPART_CREATE_DRIVE_A_TXT[]{ R"(
+		create vdisk file=%1% maximum=10
+		select vdisk file=%1%
+		attach vdisk 
+		create partition primary 
+		format label="test_volume" quick
+		assign letter=a
+	)"
+	};
+
+	char const	DISKPART_DETACH_VHD_TXT[]{ R"(
+		select vdisk file=%1%
+		detach vdisk
+		exit
+	)"
+	};
+
+	char const	OPERATE_DRIVE_A_CMD[]{ R"(
+		set VHD_FILENAME="%1%"
+		set PWD=%%~dp0
+
+		if [%%1]==[remove] (
+			call :remove
+			exit
+		)
+
+		if [%%1]==[create] (
+			call :create
+			exit
+		)
+
+		pause Unknown command '%%1'
+		exit
+
+		:detach
+		if exist %%VHD_FILENAME%% (
+			diskpart /s "%%PWD%%diskpart_detach_vhd.txt"
+			del %%VHD_FILENAME%%
+		)
+		exit /B
+
+		:remove
+		if not exist %%VHD_FILENAME%% call :create
+		call :detach
+		exit /B
+
+		:create
+		call :detach
+		diskpart /s "%%PWD%%diskpart_create_drive_a.txt"
+		echo %%ERRORLEVEL%%
+	)"
+	};
+
 	void prepare_scripts(FilePath const& folder, AnsiString const& vdisk_file) {
 		using namespace boost;
-		auto store_file = [&folder, &vdisk_file](char const* res_name, FilePath const& file_name) {
-			std::vector<char> data;
-			bool fRes = res_to_file(res_name, [&data](void* buf, size_t size) -> bool {
-				auto old_size = data.size();
-				data.resize(old_size + size);
-				memcpy(&data[old_size], buf, size);
-				return true;
-			});
-			assert(bRes);
-			fs::ofstream ofs{ folder / file_name };
-			ofs << format(data.data()) % vdisk_file;
+		auto			store_file = [&folder, &vdisk_file](char const* stencil, FilePath const& file_name) {
+			fs::ofstream	ofs{ folder / file_name };
+			ofs << format(stencil) % vdisk_file;
 		};
 
-		store_file("DISKPART_CREATE_DRIVE_A_TXT", "diskpart_create_drive_a.txt");
-		store_file("DISKPART_DETACH_VHD_TXT", "diskpart_detach_vhd.txt");
-		store_file("OPERATE_DRIVE_A_CMD", "operate_drive_a.cmd");
+
+		store_file(DISKPART_CREATE_DRIVE_A_TXT, "diskpart_create_drive_a.txt");
+		store_file(DISKPART_DETACH_VHD_TXT, "diskpart_detach_vhd.txt");
+		store_file(OPERATE_DRIVE_A_CMD, "operate_drive_a.cmd");
 	}
 }
 
