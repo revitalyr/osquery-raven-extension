@@ -1,25 +1,29 @@
 ﻿//LightGrepTest.h
 #pragma once
 
+#include <vector>
+
+#include <unicode/unistr.h>
 #include "LightGrep.h"
 
 using namespace	finder;
 
+using Hits = std::list<LG_SearchHit>;
+
 struct EncodedZone {
 	AnsiString		_encoding;
+	Hits			_expected_hits;
 	MemoryRegion	_data;
 };
 
 using	EncodedZones= std::vector<EncodedZone>;
 using	Data		= std::vector<byte>;
-using	Counts		= std::vector<size_t>;
 
 struct TestParams {
 	Automaton		_automaton_kind;
 	Patterns		_patterns;
 	Data			_data_holder;
 	EncodedZones	_zones;
-	Counts			_expected_hits;
 };
 
 struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
@@ -29,14 +33,13 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 	void SetUp() override;
 
 	struct CallbackImpl : public finder::Callback {
-		Counts			_hit_count;
-		Patterns const& _patterns;
-		Counts			_enc_sizes;
+		Patterns const	  &	_patterns;
+		Hits				_hits;
 
 							CallbackImpl(Patterns const& patterns);
-		PatternDef const  &	get_pattern(uint32_t keyword_index, size_t* enc_no) const;
-		AnsiString			pattern(uint32_t keyword_index) const;
-		AnsiString			encoding(uint32_t keyword_index) const;
+		//PatternDef const  &	get_pattern(uint32_t keyword_index, size_t* enc_no) const;
+		//AnsiString			pattern(uint32_t keyword_index) const;
+		//AnsiString			encoding(uint32_t keyword_index) const;
 		void				operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override;
 	};
 };
