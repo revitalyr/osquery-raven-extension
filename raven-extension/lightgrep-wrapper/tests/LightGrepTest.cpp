@@ -39,7 +39,7 @@ inline std::ostream& operator<<(std::ostream& os, TestParams const& params) {
 		<< "\n_zones: " << ::testing::PrintToString(params._zones)
 		<< "\n_automaton_kind: " << to_string(params._automaton_kind)
 		<< "\n_patterns: '" << ::testing::PrintToString(params._patterns) << "'"
-		<< "\n_expected_hits: " << ::testing::PrintToString(params._expected_hits)
+		//<< "\n_expected_hits: " << ::testing::PrintToString(params._expected_hits)
 		;
 }
 
@@ -49,18 +49,9 @@ void LightGrepTest::SetUp() {
 
 LightGrepTest::CallbackImpl::CallbackImpl(Patterns const& patterns)
 	: _patterns{ patterns }
-{
-	size_t		total{ 0 };
+{ }
 
-	_enc_sizes.reserve(_patterns.size());
-	for (auto const& pat : _patterns) {
-		_enc_sizes.push_back(pat._encodings.size());
-		total += pat._encodings.size();
-	}
-
-	_hit_count.resize(total);
-}
-
+/*
 PatternDef const & LightGrepTest::CallbackImpl::get_pattern(uint32_t keyword_index, size_t *enc_no) const {
 	size_t	i{ keyword_index };
 	auto	it{	std::find_if(_patterns.begin(), _patterns.end(), [&i](auto const& pat) {
@@ -90,9 +81,10 @@ AnsiString	LightGrepTest::CallbackImpl::encoding(uint32_t keyword_index) const {
 	auto	pat{ get_pattern(keyword_index, &enc_no) };
 	return pat._encodings[enc_no];
 }
-
+*/
 void LightGrepTest::CallbackImpl::operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) {
-	++_hit_count.at(keyword_index);
+	_hits.push_back({start, end, keyword_index});
+	//++_hit_count.at(keyword_index);
 	//AnsiString	text{ region.begin() + start, region.begin() + end };
 	//std::clog	<< "_hit_count[" << encoding(keyword_index) 
 	//			<< ": " << pattern(keyword_index) << "]: " << _hit_count[keyword_index] 
@@ -112,7 +104,7 @@ TEST_P(LightGrepTest, Search) {
 
 		EXPECT_FALSE((_err = _worker->search(search_region, 0, cb))) << *_err;
 	}
-	EXPECT_GE(cb._hit_count, params._expected_hits) << "params: " << params;
+	//EXPECT_GE(cb._hit_count, params._expected_hits) << "params: " << params;
 }
 
 std::list<TestParams>	g_params;
@@ -144,9 +136,7 @@ void fill_case(	AnsiStringArray const& str_patterns,
 	TestParams	  &	params			{ **test_params_ptr };
 	auto		  &	patterns		{ params._patterns };
 	auto		  &	data_holder		{ params._data_holder};
-	auto		  &	expected_hits	{ params._expected_hits };
 	EncodedZones  &	zones			{ params._zones };
-	size_t			hits_size		{ str_patterns.size() * encodings.size() };
 	size_t			encodings_cnt	{ encodings.size() };
 	UErrorCode		status			{ U_ZERO_ERROR };
 	UnicodeString	u_str			{ UnicodeString::fromUTF8(search_area) };
@@ -157,8 +147,7 @@ void fill_case(	AnsiStringArray const& str_patterns,
 		patterns.push_back({ pat, encodings, kind, case_sens });
 
 	params._automaton_kind = automaton;
-	expected_hits.resize(hits_size);
-	data_holder.resize(search_area.length() * hits_size * max_char_size);
+	data_holder.resize(search_area.length() * str_patterns.size() * encodings_cnt * max_char_size);
 	zones.resize(encodings_cnt);
 
 	for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
@@ -185,7 +174,8 @@ void fill_case(	AnsiStringArray const& str_patterns,
 			re.reset(u_str);
 			while (re.find(status)) {
 				ASSERT_TRUE(U_SUCCESS(status)) << "re.find fail: " << u_errorName(status);
-				++expected_hits[pat_no * encodings_cnt + enc_no];
+				zones[enc_no]._expected_hits.push_back({uint64_t(re.start(status)), uint64_t(re.end(status)), uint32_t(pat_no * encodings_cnt + enc_no)});
+				ASSERT_TRUE(U_SUCCESS(status)) << "re.start fail: " << u_errorName(status);
 			}
 		}
 	}
