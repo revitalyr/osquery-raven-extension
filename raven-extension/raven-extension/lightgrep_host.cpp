@@ -2,13 +2,13 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#include <unistd.h>
 
 #if defined(__linux__)
+#include <unistd.h>
 #include <sys/ioctl.h>
 #include <sys/vfs.h>
 #include <linux/fs.h>
-#else
+#elif defined(__APPLE__)
 #include <sys/disk.h>
 #endif
 
