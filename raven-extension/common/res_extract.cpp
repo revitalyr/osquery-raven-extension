@@ -32,6 +32,7 @@ bool extract_lib(FilePath const& fn, std::string const& res_name)
 		OPEN_EXISTING, FILE_FLAG_DELETE_ON_CLOSE, NULL);
 #else
 	fs::permissions(fn, fs::perms::add_perms | fs::perms::owner_exe | fs::perms::group_exe | fs::perms::others_exe, ec);
+    g_extracted_libs.push_back(fn);
 #endif
 
 	return true;

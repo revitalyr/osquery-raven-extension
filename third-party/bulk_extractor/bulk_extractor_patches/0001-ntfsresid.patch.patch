@@ -1,0 +1,270 @@
+From 6d856490b1534921d2b759f71cd3de1d38186cbb Mon Sep 17 00:00:00 2001
+From: Oleg <Oleg.Dolgov@gmail.com>
+Date: Sat, 18 Nov 2017 21:26:32 +0200
+Subject: [PATCH] 0001-ntfsresid.patch
+
+---
+ src/Makefile.am                 |   1 +
+ src/bulk_extractor.h            |   1 +
+ src/bulk_extractor_scanners.cpp |   1 +
+ src/scan_ntfs_resident.cpp      | 212 ++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 215 insertions(+)
+ create mode 100644 src/scan_ntfs_resident.cpp
+
+diff --git a/src/Makefile.am b/src/Makefile.am
+index 3f1ef1f..155d3f1 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -71,6 +71,7 @@ bulk_scanners = \
+ 	scan_hashdb.cpp \
+ 	scan_sqlite.cpp \
+ 	scan_vcard.cpp \
++        scan_ntfs_resident.cpp \
+ 	scan_windirs.cpp \
+ 	scan_winlnk.cpp \
+ 	scan_winpe.cpp \
+diff --git a/src/bulk_extractor.h b/src/bulk_extractor.h
+index 920cde9..654b4d0 100644
+--- a/src/bulk_extractor.h
++++ b/src/bulk_extractor.h
+@@ -229,6 +229,7 @@ extern "C" scanner_t scan_windirs;
+ extern "C" scanner_t scan_xor;
+ extern "C" scanner_t scan_outlook;
+ extern "C" scanner_t scan_sqlite;
++extern "C" scanner_t scan_ntfs_resident;
+ 
+ #endif
+ #endif
+diff --git a/src/bulk_extractor_scanners.cpp b/src/bulk_extractor_scanners.cpp
+index 806a2c3..9b1beec 100644
+--- a/src/bulk_extractor_scanners.cpp
++++ b/src/bulk_extractor_scanners.cpp
+@@ -78,6 +78,7 @@ scanner_t *scanners_builtin[] = {
+     scan_winprefetch,
+     scan_windirs,
+     scan_vcard,
++    scan_ntfs_resident,
+     scan_sceadan,
+     scan_xor,
+     scan_sqlite,
+diff --git a/src/scan_ntfs_resident.cpp b/src/scan_ntfs_resident.cpp
+new file mode 100644
+index 0000000..980a75e
+--- /dev/null
++++ b/src/scan_ntfs_resident.cpp
+@@ -0,0 +1,212 @@
++/*
++ * scan_ntfs_resident: restore resident data and rerun search
++ * author:   Oleg Dolgov <Oleg.Dolgov@gmail.com>
++ * created:  2015-07-29
++ */
++#include "config.h"
++#include "be13_api/bulk_extractor_i.h"
++#include "utils.h"
++
++#ifndef _WIN32
++#include <stdint.h>
++typedef unsigned char BYTE;
++typedef unsigned short WORD;
++typedef short SHORT;
++typedef unsigned short USHORT, *PUSHORT;
++typedef uint32_t DWORD;
++typedef unsigned long ULONG;
++typedef long long LONGLONG;
++#endif
++
++#define AT_DATA 0x80
++
++#pragma pack(push, 1)
++struct NTFS_MFT_REC_HDR
++{
++	char      szSignature[4];     // Signature, usually "FILE"
++	WORD      wFixupOffset;       // offset to fix up pattern
++	WORD      wFixupSize;
++	LONGLONG  n64LogSeqNumber;
++	WORD      wSequence;
++	WORD      wHardLinks;
++	WORD      wAttribOffset;
++	WORD      wFlags;
++	DWORD     dwRecLength;
++	DWORD     dwAllLength;
++	LONGLONG  n64BaseMftRec;
++	WORD      wNextAttrID;
++	WORD      wFixupPattern;
++	DWORD     dwMFTRecNumber;
++	// followed by resident and part of non-res attributes
++};
++
++struct NTFS_ATTR_HDR
++{
++	DWORD  dwType;
++	DWORD  dwFullLength;
++	BYTE   uchNonResFlag;
++	BYTE   uchNameLength;
++	WORD   wNameOffset;
++	WORD   wFlags;
++	WORD   wID;
++	// if resident then + RESIDENT
++	struct RESIDENT
++	{
++		DWORD  dwLength;
++		WORD   wAttrOffset;
++		BYTE   uchIndexedTag;
++		BYTE   uchPadding;
++	} Resident;
++};
++
++#pragma pack(pop)
++
++#ifdef _WIN32
++/*
++* Find the first occurrence of the byte string s in byte string l.
++*/
++const void *
++memmem(const void *l, size_t l_len, const void *s, size_t s_len)
++{
++	register char *cur, *last;
++	const char *cl = (const char *)l;
++	const char *cs = (const char *)s;
++
++	/* we need something to compare */
++	if (l_len == 0 || s_len == 0)
++		return NULL;
++
++	/* "s" must be smaller or equal to "l" */
++	if (l_len < s_len)
++		return NULL;
++
++	/* special case where s_len == 1 */
++	if (s_len == 1)
++		return memchr(l, (int)*cs, l_len);
++
++	/* the last position where its possible to find "s" in "l" */
++	last = (char *)cl + l_len - s_len;
++
++	for (cur = (char *)cl; cur <= last; cur++)
++		if (cur[0] == cs[0] && memcmp(cur, cs, s_len) == 0)
++			return cur;
++
++	return NULL;
++}
++#endif
++
++template <class T1, class T2>
++inline T1* Padd(T1* p, T2 n) {
++	return (T1*)((char *)p + n);
++}
++
++extern "C"
++void scan_ntfs_resident(const class scanner_params &sp,const recursion_control_block &rcb)
++{
++    assert(sp.sp_version==scanner_params::CURRENT_SP_VERSION);
++    if(sp.phase==scanner_params::PHASE_STARTUP) {
++        assert(sp.info->si_version==scanner_info::CURRENT_SI_VERSION);
++		sp.info->name  = "NTFSRESID";
++		sp.info->author = "Oleg Dolgov";
++		sp.info->description = "NTFS resident files data deobfuscator (restoring fixup offsets and re-running search)";
++		sp.info->flags = scanner_info::SCANNER_RECURSE | scanner_info::SCANNER_DEPTH_0;
++		return;
++    }
++    if(sp.phase==scanner_params::PHASE_SCAN) {
++		const sbuf_t &sbuf = sp.sbuf;
++		const pos0_t &pos0 = sp.sbuf.pos0;
++
++		// dodge infinite recursion
++		if(rcb.partName == pos0.lastAddedPart()) {
++			return;
++		}
++
++		uint8_t *buf = (uint8_t*)sbuf.buf;
++		size_t length = sbuf.bufsize;
++		size_t diff_start = 0;
++
++		for (uint8_t *p = (uint8_t*)memmem(buf, length, "FILE", 4); p; diff_start += 4, p = (uint8_t*)memmem(buf + diff_start, length - diff_start, "FILE", 4)) {
++
++			assert(p[0] == 'F' && p[1] == 'I' && p[2] == 'L' && p[3] == 'E');
++
++			diff_start = p - buf;
++			size_t length_left = length - diff_start;
++
++			if (sizeof(NTFS_MFT_REC_HDR) < length_left) {
++
++				NTFS_MFT_REC_HDR *file = (NTFS_MFT_REC_HDR*)p;
++				if (file->dwAllLength > 0 &&
++					file->dwAllLength % 512 == 0 &&
++					file->dwAllLength < 1048576 && // usually 1024
++					file->dwAllLength <= length_left &&
++					file->wFlags & 1 &&
++					file->wFixupOffset > 0 &&
++					file->wFixupSize > 1 &&
++					file->wHardLinks > 0 &&
++					file->wFixupOffset < length_left &&
++					file->wFixupOffset + sizeof(USHORT)*file->wFixupSize < length_left &&
++					512 * ((size_t)file->wFixupSize - 1) <= length_left &&
++					file->wAttribOffset <= length_left)
++				{
++					// check consistence
++					bool fCorrupted = false;
++					ULONG i = 0;
++					PUSHORT usa = PUSHORT(Padd(file, file->wFixupOffset));
++					PUSHORT sector = NULL;
++					for (sector = PUSHORT(file), i = 1; i < file->wFixupSize; i++, sector += 256) {
++						if (sector[255] != usa[0]) {
++							// corrupted
++							fCorrupted = true;
++							break;
++						}
++					}
++					if (fCorrupted) {
++						continue;
++					}
++
++					// allocate and copy [file; file->dwAllLength]
++					managed_malloc<uint8_t> dbuf(file->dwAllLength);
++					memcpy(dbuf.buf, file, file->dwAllLength);
++					file = (NTFS_MFT_REC_HDR*)dbuf.buf;
++
++					// restore fixup
++					for (sector = PUSHORT(file), i = 1; i < file->wFixupSize; i++, sector += 256) {
++						sector[255] = usa[i];
++					}
++
++					NTFS_ATTR_HDR* attr = NULL;
++					for (attr = (NTFS_ATTR_HDR*)(Padd(file, file->wAttribOffset));
++						file->wAttribOffset < length_left && ((uint8_t*) attr - (uint8_t*) file) < file->dwAllLength &&
++						attr->dwFullLength > 0 && attr->dwType != (DWORD)-1;
++						attr = Padd(attr, attr->dwFullLength))
++					{
++						size_t attr_off = (uint8_t*)attr - dbuf.buf;
++						size_t attr_length_left = length_left - attr_off;
++						if (attr->dwType == AT_DATA && attr->uchNameLength == 0 && attr->uchNonResFlag == 0)
++						{
++							if (attr_off + attr->Resident.wAttrOffset < attr_length_left &&
++								attr_off + attr->Resident.wAttrOffset < file->dwAllLength &&
++								attr_off + attr->Resident.wAttrOffset + attr->Resident.dwLength < attr_length_left &&
++								attr_off + attr->Resident.wAttrOffset + attr->Resident.dwLength < file->dwAllLength &&
++								attr->Resident.dwLength > 0)
++							{
++								uint8_t* rp = (uint8_t*)Padd(attr, attr->Resident.wAttrOffset);
++								size_t rp_len = attr->Resident.dwLength;
++
++								// recurse analyze
++								const pos0_t pos0_res = (pos0 + (diff_start + (rp - dbuf.buf))) + rcb.partName;
++								//printf("found %s\n", pos0_res.str().c_str());
++
++						        const sbuf_t child_sbuf(pos0_res, rp, rp_len, sbuf.pagesize, false);
++						        scanner_params child_params(sp, child_sbuf);
++							    (*rcb.callback)(child_params);    // recurse on deobfuscated buffer
++							}
++							break;
++						}
++					}
++				}
++			}
++		}
++	}
++}
++
+-- 
+2.14.2
+

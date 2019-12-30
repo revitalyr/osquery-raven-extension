@@ -1,0 +1,32 @@
+From 590f505cd9d71702e9d0dfaac4e3a9fcfda80419 Mon Sep 17 00:00:00 2001
+From: Oleg <Oleg.Dolgov@gmail.com>
+Date: Sat, 18 Nov 2017 21:34:18 +0200
+Subject: [PATCH] 0009-linux-get_imagesize-correct-impl.patch
+
+---
+ src/image_process.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/image_process.cpp b/src/image_process.cpp
+index 85826f4..384a520 100644
+--- a/src/image_process.cpp
++++ b/src/image_process.cpp
+@@ -124,11 +124,15 @@ int64_t get_filesize(int fd)
+     }
+     if(raw_filesize>0) raw_filesize+=1;	/* seems to be needed */
+     else {
++#ifdef __APPLE__
+         int devBlkSize = 0;
+         long long devBlkCnt = 0;
+         if (ioctl(fd,DKIOCGETBLOCKSIZE,&devBlkSize)!=-1 &&
+             ioctl(fd,DKIOCGETBLOCKCOUNT,&devBlkCnt)!=-1)
+             raw_filesize = devBlkSize * devBlkCnt;
++#elif !defined(WIN32)
++        ioctl(fd, BLKGETSIZE64, &raw_filesize);
++#endif
+     }
+     return raw_filesize;
+ }
+-- 
+2.14.2
+

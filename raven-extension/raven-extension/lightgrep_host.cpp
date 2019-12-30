@@ -18,6 +18,7 @@
 #include "be_api.h"
 #include "FindFileFromOffsetTSK.h"
 #include "guards.h"
+#include "res_extract.h"
 
 #ifdef _WIN32
 #include <WinSock2.h>
@@ -245,6 +246,15 @@ namespace string_utils {
 
 }
 
+osquery::Status LightgrepHost::setUp() {
+    boost::system::error_code ec;
+    FilePath lg_path = "/tmp/libbulkextractor64.so";
+    if (!extract_lib(lg_path, "libbulkextractor64_so")) {
+        LOG(ERROR) << "cannot extract libbulkextractor64.so from binary resources";
+    }
+    return Status();
+}
+
 QueryData LightgrepHost::generate(QueryContext& request) {
 	QueryData res;
 	try {
@@ -302,6 +312,8 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 
 			get_file_size(fld_file, &totalSize);
 
+            //LOG(ERROR) << "file size " << totalSize.QuadPart;
+
 			BE_API be_file(BE_API::BE_PATH::FILEPATH, fld_file.string().c_str(), &sp);
 			if (!be_file) {
 				LOG(ERROR) << "BE_API::BE_CreateFileExtractor() failed";
@@ -317,6 +329,8 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 				LOG(ERROR) << "can't get disk space of " << drive_letter;
 				return res;
 			}
+
+            //LOG(ERROR) << "disk size " << totalSize.QuadPart;
 
 			// keep SM_NTFSRESID only for NTFS file system
 			if (fs_type.compare("ntfs") && sp.iSearchModulesBitmask & SM_NTFSRESID)
