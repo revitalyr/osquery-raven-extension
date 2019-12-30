@@ -214,7 +214,9 @@ LightgrepHostTest::LightgrepHostTest()
 	TempFile::Ptr vdisk_file{ _tmp->get_file("tmp", "vhd") };
 	prepare_scripts(_tmp->path(), vdisk_file->path().string());
 
+#ifdef __linux__
     _loop_dev = do_cmd("losetup -f", DO_TRIM);
+#endif
 }
 
 void LightgrepHostTest::SetUp() {
