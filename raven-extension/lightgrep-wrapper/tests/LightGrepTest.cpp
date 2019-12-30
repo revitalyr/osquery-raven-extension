@@ -117,7 +117,7 @@ uint32_t get_icu_flags(CaseSensitive case_sens, PatternKind kind) {
 }
 
 void fill_case(	AnsiStringArray const& str_patterns, 
-				AnsiStringArray const& encodings, 
+				AnsiStringArray	encodings, 
 				PatternKind kind, 
 				CaseSensitive case_sens, 
 				AnsiString const& search_area, 
@@ -133,15 +133,20 @@ void fill_case(	AnsiStringArray const& str_patterns,
 	g_params.emplace_back();
 	*test_params_ptr = &g_params.back();
 
+	if(encodings.empty())
+		encodings.emplace_back("UTF-8");
+
 	TestParams	  &	params			{ **test_params_ptr };
 	auto		  &	patterns		{ params._patterns };
 	auto		  &	data_holder		{ params._data_holder};
 	EncodedZones  &	zones			{ params._zones };
 	size_t			encodings_cnt	{ encodings.size() };
 	UErrorCode		status			{ U_ZERO_ERROR };
-	UnicodeString	u_str			{ UnicodeString::fromUTF8(search_area) };
 	size_t			max_char_size	{ 4 };
 	size_t			holder_offset	{ 0 };
+
+	ASSERT_GT(str_patterns.size(), 0);
+	ASSERT_GT(encodings_cnt, 0);
 
 	for (auto const& pat : str_patterns)
 		patterns.push_back({ pat, encodings, kind, case_sens });
@@ -166,15 +171,22 @@ void fill_case(	AnsiStringArray const& str_patterns,
 		uint32_t			flags	{ get_icu_flags(case_sens, kind) };
 		UnicodeString		re_str	{ UnicodeString::fromUTF8(pattern._pattern) };
 		RegexMatcher		re		{ re_str, flags, status };
-		
+
 		ASSERT_TRUE(U_SUCCESS(status)) << "RegexMatcher fail: " << u_errorName(status);
 		for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
+			auto const	  &	zone{ zones[enc_no] };
+			const char	  *	codepage_data{ reinterpret_cast<const char*>(zone._data.begin()) };
+			int32_t			data_length{static_cast<int32_t>(zone._data.size()) };
+			UnicodeString	u_str{ codepage_data, data_length, zone._encoding.c_str() };
+
 			ASSERT_TRUE(U_SUCCESS(status)) << "ucnv_fromUnicode fail: " << u_errorName(status);
 
 			re.reset(u_str);
 			while (re.find(status)) {
 				ASSERT_TRUE(U_SUCCESS(status)) << "re.find fail: " << u_errorName(status);
-				zones[enc_no]._expected_hits.push_back({uint64_t(re.start(status)), uint64_t(re.end(status)), uint32_t(pat_no * encodings_cnt + enc_no)});
+				uint64_t	start{ re.start(status) * sizeof(UChar) };
+				uint64_t	end{ re.end(status) * sizeof(UChar) };
+				zones[enc_no]._expected_hits.push_back({ start, end, uint32_t(pat_no * encodings_cnt + enc_no)});
 				ASSERT_TRUE(U_SUCCESS(status)) << "re.start fail: " << u_errorName(status);
 			}
 		}
