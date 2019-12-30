@@ -242,6 +242,7 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& str_patterns,
 
 		fill_case(str_patterns, encodings, kind, case_sens, search_area, automaton, &test_params);
 
+		test_env._shared_range.swap(TestEnv::SharedRange{});
 		test_env._shared_mem.truncate(test_params->_data_holder.size());
 		test_env._shared_range = TestEnv::SharedRange{ test_env._shared_mem, ipc::read_write };
 		memcpy(test_env._shared_range.get_address(), test_params->_data_holder.data(), test_params->_data_holder.size());
