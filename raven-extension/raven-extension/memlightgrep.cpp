@@ -258,7 +258,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 				Row					row;
 
 				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-				row[FLD_CONTEXT] = raven_utils_ns::hexdump(reinterpret_cast<char const *>(&(*region.begin())) + start, end - start, _start + start);
+				row[FLD_CONTEXT] = raven_utils_ns::hexdump(reinterpret_cast<char const *>(region.begin()) + start, end - start, _start + start);
 				row[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
 				row[FLD_INPUT_FILE] = _input_file.string();
 				if (pat_def._kind == PatternKind::GREP)		row[FLD_REGEXP] = pat_def._pattern;
