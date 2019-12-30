@@ -11,8 +11,9 @@ struct LightgrepHostTest
 	void			SetUp()	override;
 	void			TearDown() override;
 
-private:
+protected:
 	void			vdrive(AnsiString const& op);
 
 	TempDir::Ptr	_tmp;
+    AnsiString      _loop_dev;
 };
