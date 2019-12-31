@@ -220,6 +220,9 @@ void DumpProcessMemory(DWORD processID, memcb_t const& f)
 			}
 		}
 	}
+	else {
+		LOG(ERROR) << "OpenProcess has failed (processID=" << processID << "). Error: " << GetLastError();
+	}
 }
 
 bool DumpProcessToCallback(std::string const& process_name, memcb_t const& f)
