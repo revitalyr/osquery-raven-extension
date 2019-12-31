@@ -8,6 +8,8 @@
 #include <iostream>
 #include <chrono>
 #include <set>
+#include <random> 
+#include <algorithm> 
 
 #include <boost/algorithm/string/join.hpp>
 #include <boost/process/search_path.hpp>
@@ -285,10 +287,21 @@ TEST_F(RavenMemLightgrepTest, RegExpSearch) {
 
 TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 	using namespace boost::algorithm;
-	AnsiStringArray	patterns{ "123", "abc" };
+	using UniformDistr = std::uniform_int_distribution<int>;
+
+	std::mt19937	gen{ 1234567 };
+	UniformDistr	uid('0', 'z');
+	auto			rand_str{ [&uid, &gen](size_t N) -> AnsiString {
+						AnsiString	result(N, '\0');
+						for(auto & ch: result)
+							ch = uid(gen);
+						return result;
+					} };
+	AnsiStringArray	patterns{ rand_str(10), rand_str(20) };
 	AnsiStringArray	encodings{ u8"UTF-16LE", u8"UTF-32BE" };
 	Rows			res_eqs, res_ins;
 	Pointers		pointers;
+
 
 	start_memkeeper(patterns, encodings, PatternKind::FixedString, CaseSensitive::Yes, join(patterns, " "), Automaton::DFA, &pointers);
 	query(patterns, {}, Where::EQ, pointers, res_eqs);
