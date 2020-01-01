@@ -48,7 +48,7 @@ fi
 CMD=${1-build}
 ARCH=${2-all}
 
-if [ "$CMD" != "build" ]; then
+if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     usage
     exit -1
 fi
@@ -58,8 +58,13 @@ if [ "$ARCH" != "all" ] && [ "$ARCH" != "x64" ]; then
     exit -1
 fi
 
-if [ -d src ]; then
+if [[ "$CMD" == "cleanup" ]]; then
     rm -rf src
+    exit 0
+fi
+
+if [ -d src ]; then
+    rm -rf src *.tar.gz
 fi
 
 $WGET $SLEUTHKIT.tar.gz $URL
