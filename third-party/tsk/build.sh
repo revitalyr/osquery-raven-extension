@@ -35,7 +35,7 @@ set -e
 usage() {
     echo "Usage:"
     echo "------"
-    echo "./build.sh build [all | x64]"
+    echo "./build.sh build [all | x64] or cleanup"
     echo
     echo "Default is \"build all\"."
 }
