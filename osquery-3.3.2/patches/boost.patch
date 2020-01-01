@@ -50,7 +50,7 @@ index 78e4f107..ccb6978d 100644
    license "BSL-1.0"
 -  url "https://downloads.sourceforge.net/project/boost/boost/1.66.0/boost_1_66_0.tar.bz2"
 -  sha256 "5721818253e6a0989583192f96782c4a98eb6204965316df9f5ad75819225ca9"
-+  url "https://netix.dl.sourceforge.net/project/boost/boost/1.70.0/boost_1_70_0.tar.bz2"
++  url "https://netcologne.dl.sourceforge.net/project/boost/boost/1.70.0/boost_1_70_0.tar.bz2"
 +  sha256 "430ae8354789de4fd19ee52f3b1f739e1fba576f0aded0897c3c2bc00fb38778"
    head "https://github.com/boostorg/boost.git"
 -  revision 200
