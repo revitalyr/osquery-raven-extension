@@ -27,6 +27,22 @@ struct TestParams {
 };
 
 struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
+	struct TearDownGuard {
+		LightGrepTest &	_inst;
+		size_t			_excpt_cnt;
+
+		TearDownGuard(LightGrepTest& inst)
+			: _excpt_cnt(std::uncaught_exceptions())
+			, _inst(inst)
+		{ }
+		~TearDownGuard() {
+			if (std::uncaught_exceptions() > _excpt_cnt) {
+				_inst.TearDown();
+			}
+		}
+	};
+
+
 	LightGrepPtr	_worker = finder::create();
 	ErrorInfo::Ptr	_err;
 
@@ -37,9 +53,6 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 		Hits				_hits;
 
 							CallbackImpl(Patterns const& patterns);
-		//PatternDef const  &	get_pattern(uint32_t keyword_index, size_t* enc_no) const;
-		//AnsiString			pattern(uint32_t keyword_index) const;
-		//AnsiString			encoding(uint32_t keyword_index) const;
 		void				operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override;
 	};
 };
