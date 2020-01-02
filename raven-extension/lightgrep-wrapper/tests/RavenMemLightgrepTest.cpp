@@ -121,15 +121,13 @@ void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArr
 	using	Differences = std::vector<void const*>;
 
 	try {
+		TearDownGuard	teardown_guard(*this);
 		AnsiString		sql{ make_sql(patterns, encodings, expr) };
 		osquery::Status	st{ _osq_client->query(sql, result) };
 		Pointers		found;
 		Differences		diff;
 
 		LOG(INFO) << sql;
-
-		TearDown();
-
 		ASSERT_TRUE(st.ok()) << st.getMessage();
 		LOG(INFO) << to_string(result);
 
@@ -279,16 +277,13 @@ TEST_F(RavenMemLightgrepTest, RegExpSearch) {
 
 	start_memkeeper(patterns, encodings, PatternKind::GREP, CaseSensitive::Yes, search_area, Automaton::NFA, &pointers);
 	query(patterns, encodings, Where::REGEXP, pointers, res);
-
-	//ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
-	//								"\nres_eqs: '" << to_string(res_eqs) << "'"
-	//								"\nres_ins: '" << to_string(res_ins) << "'";
 }
 
 TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 	using namespace boost::algorithm;
 	using UniformDistr = std::uniform_int_distribution<int>;
 
+	TearDownGuard	teardown_guard(*this);
 	std::mt19937	gen{ 1234567 };
 	UniformDistr	uid('0', 'z');
 	auto			rand_str{ [&uid, &gen](size_t N) -> AnsiString {
@@ -304,8 +299,8 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 
 
 	start_memkeeper(patterns, encodings, PatternKind::FixedString, CaseSensitive::Yes, join(patterns, " "), Automaton::DFA, &pointers);
-	query(patterns, {}, Where::EQ, pointers, res_eqs);
-	query(patterns, {}, Where::IN, pointers, res_ins);
+	query(patterns, encodings, Where::EQ, pointers, res_eqs);
+	query(patterns, encodings, Where::IN, pointers, res_ins);
 
 	ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
 									"\nres_eqs: '" << to_string(res_eqs) << "'"
@@ -313,7 +308,6 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 }
 
 TEST_F(RavenMemLightgrepTest, ReportBadSyntaxSQL) {
-	//AnsiString		sql{ "SELECT * FROM lightgrep_mem WHERE keyword='' AND encodings='bad encoding';" };
 	AnsiString		sql{ "SELECT * FROM lightgrep_mem WHERE just garbage;" };
 	Rows			result;
 	osquery::Status	st{ _osq_client->query(sql, result) };
