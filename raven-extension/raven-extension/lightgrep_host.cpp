@@ -248,8 +248,12 @@ namespace string_utils {
 
 osquery::Status LightgrepHost::setUp() {
     boost::system::error_code ec;
+#ifdef __linux__
     FilePath lg_path = "/tmp/libbulkextractor64.so";
-    if (!extract_lib(lg_path, "libbulkextractor64_so")) {
+#elif defined(_WIN32)
+	FilePath lg_path = "libbulkextractor64.dll";
+#endif
+	if (!extract_lib(lg_path, "libbulkextractor64")) {
         LOG(ERROR) << "cannot extract libbulkextractor64.so from binary resources";
     }
     return Status();
