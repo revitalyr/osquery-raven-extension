@@ -51,37 +51,6 @@ LightGrepTest::CallbackImpl::CallbackImpl(Patterns const& patterns)
 	: _patterns{ patterns }
 { }
 
-/*
-PatternDef const & LightGrepTest::CallbackImpl::get_pattern(uint32_t keyword_index, size_t *enc_no) const {
-	size_t	i{ keyword_index };
-	auto	it{	std::find_if(_patterns.begin(), _patterns.end(), [&i](auto const& pat) {
-					auto	n{ pat._encodings.size() };
-
-					if (i < n)
-						return true;
-					i -= n;
-					return false;
-				})};
-
-	if (it == _patterns.end())
-		BOOST_THROW_EXCEPTION(std::out_of_range(std::to_string(keyword_index)));
-
-	*enc_no = i;
-	return *it;
-}
-
-AnsiString	LightGrepTest::CallbackImpl::pattern(uint32_t keyword_index) const {
-	size_t	enc_no;
-	auto	pat{ get_pattern(keyword_index, &enc_no) };
-	return pat._pattern;
-}
-
-AnsiString	LightGrepTest::CallbackImpl::encoding(uint32_t keyword_index) const {
-	size_t	enc_no;
-	auto	pat{ get_pattern(keyword_index, &enc_no) };
-	return pat._encodings[enc_no];
-}
-*/
 void LightGrepTest::CallbackImpl::operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) {
 	_hits.push_back({start, end, keyword_index});
 	//++_hit_count.at(keyword_index);
