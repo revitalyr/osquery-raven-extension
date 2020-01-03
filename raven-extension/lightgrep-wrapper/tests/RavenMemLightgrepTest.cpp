@@ -8,8 +8,6 @@
 #include <iostream>
 #include <chrono>
 #include <set>
-#include <random> 
-#include <algorithm> 
 
 #include <boost/algorithm/string/join.hpp>
 #include <boost/process/search_path.hpp>
@@ -116,22 +114,20 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Ansi
 	return result.str();
 }
 
-void RavenMemLightgrepTest::query(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr, Pointers const& known, Rows& result) {
-	using	Pointers = std::set<void const*>;
+void RavenMemLightgrepTest::query(AnsiString const& sql, Pointers const& known, Rows *result) {
 	using	Differences = std::vector<void const*>;
 
 	try {
 		TearDownGuard	teardown_guard(*this);
-		AnsiString		sql{ make_sql(patterns, encodings, expr) };
-		osquery::Status	st{ _osq_client->query(sql, result) };
+		osquery::Status	st{ _osq_client->query(sql, *result) };
 		Pointers		found;
 		Differences		diff;
 
 		LOG(INFO) << sql;
 		ASSERT_TRUE(st.ok()) << st.getMessage();
-		LOG(INFO) << to_string(result);
+		LOG(INFO) << to_string(*result);
 
-		for (auto const& row : result) {
+		for (auto const& row : *result) {
 			auto const& offset{ row.at("offset") };
 			void const* ptr{ reinterpret_cast<void const*>(std::stoll(offset)) };
 			found.insert(ptr);
@@ -276,31 +272,21 @@ TEST_F(RavenMemLightgrepTest, RegExpSearch) {
 	Pointers		pointers;
 
 	start_memkeeper(patterns, encodings, PatternKind::GREP, CaseSensitive::Yes, search_area, Automaton::NFA, &pointers);
-	query(patterns, encodings, Where::REGEXP, pointers, res);
+	query(make_sql(patterns, encodings, Where::REGEXP), pointers, &res);
 }
 
 TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 	using namespace boost::algorithm;
-	using UniformDistr = std::uniform_int_distribution<int>;
 
 	TearDownGuard	teardown_guard(*this);
-	std::mt19937	gen{ 1234567 };
-	UniformDistr	uid('0', 'z');
-	auto			rand_str{ [&uid, &gen](size_t N) -> AnsiString {
-						AnsiString	result(N, '\0');
-						for(auto & ch: result)
-							ch = uid(gen);
-						return result;
-					} };
-	AnsiStringArray	patterns{ rand_str(10), rand_str(20) };
+	AnsiStringArray	patterns{ rand_str(10, 1234567), rand_str(20, 1234567) };
 	AnsiStringArray	encodings{ u8"UTF-16LE", u8"UTF-32BE" };
 	Rows			res_eqs, res_ins;
 	Pointers		pointers;
 
-
 	start_memkeeper(patterns, encodings, PatternKind::FixedString, CaseSensitive::Yes, join(patterns, " "), Automaton::DFA, &pointers);
-	query(patterns, encodings, Where::EQ, pointers, res_eqs);
-	query(patterns, encodings, Where::IN, pointers, res_ins);
+	query(make_sql(patterns, encodings, Where::EQ), pointers, &res_eqs);
+	query(make_sql(patterns, encodings, Where::IN), pointers, &res_ins);
 
 	ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
 									"\nres_eqs: '" << to_string(res_eqs) << "'"

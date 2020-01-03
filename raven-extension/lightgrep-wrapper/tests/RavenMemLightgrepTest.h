@@ -46,11 +46,7 @@ struct RavenMemLightgrepTest
 									Automaton				automaton, 
 									Pointers			  *	pointers);
 
-	void			query(AnsiStringArray const&patterns, 
-						  AnsiStringArray const&encodings, 
-						  Where					expr, 
-						  Pointers const	   &known,
-						  Rows				   &result);
+	virtual void	query(AnsiString const & sql, Pointers const & known, Rows * result);
 
 	static
 		AnsiString	make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr);
