@@ -2,12 +2,17 @@
 
 #include "tests_pch.h"
 
+#include <exception>
+#include <random> 
+//#include <algorithm> 
+
 #include <boost/thread/once.hpp>
 
 #include <unicode/regex.h>
 #include <unicode/udata.h>
 
 #include "LightGrepTest.h"
+#include "TestEnv.h"
 
 #include "bin_obj.h"
 #include "UniConv.h"
@@ -58,6 +63,30 @@ void LightGrepTest::CallbackImpl::operator()(MemoryRegion const& region, uint64_
 	//std::clog	<< "_hit_count[" << encoding(keyword_index) 
 	//			<< ": " << pattern(keyword_index) << "]: " << _hit_count[keyword_index] 
 	//			<< ", start: " << start << ", end: " << end << ", text: '" << text << "'\n";
+}
+
+LightGrepTest::TearDownGuard::TearDownGuard(LightGrepTest& inst)
+	: _excpt_cnt(std::uncaught_exceptions())
+	, _inst(inst)
+{ }
+
+LightGrepTest::TearDownGuard::~TearDownGuard() {
+	if (std::uncaught_exceptions() > _excpt_cnt) {
+		_inst.TearDown();
+		TestEnv::instance->TearDown();
+	}
+}
+
+AnsiString	LightGrepTest::rand_str(size_t len, unsigned int seed) {
+	using			UniformDistr = std::uniform_int_distribution<int>;
+	std::mt19937	gen{ seed };
+	UniformDistr	uid('0', 'z');
+	AnsiString		result(len, '\0');
+	
+	for (auto& ch : result)
+		ch = uid(gen);
+
+	return result;
 }
 
 TEST_P(LightGrepTest, Search) {
