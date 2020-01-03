@@ -301,3 +301,18 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	ASSERT_TRUE(result[3].at("fn") == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 }
 #endif
+
+TEST_F(RavenMemLightgrepTest, LightgrepFileSearch) {
+	Rows result;
+	AnsiString keyword = "memkeeper";
+	AnsiString sql{ "select file,offset,context from lightgrep_host where file='" + _memkeeper_path.string() + "' and keyword='" + keyword + "';" };
+	std::cout << sql << std::endl;
+	osquery::Status	st{ _osq_client->query(sql, result) };
+
+	ASSERT_TRUE(st.ok()) << st.getMessage();
+	std::cout << to_string(result) << std::endl;
+
+	ASSERT_TRUE(result.size() == 1);
+	ASSERT_TRUE(result[0].at("context") == keyword);
+	ASSERT_TRUE(FilePath(result[0].at("file")) == _memkeeper_path);
+}
