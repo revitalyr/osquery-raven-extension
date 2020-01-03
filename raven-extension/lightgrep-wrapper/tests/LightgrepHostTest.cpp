@@ -312,7 +312,11 @@ TEST_F(RavenMemLightgrepTest, LightgrepFileSearch) {
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	std::cout << to_string(result) << std::endl;
 
+#ifdef _WIN32
 	ASSERT_TRUE(result.size() == 1);
+#elif defined (__linux__)
+	ASSERT_TRUE(result.size() == 5);
+#endif
 	ASSERT_TRUE(result[0].at("context") == keyword);
 	ASSERT_TRUE(FilePath(result[0].at("file")) == _memkeeper_path);
 }
