@@ -19,14 +19,6 @@ using namespace osquery;
 using boost::system::error_code;
 
 namespace {
-	char const	FLD_OFFSET[]	{ "offset" };
-	char const	FLD_KEYWORD[]	{ "keyword" };
-	char const	FLD_REGEXP[]	{ "regexp" };
-	char const	FLD_CONTEXT[]	{ "context" };
-	char const	FLD_INPUT_FILE[]{ "input_file" };
-	char const	FLD_ENCODINGS[]	{ "encodings" };
-	char const	FLD_ERRORS[]	{ "errors" };
-
 	raven_ipc_ns::Notifier	gNotifier(raven_ipc_ns::Notifier::Conduct::StopOnFailure);
 
 	constexpr std::size_t operator""_kB(unsigned long long v) {
