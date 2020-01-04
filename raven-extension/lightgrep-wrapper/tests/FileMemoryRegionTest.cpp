@@ -4,6 +4,8 @@
 #include <codecvt>
 
 #include "RavenMemLightgrepTest.h"
+#include "memlightgrep.h"
+
 #include "TempFiles.h"
 #include "lg_tests_utils.h"
 
@@ -58,9 +60,23 @@ TEST_F(FileMemoryRegionTest, SimpleSearch) {
 	query(make_sql(patterns, encodings, Where::EQ), pointers, &res_eqs);
 	query(make_sql(patterns, encodings, Where::IN), pointers, &res_ins);
 
-	ASSERT_EQ(res_eqs, res_ins) << "patterns: '" << to_string(patterns) << "'"
-		"\nres_eqs: '" << to_string(res_eqs) << "'"
-		"\nres_ins: '" << to_string(res_ins) << "'";
+	for (auto const& enc : encodings) {
+		for (auto const& row_eqs : boost::adaptors::filter(res_eqs, 
+														[&enc](Rows::value_type const & row) { 
+															return row.at(FLD_ENCODINGS) == enc; 
+														}) ) {
+			auto	row_ins = boost::range::find_if(res_ins,
+														[&enc, &row_eqs](Rows::value_type const& r) {
+															return r.at(FLD_ENCODINGS) == enc && r.at(FLD_OFFSET) == row_eqs.at(FLD_OFFSET);
+														});
+
+			EXPECT_NE(row_ins, res_ins.end())	<< "encoding: " << enc
+												<< "\nrow_eqs: '" << to_string(row_eqs) << "'";
+		}
+	}
+	//ASSERT_EQ(res_eqs, res_ins) << "patterns: '" << to_string(patterns) << "'"
+	//	"\nres_eqs: '" << to_string(res_eqs) << "'"
+	//	"\nres_ins: '" << to_string(res_ins) << "'";
 }
 
 TEST_F(FileMemoryRegionTest, RegExpSearch) {
