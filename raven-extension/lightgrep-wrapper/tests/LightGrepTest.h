@@ -14,6 +14,7 @@ struct EncodedZone {
 	AnsiString			_encoding;
 	Hits				_expected_hits;
 	MemoryRegion		_data;
+	size_t				_char_size;
 };
 
 using	EncodedZones	= std::vector<EncodedZone>;
