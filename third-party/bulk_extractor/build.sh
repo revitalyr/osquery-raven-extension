@@ -162,9 +162,9 @@ if (! [[ -f $OS/x64/liblightgrep.a ]]); then
 
      ICU_CFLAGS="-I$CWD/icu/source/common" \
      ICU_LIBS="$CWD/$OS/x64/$ICUUC $CWD/$OS/x64/$ICUDATA" \
-     CPPFLAGS="-fPIC -I/usr/local/osquery/include $CFLAGS64" \
+     CPPFLAGS="-fPIC -I$CWD/boost $CFLAGS64" \
     ./configure --enable-static --disable-shared $HOST64 \
-     --with-boost-libdir=/usr/local/osquery/lib && \
+     --with-boost-libdir=$CWD/boost/stage/lib/$OS/static_release/x64 && \
     make src/lib/liblightgrep.la
     mv src/lib/.libs/liblightgrepint.a ../$OS/x64/liblightgrep.a
     make clean
@@ -236,11 +236,11 @@ if (! [[ -f "$OS/x64/libbulkextractor.a" ]]); then
 
      lightgrep_CFLAGS="-I$CWD/liblightgrep/include" \
      lightgrep_LIBS="$CWD/$OS/x64/liblightgrep.a" \
-     CPPFLAGS="$CFLAGS64 -I/usr/local/osquery/include -fPIC $BE_CPPFLAGS" \
+     CPPFLAGS="$CFLAGS64 -I$CWD/openssl/include -fPIC $BE_CPPFLAGS" \
      LDFLAGS="-L$CWD/$OS/x64 -L/usr/local/osquery/lib" \
      PKG_CONFIG_LIBDIR="." \
-     LIBS="/usr/local/osquery/lib/libssl.a \
-           /usr/local/osquery/lib/libcrypto.a \
+     LIBS="$CWD/openssl/lib/$OS/release/x64/libssl.a \
+           $CWD/openssl/lib/$OS/release/x64/libcrypto.a \
            $CWD/$OS/x64/liblightgrep.a \
            $CWD/$OS/x64/libiconv.a \
            $CWD/$OS/x64/$ICUUC \
