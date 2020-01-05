@@ -35,6 +35,10 @@ namespace {
 
 //----------------------------------------------------------------------------------------------
 
+inline std::ostream& operator<<(std::ostream& ostr, LG_SearchHit const& hit) {
+	return ostr << boost::format("Start=0x%|1$x| (%|1$d|), End=0x%|2$x| (%|2$d|), KeywordIndex=%|3$d|") % hit.KeywordIndex % hit.Start % hit.End;
+}
+
 inline std::ostream& operator<<(std::ostream& ostr, EncodedZone const& zone) {
 	return ostr << "_encoding: " << zone._encoding << ", _data: '" << zone._data << "'";
 }
@@ -155,13 +159,15 @@ void fill_case(	AnsiStringArray const& str_patterns,
 
 	for (size_t enc_no = 0; enc_no < encodings_cnt; ++enc_no) {
 		AnsiString const  &	encoding	{ encodings[enc_no] };
+		EncodedZone		  &	zone		{ zones[enc_no] };
 		UniConv				uni_conv	{ encoding };
 		CharBuffer			chars		{ uni_conv.fromUTF8(search_area) };
 
 		std::copy(chars.begin(), chars.end(), &data_holder[holder_offset]);
-		zones[enc_no]._encoding = encoding;
-		zones[enc_no]._data = MemoryRegion{ &data_holder[holder_offset], &data_holder[holder_offset + chars.size()] };
-		zones[enc_no]._char_size = chars.size() / search_area.size();
+		zone._encoding = encoding;
+		zone._data = MemoryRegion{ &data_holder[holder_offset], &data_holder[holder_offset + chars.size()] };
+		zone._char_size = chars.size() / search_area.size();
+		zone._holder_offset = holder_offset;
 		holder_offset += chars.size();
 	}
 
@@ -183,11 +189,12 @@ void fill_case(	AnsiStringArray const& str_patterns,
 			re.reset(u_str);
 			while (re.find(status)) {
 				ASSERT_TRUE(U_SUCCESS(status)) << "re.find fail: " << u_errorName(status);
-				uint64_t	start		{ re.start(status) * zone._char_size };
-				uint64_t	end			{ re.end(status) * zone._char_size };
-				uint32_t	keyword_ind	{ uint32_t(pat_no * encodings_cnt + enc_no) };
+				auto		start		{ re.start(status) * zone._char_size + zone._holder_offset };
+				auto		end			{ re.end(status) * zone._char_size + zone._holder_offset };
+				auto		keyword_ind	{ uint32_t(pat_no * encodings_cnt + enc_no) };
 
 				zones[enc_no]._expected_hits.push_back({ start, end, keyword_ind});
+				LOG(INFO) << "'" << zone._encoding << "' _expected_hits: " << zones[enc_no]._expected_hits.back();
 				ASSERT_TRUE(U_SUCCESS(status)) << "re.start fail: " << u_errorName(status);
 			}
 		}
@@ -195,13 +202,13 @@ void fill_case(	AnsiStringArray const& str_patterns,
 }
 
 struct ParamHelper {
-	ParamHelper() {
-		AnsiStringArray		encodings		{ u8"UTF-8", u8"UTF-16LE", u8"ASCII", u8"UTF-32BE" };
-		AnsiStringArray		simple_strings	{ u8"123", u8"abc", u8"ABC" };
-		AnsiString			simple_region	{ u8"***** 123 abc ABC aBc *****" };
-		AnsiStringArray		regex_strings	{ u8R"(\d{3})", u8R"(\D{3})" };
-		AnsiString			regex_region	{ u8"***** 123 abc ABC *****" };
-		TestParams		  *	dummy;
+	void	generate() {
+		AnsiStringArray		encodings{ u8"UTF-8", u8"UTF-16LE", u8"ASCII", u8"UTF-32BE" };
+		AnsiStringArray		simple_strings{ u8"123", u8"abc", u8"ABC" };
+		AnsiString			simple_region{ u8"***** 123 abc ABC aBc *****" };
+		AnsiStringArray		regex_strings{ u8R"(\d{3})", u8R"(\D{3})" };
+		AnsiString			regex_region{ u8"***** 123 abc ABC *****" };
+		TestParams* dummy;
 
 		try {
 			for (auto const& encoding : encodings) {
@@ -219,11 +226,14 @@ struct ParamHelper {
 	}
 	
 	template <class ParamType>
-	AnsiString operator()(const ::testing::TestParamInfo<ParamType>& info) const {
+	AnsiString operator()(const ::testing::TestParamInfo<ParamType>& info) {
 		static size_t		g_count;
 		std::stringstream	ss;
 		TestParams const  & param { info.param };
 		auto const		  &	p{ param._patterns[0]};
+
+		if(g_params.empty())
+			generate();
 
 		ss << to_string(p._kind) << "_" << to_string(param._automaton_kind) << "_" << to_string(p._case_sensitive) << "_" << to_string(p._pattern) << "_" << g_count++;
 
@@ -239,6 +249,6 @@ struct ParamHelper {
 	}
 };
 
-//ParamHelper	g_param_helper;
-//INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest, ::testing::ValuesIn(g_params), g_param_helper);
+ParamHelper	g_param_helper;
+INSTANTIATE_TEST_CASE_P(SearchInstantiation, LightGrepTest, ::testing::ValuesIn(g_params), g_param_helper);
 

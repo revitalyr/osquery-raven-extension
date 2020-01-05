@@ -14,6 +14,7 @@ struct EncodedZone {
 	AnsiString			_encoding;
 	Hits				_expected_hits;
 	MemoryRegion		_data;
+	size_t				_holder_offset;
 	size_t				_char_size;
 };
 
