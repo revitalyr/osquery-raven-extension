@@ -114,6 +114,28 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Ansi
 	return result.str();
 }
 
+void RavenMemLightgrepTest::test_eq_in(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Pointers const& known) {
+	Rows			res_eqs, res_ins;
+
+	query(make_sql(patterns, encodings, Where::EQ), known, &res_eqs);
+	query(make_sql(patterns, encodings, Where::IN), known, &res_ins);
+
+	for (auto const& enc : encodings) {
+		for (auto const& row_eqs : boost::adaptors::filter(res_eqs,
+			[&enc](Rows::value_type const& row) {
+				return row.at(FLD_ENCODINGS) == enc;
+			})) {
+			auto	row_ins = boost::range::find_if(res_ins,
+				[&enc, &row_eqs](Rows::value_type const& r) {
+					return r.at(FLD_ENCODINGS) == enc && r.at(FLD_OFFSET) == row_eqs.at(FLD_OFFSET);
+				});
+
+			EXPECT_NE(row_ins, res_ins.end()) << "encoding: " << enc
+				<< "\nrow_eqs: '" << to_string(row_eqs) << "'";
+		}
+	}
+}
+
 void RavenMemLightgrepTest::query(AnsiString const& sql, Pointers const& known, Rows *result) {
 	using	Differences = std::vector<void const*>;
 
@@ -216,10 +238,10 @@ void RavenMemLightgrepTest::TearDown() {
 
 	if (!_osqueryi.wait_for(std::chrono::seconds(boost::chrono::duration_cast<boost::chrono::seconds>(STOP_EXTENSION_TIMEOUT).count()))) {
 		_osqueryi.terminate();
-		FAIL()<< "exceeded STOP_EXTENSION_TIMEOUT " << raven_utils_ns::to_string(STOP_EXTENSION_TIMEOUT);
+		LOG(ERROR)<< "exceeded STOP_EXTENSION_TIMEOUT " << raven_utils_ns::to_string(STOP_EXTENSION_TIMEOUT);
 	}
 
-	ASSERT_EQ(_osqueryi.exit_code(), 0);
+	EXPECT_EQ(_osqueryi.exit_code(), 0);
 }
 
 void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& str_patterns, AnsiStringArray const& encodings, PatternKind kind, CaseSensitive case_sens,
@@ -281,16 +303,10 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 	TearDownGuard	teardown_guard(*this);
 	AnsiStringArray	patterns{ rand_str(10, 1234567), rand_str(20, 1234567) };
 	AnsiStringArray	encodings{ u8"UTF-16LE", u8"UTF-32BE" };
-	Rows			res_eqs, res_ins;
 	Pointers		pointers;
 
 	start_memkeeper(patterns, encodings, PatternKind::FixedString, CaseSensitive::Yes, join(patterns, " "), Automaton::DFA, &pointers);
-	query(make_sql(patterns, encodings, Where::EQ), pointers, &res_eqs);
-	query(make_sql(patterns, encodings, Where::IN), pointers, &res_ins);
-
-	ASSERT_EQ(res_eqs, res_ins) <<	"patterns: '" << to_string(patterns) << "'"
-									"\nres_eqs: '" << to_string(res_eqs) << "'"
-									"\nres_ins: '" << to_string(res_ins) << "'";
+	test_eq_in(patterns, encodings, pointers);
 }
 
 TEST_F(RavenMemLightgrepTest, ReportBadSyntaxSQL) {

@@ -46,10 +46,17 @@ struct RavenMemLightgrepTest
 									Automaton				automaton, 
 									Pointers			  *	pointers);
 
-	virtual void	query(AnsiString const & sql, Pointers const & known, Rows * result);
+	void			test_eq_in		(AnsiStringArray const&	patterns, 
+									AnsiStringArray const &	encodings, 
+									Pointers const		  &	known);
+	virtual void	query			(AnsiString const	  &	sql, 
+									Pointers const		  &	known, 
+									Rows				  *	result);
 
 	static
-		AnsiString	make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr);
+		AnsiString	make_sql		(AnsiStringArray const&	patterns, 
+									AnsiStringArray const &	encodings, 
+									Where					expr);
 
-	void			compare_qh(FilePath const& f, std::string qh);
+	void			compare_qh		(FilePath const& f, std::string qh);
 };
