@@ -39,10 +39,9 @@ void FileMemoryRegionTest::query(AnsiString const& sql, Pointers const& known, R
 TEST_F(FileMemoryRegionTest, SimpleSearch) {
 	TearDownGuard	teardown_guard(*this);
 	AnsiStringArray	patterns	{ rand_str(10, 123456789), rand_str(20, 123456789) };
-	AnsiStringArray	encodings	{ u8"UTF-16LE", u8"UTF-32BE" };
+	AnsiStringArray	encodings	{ u8"UTF-16LE", u8"UTF-32BE", u8"UTF-8" };
 	AnsiString		search_area	{ boost::algorithm::join(patterns, " ") };
 	fs::ofstream	work_file	{ _work_file->path() };
-	Rows			res_eqs, res_ins;
 	Pointers		pointers;
 	TestParams	  * test_params;
 
@@ -57,26 +56,7 @@ TEST_F(FileMemoryRegionTest, SimpleSearch) {
 	}
 	work_file.close();
 
-	query(make_sql(patterns, encodings, Where::EQ), pointers, &res_eqs);
-	query(make_sql(patterns, encodings, Where::IN), pointers, &res_ins);
-
-	for (auto const& enc : encodings) {
-		for (auto const& row_eqs : boost::adaptors::filter(res_eqs, 
-														[&enc](Rows::value_type const & row) { 
-															return row.at(FLD_ENCODINGS) == enc; 
-														}) ) {
-			auto	row_ins = boost::range::find_if(res_ins,
-														[&enc, &row_eqs](Rows::value_type const& r) {
-															return r.at(FLD_ENCODINGS) == enc && r.at(FLD_OFFSET) == row_eqs.at(FLD_OFFSET);
-														});
-
-			EXPECT_NE(row_ins, res_ins.end())	<< "encoding: " << enc
-												<< "\nrow_eqs: '" << to_string(row_eqs) << "'";
-		}
-	}
-	//ASSERT_EQ(res_eqs, res_ins) << "patterns: '" << to_string(patterns) << "'"
-	//	"\nres_eqs: '" << to_string(res_eqs) << "'"
-	//	"\nres_ins: '" << to_string(res_ins) << "'";
+	test_eq_in(patterns, encodings, pointers);
 }
 
 TEST_F(FileMemoryRegionTest, RegExpSearch) {
