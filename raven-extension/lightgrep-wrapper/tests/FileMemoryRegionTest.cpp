@@ -62,10 +62,11 @@ TEST_F(FileMemoryRegionTest, SimpleSearch) {
 TEST_F(FileMemoryRegionTest, RegExpSearch) {
 	Rows			result;
 	Pointers		pointers;
-	fs::wofstream	search_data{ _work_file->path(), /*std::ios::app |*/ std::ios::out };
-	AnsiString		sql{ make_sql( {R"((\d{4}[- ]){3}\d{4}|\d{16})"}
-									, { "UTF-16LE", "UTF-16BE" }
-									, Where::REGEXP) };
+	TestParams	  *	test_params;
+	AnsiStringArray	patterns{ R"((\d{4}[- ]){3}\d{4}|\d{16})" };
+	AnsiStringArray	encodings{ "UTF-16LE", "UTF-16BE" };
+	AnsiString		search_area;
+	fs::wofstream	search_data{ _work_file->path(), std::ios::out };
 	std::locale		loc(std::locale::classic(), new std::codecvt_utf16<wchar_t, 0x10ffff, std::little_endian>);
 	
 	search_data.imbue(loc);
@@ -81,9 +82,7 @@ TEST_F(FileMemoryRegionTest, RegExpSearch) {
 		"4321 4321 4321 4321";
 	search_data.close();
 
-	query(sql, pointers, &result);
-	ASSERT_GT(result.size(), 0) << "sql: '" << sql << "'";
-	LOG(INFO) << sql << ":\n" << to_string(result) << std::endl;
-	ASSERT_TRUE(result[0]["errors"].empty()) << "errors: " << result[0]["errors"];
-	ASSERT_EQ(result.size(), 11);
+	{	fs::ifstream { _work_file->path(), std::ios::in } >> search_area;	}
+	fill_case(patterns, encodings, PatternKind::GREP, CaseSensitive::Yes, search_area, Automaton::NFA, &test_params);
+	query(make_sql(patterns, encodings, Where::REGEXP), pointers, &result);
 }
