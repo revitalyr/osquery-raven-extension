@@ -201,7 +201,8 @@ void DumpProcessMemory(DWORD processID, memcb_t const& f)
 			p += info.RegionSize)
 		{
 			if (info.State == MEM_COMMIT &&
-				(info.Type == MEM_MAPPED || info.Type == MEM_PRIVATE))
+				(info.Type == MEM_MAPPED || info.Type == MEM_PRIVATE) &&
+				!(info.Protect & 0x100))	//all pages that fail have protection bit PAGE_GUARD set (https://stackoverflow.com/questions/12122323/readprocessmemory-fails-on-some-pages-getlasterror-299)
 			{
 				std::vector<char> buffer;
 				SIZE_T bytes_read;
