@@ -76,6 +76,8 @@ namespace {
 Status LightgrepMem::setUp() {
 	error_code	ec;
 
+	LOG(INFO) << "LightgrepMem start";
+
 	try {
 		FilePath	tmp_path = fs::temp_directory_path(ec);
 
@@ -139,12 +141,21 @@ Status LightgrepMem::setUp() {
 }
 
 void LightgrepMem::tearDown() {
+	LOG(INFO) << "LightgrepMem shutdown";
+	try {
+		gNotifier.notify("lightgrep_mem_extension shutdown");
 #if defined(_WIN32) || defined(__APPLE__)
-	UninstallDriver();
-#endif
-	error_code ec;
-	fs::permissions(_path, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
-	fs::remove(_path, ec);
+		UninstallDriver();
+	#endif
+		error_code ec;
+		fs::permissions(_path, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
+		fs::remove(_path, ec);
+	}
+	catch (std::exception const& ex) {
+		std::ostringstream	msg;
+		msg << typeid(ex).name() << ": '" << ex.what();
+		LOG(ERROR) << msg.str();
+	}
 }
 
 TableColumns LightgrepMem::columns() const {
@@ -157,6 +168,7 @@ TableColumns LightgrepMem::columns() const {
 		std::make_tuple(FLD_CONTEXT,	TEXT_TYPE,				ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_INPUT_FILE,	TEXT_TYPE,				ColumnOptions::ADDITIONAL),
 		std::make_tuple(FLD_ENCODINGS,	TEXT_TYPE,				ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_HITS,		INTEGER_TYPE,			ColumnOptions::ADDITIONAL),
 	};
 }
 
@@ -253,6 +265,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 				row[FLD_CONTEXT] = raven_utils_ns::hexdump(reinterpret_cast<char const *>(region.begin()) + start, end - start, _start + start);
 				row[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
 				row[FLD_INPUT_FILE] = _input_file.string();
+				row[FLD_HITS] = INTEGER(_res.size());
 				if (pat_def._kind == PatternKind::GREP)		row[FLD_REGEXP] = pat_def._pattern;
 				else										row[FLD_KEYWORD] = pat_def._pattern;
 
