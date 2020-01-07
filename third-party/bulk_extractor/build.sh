@@ -79,7 +79,7 @@ fi
 CMD=${1-build}
 
 if [ "$CMD" == "cleanup" ]; then
-    rm -rf icu liblightgrep libiconv libregex bulk_extractor hasher boost/boost boost/lib
+    rm -rf icu liblightgrep libiconv libregex bulk_extractor boost/boost boost/stage openssl/include openssl/lib
     rm -rf $OS/x64
     echo "All bulk_extractror dependencies successfully cleaned."
     exit 0
