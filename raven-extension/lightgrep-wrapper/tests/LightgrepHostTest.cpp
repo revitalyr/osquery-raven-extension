@@ -244,7 +244,8 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
     FilePath dev_path = "\\\\.\\A:";
     AnsiString keyword = ".icrosoft";
 
-	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename());
+	boost::system::error_code ec;
+	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename(), ec);
 
 	Rows result;
 	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + keyword +"';" };
