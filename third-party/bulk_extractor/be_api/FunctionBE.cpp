@@ -152,19 +152,18 @@ void CFunctionBE::UnloadBulkExtractor()
 		m_bef = NULL;
 	}
 
-// Don't unload bulkextractor
-// 	if(m_sLib)
-// 	{
-// 		m_sLib.reset();
-// 	}
-//
-// 	be_open = NULL;
-// 	be_config = NULL;
-// 	be_analyze_dev = NULL;
-// 	be_analyze_buf = NULL;
-// 	be_close = NULL;
-// 	be_find_opts_add_pattern = NULL;
-// 	be_GetHitPattern = NULL;
+	if(m_sLib)
+	{
+		m_sLib.reset();
+	}
+
+	be_open = NULL;
+	be_config = NULL;
+	be_analyze_dev = NULL;
+	be_analyze_buf = NULL;
+	be_close = NULL;
+	be_FindOptsAddPattern = NULL;
+	be_GetHitPattern = NULL;
 
 	s_listResults.clear();
 	s_mapThreadIdToOffset.clear();
