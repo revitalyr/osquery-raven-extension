@@ -25,6 +25,9 @@ third-party/bulk_extractor/bulk_extractor/
 third-party/bulk_extractor/icu/
 third-party/bulk_extractor/libiconv/
 third-party/bulk_extractor/liblightgrep/
+third-party/bulk_extractor/boost/boost/
+third-party/bulk_extractor/libregex/
+third-party/bulk_extractor/openssl/include/
 
 osquery-3.3.2/deps/tsk/src/
 osquery-3.3.2/osquery/
