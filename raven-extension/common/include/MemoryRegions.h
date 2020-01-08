@@ -9,7 +9,7 @@
 #include "base_types.h"
 
 namespace finder {
-	using	ByteRange = boost::iterator_range<const unsigned char*>;
+	using	ByteRange = boost::iterator_range<const char*>;
 
 	std::ostream &	operator<<(std::ostream &ostr, ByteRange const &range);
 
