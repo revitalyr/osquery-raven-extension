@@ -65,24 +65,24 @@ TEST_F(FileMemoryRegionTest, RegExpSearch) {
 	TestParams	  *	test_params;
 	AnsiStringArray	patterns{ R"((\d{4}[- ]){3}\d{4}|\d{16})" };
 	AnsiStringArray	encodings{ "UTF-16LE", "UTF-16BE" };
-	AnsiString		search_area;
-	fs::wofstream	search_data{ _work_file->path(), std::ios::out };
-	std::locale		loc(std::locale::classic(), new std::codecvt_utf16<wchar_t, 0x10ffff, std::little_endian>);
-	
-	search_data.imbue(loc);
-	search_data <<
-		L"4321432143214321"
-		"4321-4321-4321-4321"
-		"4321 4321 4321 4321"
-		"4321.4321.4321.4321"
-		"4321/4321/4321/4321"
-		"4321\\4321\\4321\\4321"
-		"4321432143214321"
-		"4321-4321-4321-4321"
-		"4321 4321 4321 4321";
-	search_data.close();
+	AnsiString		search_area{ "4321432143214321"
+								"4321-4321-4321-4321"
+								"4321 4321 4321 4321"
+								"4321.4321.4321.4321"
+								"4321/4321/4321/4321"
+								"4321\\4321\\4321\\4321"
+								"4321432143214321"
+								"4321-4321-4321-4321"
+								"4321 4321 4321 4321" };
 
-	{	fs::ifstream { _work_file->path(), std::ios::in } >> search_area;	}
 	fill_case(patterns, encodings, PatternKind::GREP, CaseSensitive::Yes, search_area, Automaton::NFA, &test_params);
+	for (auto const& zone : test_params->_zones) {
+		for (auto const& hit : zone._expected_hits) {
+			pointers.insert(reinterpret_cast<Pointers::value_type>(hit.Start));
+		}
+	}
+
+	{	fs::ofstream { _work_file->path() }.write(test_params->_data_holder.data(), test_params->_data_holder.size());	}
+
 	query(make_sql(patterns, encodings, Where::REGEXP), pointers, &result);
 }
