@@ -6,6 +6,7 @@
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
 #include <boost/process.hpp>
+#include <boost/algorithm/string/join.hpp>
 
 #include "memlightgrep.h"
 #include "res_extract.h"
@@ -58,7 +59,7 @@ namespace {
 			result += " " + constraint.expr + "\n";
 		}
 		
-		(result += "affinity: ") += columnTypeName(constraints.affinity);
+		//(result += "affinity: ") += columnTypeName(constraints.affinity);
 
 		return result;
 	}
@@ -69,6 +70,10 @@ namespace {
 		serializeRowJSON(row, result);
 
 		return result;
+	}
+
+	AnsiString to_string(AnsiStringArray const& strs) {
+		return boost::algorithm::join(strs, ", ");
 	}
 
 }
@@ -190,6 +195,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		auto const			  &	keywords{ context.constraints[FLD_KEYWORD] };
 		auto const			  &	regexps{ context.constraints[FLD_REGEXP] };
 		FilePath				input_file;
+		finder::Automaton		automaton;
 		finder::Patterns		patterns;
 		finder::LightGrepPtr	lg(finder::create());
 
@@ -205,6 +211,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 
 		for (auto const& constraint : context.constraints[FLD_INPUT_FILE].getAll(EQUALS)) {
 			input_file = constraint;
+			LOG(INFO) << "input_file: '" << input_file << "'";
 		}
 
 		AnsiStringArray encodings;
@@ -215,18 +222,22 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		if (encodings.empty())
 			encodings.push_back("UTF-8");
 
+		LOG(INFO) << "encodings: '" << to_string(encodings) << "'";
+
 		for (auto const& keyword : keywords.getAll(EQUALS)) {
 			patterns.emplace_back(finder::PatternDef{ keyword, encodings, finder::PatternKind::FixedString, finder::CaseSensitive::Yes });
+			automaton = finder::Automaton::DFA;
 		}
 
 		for (auto const& regexp : regexps.getAll(EQUALS)) {
 			patterns.emplace_back(finder::PatternDef{ regexp, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+			automaton = finder::Automaton::NFA;
 		}
 
 		if (patterns.size() == 0)
 			return Status(Error::no_patterns, "LightgrepMem: patterns are empty");
 
-		if (auto err = lg->setup(patterns, finder::Automaton::NFA)) {
+		if (auto err = lg->setup(patterns, automaton)) {
 			return Status(Error::setup_failed, "LightgrepMem: " + *err);
 		}
 
@@ -265,7 +276,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 				row[FLD_CONTEXT] = raven_utils_ns::hexdump(reinterpret_cast<char const *>(region.begin()) + start, end - start, _start + start);
 				row[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
 				row[FLD_INPUT_FILE] = _input_file.string();
-				row[FLD_HITS] = INTEGER(_res.size());
+				row[FLD_HITS] = INTEGER(_res.size() + 1);
 				if (pat_def._kind == PatternKind::GREP)		row[FLD_REGEXP] = pat_def._pattern;
 				else										row[FLD_KEYWORD] = pat_def._pattern;
 
@@ -278,7 +289,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
 			lightgrep_callback._start = start;
 
-			if (lightgrep_callback._err = lg->search(finder::MemoryRegion((unsigned char*)data, (unsigned char*)data + bytes), 0, lightgrep_callback)) {
+			if (lightgrep_callback._err = lg->search(finder::MemoryRegion(static_cast<char*>(data), static_cast<char*>(data) + bytes), 0, lightgrep_callback)) {
 				LOG(ERROR) << (*lightgrep_callback._err);
 				return false;
 			}
