@@ -16,7 +16,7 @@ BULK_EXTRACTOR=bulk_extractor-1.5.5
 BULK_EXTRACTOR_URL=http://downloads.digitalcorpora.org/downloads/bulk_extractor/$BULK_EXTRACTOR.tar.gz
 
 CWD=$(pwd)
-WGET='wget -q -O'
+WGET='wget -O'
 ICU_CPPFLAGS=
 ICUDATA="libicudata.a"
 ICUUC="libicuuc.a"
@@ -90,8 +90,13 @@ if [ "$CMD" != "build" ]; then
     exit -1
 fi
 
-pushd boost && OS=`uname` ./build.sh build x64 && popd
-pushd openssl && OS=`uname` ./build.sh build x64 && popd
+if (! [[ -d boost/boost ]] ||! [[ -d boost/stage ]] ); then
+	pushd boost && OS=`uname` ./build.sh build x64 && popd
+fi
+
+if (! [[ -d openssl/include ]] || ! [[ -d openssl/lib ]] ); then
+	pushd openssl && OS=`uname` ./build.sh build x64 && popd
+fi
 
 download() {
     local url=$1
