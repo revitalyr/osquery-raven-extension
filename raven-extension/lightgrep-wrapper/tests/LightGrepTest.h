@@ -19,7 +19,7 @@ struct EncodedZone {
 };
 
 using	EncodedZones	= std::vector<EncodedZone>;
-using	Data			= std::vector<byte>;
+using	Data			= std::vector<char>;
 
 struct TestParams {
 	Automaton			_automaton_kind;

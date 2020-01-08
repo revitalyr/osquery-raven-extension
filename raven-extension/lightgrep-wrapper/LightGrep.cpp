@@ -4,7 +4,7 @@
 #include "LightGrep.h"
 #include "RavenUtils.h"
 
-//#define	DEBUGGING_LightGrep
+#define	DEBUGGING_LightGrep
 
 #ifdef DEBUGGING_LightGrep
 #	include "utility.h"
@@ -90,8 +90,8 @@ namespace finder {
 	ErrorInfo::Ptr	 LightGrep::search(MemoryRegion const& region, uint64_t start_offset, void* user_data, LG_HITCALLBACK_FN callback_fn) {
 		using namespace		raven_utils_ns;
 		ErrorInfo::Ptr		errors;
-		byte const		  *	start{ boost::begin(region) };
-		byte const		  *	end{ boost::end(region) };
+		byte const		  *	start{	reinterpret_cast<byte const*>(boost::begin(region)) };
+		byte const		  *	end{ reinterpret_cast<byte const*>(boost::end(region)) };
 
 		try {
 			if (_program) {
