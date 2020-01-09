@@ -141,3 +141,9 @@ using Microseconds      = boost::chrono::microseconds;
 using Milliseconds      = boost::chrono::milliseconds;
 using Seconds           = boost::chrono::seconds;
 using Minutes           = boost::chrono::minutes;
+
+template <typename A>
+inline typename std::enable_if <std::is_array <A> ::value, size_t> ::type
+SizeOfArray(const A&) {
+    return std::extent <A> ::value;
+}
