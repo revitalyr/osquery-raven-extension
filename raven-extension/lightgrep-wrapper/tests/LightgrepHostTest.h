@@ -12,7 +12,8 @@ struct LightgrepHostTest
 	void			TearDown() override;
 
 protected:
-	void			vdrive(AnsiString const& op);
+	void			vdrive(AnsiString const& op, bool ignore_errors);
+	FilePath		mnt_path() const;
 
 	TempDir::Ptr	_tmp;
     AnsiString      _loop_dev;

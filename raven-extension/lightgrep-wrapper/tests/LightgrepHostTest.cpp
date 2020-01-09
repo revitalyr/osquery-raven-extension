@@ -37,22 +37,13 @@ namespace {
 
     AnsiString do_cmd(AnsiString const & cmd, bool do_trim = !DO_TRIM, bool ignore_errors = !IGNORE_ERRORS) {
 	    AnsiString output;
-        LOG(ERROR) << "cmd: " << cmd;
+        LOG(INFO) << "cmd: " << cmd;
         int	err = exec_cmd_a(cmd, output, do_trim);
 
         if (!ignore_errors && (err != 0))
             throw std::runtime_error("'" + cmd + "' failed (err=" + std::to_string(err) + "): '" + output + "'");
         return output;
     }
-
-#define	EXEC_CMD( executor, cmd, out, ... )	\
-									{	\
-										int err = executor(cmd, out, ##__VA_ARGS__);	\
-										if (!IGNORE_ERRORS && (err != 0))	\
-											throw std::runtime_error("'" + cmd + "' failed (" + std::to_string(err) + "): ");	\
-									}
-
-#define	EXEC_CMD_A( cmd, out, ... )		EXEC_CMD(exec_cmd_a, cmd, out, ##__VA_ARGS__)
 
 	int exec_cmd(AnsiString const& cmd, AnsiString& output) {
 		using		PipePtr = std::shared_ptr<FILE>;
@@ -67,23 +58,25 @@ namespace {
 			});
 			char		buffer[1024];
 
-			//log_trace(" exec_cmd: '%s'", cmd.c_str());
+			LOG(INFO) << "exec_cmd: '" << cmd << "'";
 			if (pipe) {
 				while (!feof(pipe.get())) {
 					if (fgets(buffer, 1024, pipe.get()) != NULL) {
 						if (buffer[0] != '\r' && buffer[0] != '\n') {
 							output += buffer;
-							//log_trace(" %s", buffer);
+							if(char *lf = strchr(buffer, '\n'))
+								*lf = '0';
+							LOG(INFO) << "  output: '" << buffer << "'";
 						}
 					}
 				}
 			}
 			else {
-				//log_error("popen(%s) failed %d", cmd.c_str(), errno);
+				LOG(ERROR) << "popen(" << cmd << ") failed errno: " << errno;
 			}
 		}
 		catch (std::exception const& ex) {
-			//log_error("%s: ", typeid(ex).name(), ex.what());
+			LOG(ERROR) << typeid(ex).name() << ": " << ex.what();
 			throw;
 		}
 
@@ -199,13 +192,13 @@ esac
 	}
 }
 
-void LightgrepHostTest::vdrive(AnsiString const& op) {
+void LightgrepHostTest::vdrive(AnsiString const& op, bool ignore_errors) {
 #ifdef _WIN32
-	AnsiString cmd = (_tmp->path() / "operate_drive_a.cmd").string() + " " + op + " >tmp";
+	AnsiString cmd = (_tmp->path() / "operate_drive_a.cmd").string() + " " + op;
 #elif defined(__linux__)
 	AnsiString cmd = (_tmp->path() / "ctrl_volumes.sh").string() + " " + op + " " + _loop_dev;
 #endif
-	do_cmd(cmd, false, true);
+	do_cmd(cmd, !DO_TRIM, ignore_errors);
 }
 
 LightgrepHostTest::LightgrepHostTest()
@@ -222,34 +215,35 @@ LightgrepHostTest::LightgrepHostTest()
 void LightgrepHostTest::SetUp() {
 	RavenMemLightgrepTest::SetUp();
 
+	TearDownGuard	teardown_guard(*this);
 	boost::system::error_code ec;
-#ifdef _WIN32
-    AnsiString mnt_path = "A:\\";
-#elif defined(__linux__)
-    AnsiString mnt_path = _tmp->path().string() + "/mnt";
-#endif
-	if (fs::exists(mnt_path, ec))
-		vdrive("remove");
-	vdrive("create");
+
+	if (fs::exists(mnt_path(), ec))
+		vdrive("remove", IGNORE_ERRORS);
+	vdrive("create", !IGNORE_ERRORS);
 }
 
 void LightgrepHostTest::TearDown() {
-	vdrive("remove");
+	vdrive("remove", IGNORE_ERRORS);
 	RavenMemLightgrepTest::TearDown();
 }
 
 #ifdef _WIN32
+FilePath LightgrepHostTest::mnt_path() const {
+	return "A:\\";
+}
+
 TEST_F(LightgrepHostTest, SimpleSearch) {
-    FilePath mnt_path = "A:\\";
-    FilePath dev_path = "\\\\.\\A:";
-    AnsiString keyword = ".icrosoft";
+	TearDownGuard	teardown_guard(*this);
+    FilePath		dev_path = "\\\\.\\A:";
+    AnsiString		keyword = ".icrosoft";
 
 	boost::system::error_code ec;
-	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename(), ec);
+	fs::copy_file(_memkeeper_path, mnt_path() / _memkeeper_path.filename(), ec);
 
 	Rows result;
 	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + keyword +"';" };
-	//std::cout << sql << std::endl;
+	LOG(INFO) << sql;
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
@@ -278,16 +272,18 @@ TEST_F(LightgrepHostTest, SearchNtfsResidence) {
 }
 
 #elif defined(__linux__)
+FilePath LightgrepHostTest::mnt_path() const {
+	return _tmp->path() / "mnt";
+}
 
 TEST_F(LightgrepHostTest, SimpleSearch) {
-    FilePath mnt_path = _tmp->path() / "mnt";
     FilePath dev_path = _loop_dev;
     AnsiString keyword = "memkeeper";
 
-	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename());
+	fs::copy_file(_memkeeper_path, mnt_path() / _memkeeper_path.filename());
 
-    do_cmd("umount " + mnt_path.string());
-    do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path.string());
+    do_cmd("umount " + mnt_path().string());
+    do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path().string());
 
 	Rows result;
 	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + keyword +"';" };
