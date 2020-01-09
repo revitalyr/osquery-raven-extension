@@ -39,7 +39,7 @@ int main(int argc, char* argv[]) {
 
     atexit(&cleanup);
 
-	TRACE("lightgrep_mem_extension started");
+	LOG(INFO) << "lightgrep_mem_extension started";
 
 	// Finally wait for a signal / interrupt to shutdown.
 	runner.waitForShutdown();
