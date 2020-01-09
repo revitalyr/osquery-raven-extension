@@ -2,6 +2,7 @@
 
 #include <osquery/sdk.h>
 #include "LightGrep.h"
+#include "fields_names.h"
 
 class LightgrepHost : public osquery::TablePlugin {
 public:

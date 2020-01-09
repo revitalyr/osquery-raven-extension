@@ -31,21 +31,15 @@ using namespace osquery;
 
 #define	LOG_ERROR(msg)	(LOG(ERROR) << msg);
 
-namespace {
-	char const	FLD_FILE[]{ "file" };
-	char const	FLD_OFFSET[]{ "offset" };
-	char const	FLD_KEYWORD[]{ "keyword" };
-	char const	FLD_CONTEXT[]{ "context" };
-	char const	FLD_FILENAME[]{ "fn" };
-}
-
 TableColumns LightgrepHost::columns() const {
 	return {
-		std::make_tuple(FLD_FILE, TEXT_TYPE, ColumnOptions::DEFAULT | ColumnOptions::REQUIRED),
-		std::make_tuple(FLD_KEYWORD, TEXT_TYPE, ColumnOptions::DEFAULT | ColumnOptions::REQUIRED),
-		std::make_tuple(FLD_OFFSET, TEXT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_CONTEXT, TEXT_TYPE, ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_FILENAME, TEXT_TYPE, ColumnOptions::DEFAULT), // or ADDITIONAL?
+		std::make_tuple(FLD_FILE,		TEXT_TYPE,	ColumnOptions::DEFAULT | ColumnOptions::REQUIRED),
+		std::make_tuple(FLD_KEYWORD,	TEXT_TYPE,	ColumnOptions::DEFAULT | ColumnOptions::REQUIRED),
+		std::make_tuple(FLD_OFFSET,		TEXT_TYPE,	ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_CONTEXT,	TEXT_TYPE,	ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_FILENAME,	TEXT_TYPE,	ColumnOptions::DEFAULT), // or ADDITIONAL?
+		std::make_tuple(FLD_ENCODINGS,	TEXT_TYPE,	ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_HITS,		INTEGER_TYPE,ColumnOptions::ADDITIONAL),
 	};
 }
 
@@ -431,6 +425,8 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 				r[FLD_OFFSET] = posFull;
 				r[FLD_KEYWORD] = keywords.at(matchedIndex);
 				r[FLD_CONTEXT] = to_string(context);
+				//r[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
+				r[FLD_HITS] = INTEGER(res.size() + 1);
 				res.push_back(r);
 			});
 		} else {
@@ -484,6 +480,8 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 					if (f.length()) {
 						r[FLD_FILENAME] = boost::locale::conv::utf_to_utf<char>(f);
 					}
+					//r[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
+					r[FLD_HITS] = INTEGER(res.size() + 1);
 					res.push_back(r);
 				});
 			} else {
@@ -494,7 +492,9 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 					r[FLD_OFFSET] = posFull;
 					r[FLD_KEYWORD] = keywords.at(matchedIndex);
 					r[FLD_CONTEXT] = to_string(context);
-				});
+					//r[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
+					r[FLD_HITS] = INTEGER(res.size() + 1);
+					});
 			}
 		}
 	}
