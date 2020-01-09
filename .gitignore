@@ -19,8 +19,15 @@ third-party/boost/lib/
 third-party/gtest/googletest/
 third-party/icu/icu/
 third-party/lightgrep/lightgrep/
-third-party/lightgrep/x64/
-third-party/zlib/zlib/
+third-party/tsk/src/
+third-party/bulk_extractor/be_api/build/
+third-party/bulk_extractor/bulk_extractor/
+third-party/bulk_extractor/icu/
+third-party/bulk_extractor/libiconv/
+third-party/bulk_extractor/liblightgrep/
+third-party/bulk_extractor/boost/boost/
+third-party/bulk_extractor/libregex/
+third-party/bulk_extractor/openssl/include/
 
 osquery-3.3.2/deps/tsk/src/
 osquery-3.3.2/osquery/

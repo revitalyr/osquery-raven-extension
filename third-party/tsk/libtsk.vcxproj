@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\tsk\auto\auto.cpp" />
+    <ClCompile Include="src\tsk\auto\auto_db.cpp" />
+    <ClCompile Include="src\tsk\auto\case_db.cpp" />
+    <ClCompile Include="src\tsk\auto\db_postgresql.cpp" />
+    <ClCompile Include="src\tsk\auto\db_sqlite.cpp" />
+    <ClCompile Include="src\tsk\auto\guid.cpp" />
+    <ClCompile Include="src\tsk\auto\is_image_supported.cpp" />
+    <ClCompile Include="src\tsk\auto\tsk_db.cpp" />
+    <ClCompile Include="src\tsk\base\crc.c" />
+    <ClCompile Include="src\tsk\base\md5c.c" />
+    <ClCompile Include="src\tsk\base\mymalloc.c" />
+    <ClCompile Include="src\tsk\base\sha1c.c" />
+    <ClCompile Include="src\tsk\base\tsk_endian.c" />
+    <ClCompile Include="src\tsk\base\tsk_error.c" />
+    <ClCompile Include="src\tsk\base\tsk_error_win32.cpp" />
+    <ClCompile Include="src\tsk\base\tsk_list.c" />
+    <ClCompile Include="src\tsk\base\tsk_lock.c" />
+    <ClCompile Include="src\tsk\base\tsk_parse.c" />
+    <ClCompile Include="src\tsk\base\tsk_printf.c" />
+    <ClCompile Include="src\tsk\base\tsk_stack.c" />
+    <ClCompile Include="src\tsk\base\tsk_unicode.c" />
+    <ClCompile Include="src\tsk\base\tsk_version.c" />
+    <ClCompile Include="src\tsk\base\XGetopt.c" />
+    <ClCompile Include="src\tsk\fs\dcalc_lib.c" />
+    <ClCompile Include="src\tsk\fs\dcat_lib.c" />
+    <ClCompile Include="src\tsk\fs\dls_lib.c" />
+    <ClCompile Include="src\tsk\fs\dstat_lib.c" />
+    <ClCompile Include="src\tsk\fs\exfatfs.c" />
+    <ClCompile Include="src\tsk\fs\exfatfs_dent.c" />
+    <ClCompile Include="src\tsk\fs\exfatfs_meta.c" />
+    <ClCompile Include="src\tsk\fs\ext2fs.c" />
+    <ClCompile Include="src\tsk\fs\ext2fs_dent.c" />
+    <ClCompile Include="src\tsk\fs\ext2fs_journal.c" />
+    <ClCompile Include="src\tsk\fs\fatfs.c" />
+    <ClCompile Include="src\tsk\fs\fatfs_dent.cpp" />
+    <ClCompile Include="src\tsk\fs\fatfs_meta.c" />
+    <ClCompile Include="src\tsk\fs\fatfs_utils.c" />
+    <ClCompile Include="src\tsk\fs\fatxxfs.c" />
+    <ClCompile Include="src\tsk\fs\fatxxfs_dent.c" />
+    <ClCompile Include="src\tsk\fs\fatxxfs_meta.c" />
+    <ClCompile Include="src\tsk\fs\ffind_lib.c" />
+    <ClCompile Include="src\tsk\fs\ffs.c" />
+    <ClCompile Include="src\tsk\fs\ffs_dent.c" />
+    <ClCompile Include="src\tsk\fs\fls_lib.c" />
+    <ClCompile Include="src\tsk\fs\fs_attr.c" />
+    <ClCompile Include="src\tsk\fs\fs_attrlist.c" />
+    <ClCompile Include="src\tsk\fs\fs_block.c" />
+    <ClCompile Include="src\tsk\fs\fs_dir.c" />
+    <ClCompile Include="src\tsk\fs\fs_file.c" />
+    <ClCompile Include="src\tsk\fs\fs_inode.c" />
+    <ClCompile Include="src\tsk\fs\fs_io.c" />
+    <ClCompile Include="src\tsk\fs\fs_load.c" />
+    <ClCompile Include="src\tsk\fs\fs_name.c" />
+    <ClCompile Include="src\tsk\fs\fs_open.c" />
+    <ClCompile Include="src\tsk\fs\fs_parse.c" />
+    <ClCompile Include="src\tsk\fs\fs_types.c" />
+    <ClCompile Include="src\tsk\fs\hfs.c" />
+    <ClCompile Include="src\tsk\fs\hfs_dent.c" />
+    <ClCompile Include="src\tsk\fs\hfs_journal.c" />
+    <ClCompile Include="src\tsk\fs\hfs_unicompare.c" />
+    <ClCompile Include="src\tsk\fs\icat_lib.c" />
+    <ClCompile Include="src\tsk\fs\ifind_lib.c" />
+    <ClCompile Include="src\tsk\fs\ils_lib.c" />
+    <ClCompile Include="src\tsk\fs\iso9660.c" />
+    <ClCompile Include="src\tsk\fs\iso9660_dent.c" />
+    <ClCompile Include="src\tsk\fs\lzvn.c" />
+    <ClCompile Include="src\tsk\fs\nofs_misc.c" />
+    <ClCompile Include="src\tsk\fs\ntfs.c" />
+    <ClCompile Include="src\tsk\fs\ntfs_dent.cpp" />
+    <ClCompile Include="src\tsk\fs\rawfs.c" />
+    <ClCompile Include="src\tsk\fs\swapfs.c" />
+    <ClCompile Include="src\tsk\fs\unix_misc.c" />
+    <ClCompile Include="src\tsk\fs\usnjls_lib.c" />
+    <ClCompile Include="src\tsk\fs\usn_journal.c" />
+    <ClCompile Include="src\tsk\fs\walk_cpp.cpp" />
+    <ClCompile Include="src\tsk\fs\yaffs.cpp" />
+    <ClCompile Include="src\tsk\hashdb\binsrch_index.cpp" />
+    <ClCompile Include="src\tsk\hashdb\encase.c" />
+    <ClCompile Include="src\tsk\hashdb\hashkeeper.c" />
+    <ClCompile Include="src\tsk\hashdb\hdb_base.c" />
+    <ClCompile Include="src\tsk\hashdb\idxonly.c" />
+    <ClCompile Include="src\tsk\hashdb\md5sum.c" />
+    <ClCompile Include="src\tsk\hashdb\nsrl.c" />
+    <ClCompile Include="src\tsk\hashdb\sqlite_hdb.cpp" />
+    <ClCompile Include="src\tsk\hashdb\tsk_hashdb.c" />
+    <ClCompile Include="src\tsk\img\aff.c" />
+    <ClCompile Include="src\tsk\img\ewf.c" />
+    <ClCompile Include="src\tsk\img\img_io.c" />
+    <ClCompile Include="src\tsk\img\img_open.c" />
+    <ClCompile Include="src\tsk\img\img_types.c" />
+    <ClCompile Include="src\tsk\img\img_writer.cpp" />
+    <ClCompile Include="src\tsk\img\mult_files.c" />
+    <ClCompile Include="src\tsk\img\raw.c" />
+    <ClCompile Include="src\tsk\img\vhd.c" />
+    <ClCompile Include="src\tsk\img\vmdk.c" />
+    <ClCompile Include="src\tsk\vs\bsd.c" />
+    <ClCompile Include="src\tsk\vs\dos.c" />
+    <ClCompile Include="src\tsk\vs\gpt.c" />
+    <ClCompile Include="src\tsk\vs\mac.c" />
+    <ClCompile Include="src\tsk\vs\mm_io.c" />
+    <ClCompile Include="src\tsk\vs\mm_open.c" />
+    <ClCompile Include="src\tsk\vs\mm_part.c" />
+    <ClCompile Include="src\tsk\vs\mm_types.c" />
+    <ClCompile Include="src\tsk\vs\sun.c" />
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <ProjectGuid>{95E17230-48D4-47C0-96B6-BA2F39D448F2}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>libtsk</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v142</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v142</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LinkIncremental>true</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>false</ConformanceMode>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <AdditionalIncludeDirectories>src</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>false</ConformanceMode>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalIncludeDirectories>src</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

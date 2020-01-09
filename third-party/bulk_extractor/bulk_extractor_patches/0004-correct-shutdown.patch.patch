@@ -1,0 +1,130 @@
+From b8475afa491c96853fa7ab7a9570d2979a55f2ee Mon Sep 17 00:00:00 2001
+From: Oleg <Oleg.Dolgov@gmail.com>
+Date: Sat, 18 Nov 2017 21:30:53 +0200
+Subject: [PATCH] 0004-correct-shutdown.patch
+
+---
+ src/be13_api/bulk_extractor_i.h |  4 +++-
+ src/be13_api/plugin.cpp         |  9 +++++++++
+ src/bulk_extractor_api.cpp      |  5 +++--
+ src/pattern_scanner.cpp         | 16 ++++++++++++++--
+ src/pattern_scanner.h           |  3 +++
+ 5 files changed, 32 insertions(+), 5 deletions(-)
+
+diff --git a/src/be13_api/bulk_extractor_i.h b/src/be13_api/bulk_extractor_i.h
+index 3e564be..cda9d1b 100644
+--- a/src/be13_api/bulk_extractor_i.h
++++ b/src/be13_api/bulk_extractor_i.h
+@@ -831,7 +831,9 @@ namespace be13 {
+         static void load_scanner_directory(const std::string &dirname,const scanner_info::scanner_config &sc); // load scanners in the directory
+         static void load_scanner_directories(const std::vector<std::string> &dirnames,const scanner_info::scanner_config &sc);
+         static void load_scanner_packet_handlers();
+-        
++
++        static void unload_scanners();
++
+         // send every enabled scanner the phase message
+         static void message_enabled_scanners(scanner_params::phase_t phase,feature_recorder_set &fs);
+ 
+diff --git a/src/be13_api/plugin.cpp b/src/be13_api/plugin.cpp
+index 1a4a582..004c040 100644
+--- a/src/be13_api/plugin.cpp
++++ b/src/be13_api/plugin.cpp
+@@ -175,6 +175,15 @@ void be13::plugin::load_scanner(scanner_t scanner,const scanner_info::scanner_co
+     current_scanners.push_back(sd);
+ }
+ 
++void be13::plugin::unload_scanners()
++{
++    for(scanner_vector::iterator it = current_scanners.begin();it!=current_scanners.end();it++){
++        delete *it;
++    }
++    current_scanners.clear();
++    scanner_commands_processed = false;
++}
++
+ void be13::plugin::load_scanner_file(std::string fn,const scanner_info::scanner_config &sc)
+ {
+     /* Figure out the function name */
+diff --git a/src/bulk_extractor_api.cpp b/src/bulk_extractor_api.cpp
+index f720600..fe448a5 100644
+--- a/src/bulk_extractor_api.cpp
++++ b/src/bulk_extractor_api.cpp
+@@ -13,6 +13,7 @@
+ #include "histogram.h"
+ #include "dfxml/src/dfxml_writer.h"
+ #include "dfxml/src/hash_t.h"
++#include "pattern_scanner.h"
+ 
+ #include "phase1.h"
+ 
+@@ -338,9 +339,9 @@ int bulk_extractor_close(BEFILE *bef)
+ {
+     bef->cfs.dump_histograms((void *)&bef->cfs,
+                              callback_feature_recorder_set::histogram_dump_callback,0); 
++    be13::plugin::unload_scanners();
++    LightgrepController::ShutdownInstance();
+     delete bef;
+     return 0;
+ }
+ 
+-
+-    
+diff --git a/src/pattern_scanner.cpp b/src/pattern_scanner.cpp
+index 47d7ddb..549a9d4 100644
+--- a/src/pattern_scanner.cpp
++++ b/src/pattern_scanner.cpp
+@@ -39,6 +39,8 @@ void PatternScanner::shutdown(const scanner_params&) {
+ }
+ /*********************************************************/
+ 
++LightgrepController* LightgrepController::Instance = nullptr;
++
+ LightgrepController::LightgrepController()
+ : ParsedPattern(lg_create_pattern()),       // Reuse the parsed pattern data structure for efficiency
+   Fsm(lg_create_fsm(1 << 20)),              // Reserve space for 1M states in the automaton--will grow if needed
+@@ -56,8 +58,18 @@ LightgrepController::~LightgrepController() {
+ 
+ LightgrepController& LightgrepController::Get() {
+   // Meyers Singleton. c.f. Effective C++ by Scott Meyers
+-  static LightgrepController controller;
+-  return controller;
++  if (!Instance) {
++      Instance = new LightgrepController();
++  }
++  return *Instance;
++}
++
++void LightgrepController::ShutdownInstance()
++{
++    if (Instance) {
++        delete Instance;
++        Instance = nullptr;
++    }
+ }
+ 
+ bool LightgrepController::addScanner(PatternScanner& scanner) {
+diff --git a/src/pattern_scanner.h b/src/pattern_scanner.h
+index f4b079f..fc9981a 100644
+--- a/src/pattern_scanner.h
++++ b/src/pattern_scanner.h
+@@ -98,6 +98,7 @@ class LightgrepController { // Centralized search facility amongst PatternScanne
+ public:
+ 
+   static LightgrepController& Get(); // singleton instance
++  static void ShutdownInstance();
+ 
+   bool addScanner(PatternScanner& scanner);
+   bool addUserPatterns(PatternScanner& scanner, CallbackFnType* callbackPtr, const FindOpts& userPatterns);
+@@ -115,6 +116,8 @@ private:
+ 
+   LightgrepController& operator=(const LightgrepController&);
+ 
++  static LightgrepController* Instance;
++
+   LG_HPATTERN     ParsedPattern;
+   LG_HFSM         Fsm;
+   LG_HPATTERNMAP  PatternInfo;
+-- 
+2.14.2
+

@@ -49,7 +49,7 @@ patch -p1 < ..\patches\VirtualTableContent.patch
 patch -p1 < ..\patches\provision.ps1.patch
 patch -p1 < ..\patches\osquery_utils.ps1.patch
 patch -p1 < ..\patches\flags_boost.patch
-patch -p1 < ..\patches\regexp.patch
+patch -p1 < ..\patches\impl_thrift.cpp.patch
 set SKIP_TESTS_RUN=1
 cmd /c tools\make-win64-dev-env.bat
 IF %ERRORLEVEL% neq 0 (exit -1)

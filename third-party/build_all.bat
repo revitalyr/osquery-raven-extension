@@ -12,7 +12,7 @@ goto %CMD%
 
 :build
 setlocal enableDelayedExpansion
-for %%x in (icu gtest lightgrep) do (
+for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api) do (
 	pushd %%x
 	cmd /c build.bat
 	if !ERRORLEVEL! neq 0 (
@@ -25,7 +25,7 @@ exit /b 0
 
 :cleanup
 rem own boost disabled while using osquery v3.3.2 (using choco boost)
-for %%x in (icu gtest lightgrep) do (
+for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api) do (
 	pushd %%x
 	cmd /c build.bat cleanup
 	popd

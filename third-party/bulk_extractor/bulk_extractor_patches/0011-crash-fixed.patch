@@ -1,0 +1,22 @@
+diff -ur bulk_extractor/src/pattern_scanner.cpp bulk_extractor_new/src/pattern_scanner.cpp
+--- bulk_extractor/src/pattern_scanner.cpp	2018-01-30 17:51:06.409401214 +0200
++++ bulk_extractor_new/src/pattern_scanner.cpp	2018-01-30 17:50:50.493485077 +0200
+@@ -306,10 +306,14 @@
+ }
+ 
+ void LightgrepController::processHit(const vector<PatternScanner*>& sTbl, const LG_SearchHit& hit, const scanner_params& sp, const recursion_control_block& rcb) {
+-  SetHitPattern(lg_pattern_info(PatternInfo, hit.KeywordIndex)->Pattern);
+-  // lookup the handler's callback functor in the pattern map, then invoke it
+-  CallbackFnType* cbPtr(static_cast<CallbackFnType*>(lg_pattern_info(PatternInfo, hit.KeywordIndex)->UserData));
+-  ((*sTbl[hit.KeywordIndex]).*(*cbPtr))(hit, sp, rcb); // ...yep...
++  LG_PatternInfo* info = lg_pattern_info(PatternInfo, hit.KeywordIndex);
++  if (info) {
++    SetHitPattern(info->Pattern);
++    // lookup the handler's callback functor in the pattern map, then invoke it
++    CallbackFnType* cbPtr(static_cast<CallbackFnType*>(info->UserData));
++    if (cbPtr)
++      ((*sTbl[hit.KeywordIndex]).*(*cbPtr))(hit, sp, rcb); // ...yep...
++  }
+ }
+ 
+ unsigned int LightgrepController::numPatterns() const {

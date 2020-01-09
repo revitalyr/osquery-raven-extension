@@ -33,6 +33,7 @@ RAVEN_INC_BIN_RES(icudata, "../../../third-party/icu/icu/source/data/in/icudt64l
 
 #ifdef __linux__
 RAVEN_INC_BIN_RES(avml, "../../raven-extension/bins/avml");
+RAVEN_INC_BIN_RES(libbulkextractor64, "../../../third-party/bulk_extractor/lin/x64/libbulkextractor64.so");
 #elif __APPLE__
 RAVEN_INC_BIN_RES(MacPmem_kext_zip, "../../raven-extension/bins/MacPmem.kext.zip");
 #endif
@@ -44,6 +45,7 @@ RAVEN_INC_BIN_RES(MacPmem_kext_zip, "../../raven-extension/bins/MacPmem.kext.zip
 		RAVEN_LOAD_RES(icudata);
 #ifdef __linux__
 		RAVEN_LOAD_RES(avml);
+		RAVEN_LOAD_RES(libbulkextractor64);
 #elif __APPLE__
 		RAVEN_LOAD_RES(MacPmem_kext_zip);
 #endif
