@@ -6,6 +6,7 @@
 
 #include "LightgrepHostTest.h"
 #include "lg_tests_utils.h"
+#include "fields_names.h"
 
 #ifdef _WIN32
 #	define	popen	_popen 
@@ -123,7 +124,7 @@ namespace {
 
 		:detach
 		if exist %%VHD_FILENAME%% (
-			diskpart /s "%%PWD%%diskpart_detach_vhd.txt"
+			diskpart /s "%%PWD%%diskpart_detach_vhd.txt" >tmp
 			del %%VHD_FILENAME%%
 		)
 		exit /B
@@ -135,7 +136,7 @@ namespace {
 
 		:create
 		call :detach
-		diskpart /s "%%PWD%%diskpart_create_drive_a.txt"
+		diskpart /s "%%PWD%%diskpart_create_drive_a.txt" >tmp
 		echo %%ERRORLEVEL%%
 	)"
 	};
@@ -216,10 +217,7 @@ void LightgrepHostTest::SetUp() {
 	RavenMemLightgrepTest::SetUp();
 
 	TearDownGuard	teardown_guard(*this);
-	boost::system::error_code ec;
-
-	if (fs::exists(mnt_path(), ec))
-		vdrive("remove", IGNORE_ERRORS);
+	vdrive("remove", IGNORE_ERRORS);
 	vdrive("create", !IGNORE_ERRORS);
 }
 
@@ -234,24 +232,42 @@ FilePath LightgrepHostTest::mnt_path() const {
 }
 
 TEST_F(LightgrepHostTest, SimpleSearch) {
+	using namespace boost::algorithm;
 	TearDownGuard	teardown_guard(*this);
-    FilePath		dev_path = "\\\\.\\A:";
-    AnsiString		keyword = ".icrosoft";
+	AnsiStringArray	patterns{ rand_str(15, 12345678901), rand_str(25, 12345678901) };
+	AnsiStringArray	encodings{ u8"UTF-16LE", u8"UTF-32BE", u8"UTF-8" };
+	AnsiString		search_area{ boost::algorithm::join(patterns, " ") };
+	AnsiString		fn{ ::testing::UnitTest::GetInstance()->current_test_info()->name() };
+	FilePath		file_path{ mnt_path() / fn };
+	fs::ofstream	work_file{ file_path };
+	Pointers		pointers;
+	TestParams	  *	test_params;
+	AnsiStringArray	temp;
+	Rows			result;
+	FilePath		dev_path = "\\\\.\\A:";
+	AnsiString		sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword in(" };
+	
+	std::transform(	patterns.begin(), patterns.end(),
+					std::back_inserter(temp),
+					[](auto const& p) { return "'" + p + "'"; });
+	
+	sql += join(temp, ", ") + ");";
 
-	boost::system::error_code ec;
-	fs::copy_file(_memkeeper_path, mnt_path() / _memkeeper_path.filename(), ec);
+	fill_case(patterns, encodings, PatternKind::FixedString, CaseSensitive::Yes, search_area, Automaton::DFA, &test_params);
 
-	Rows result;
-	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + keyword +"';" };
-	LOG(INFO) << sql;
-	osquery::Status	st{ _osq_client->query(sql, result) };
+	for (auto const& zone : test_params->_zones) {
+		work_file.write(reinterpret_cast<char const*>(zone._data.begin()), zone._data.size());
 
-	ASSERT_TRUE(st.ok()) << st.getMessage();
+		for (auto const& hit : zone._expected_hits) {
+			pointers.insert(reinterpret_cast<Pointers::value_type>(hit.Start));
+		}
+	}
+	work_file.close();
+
+	query(sql, pointers, &result);
 	//std::cout << to_string(result) << std::endl;
 
-	ASSERT_TRUE(result.size() == 3);
-	ASSERT_TRUE(result[2].at("context") == "microsoft");
-	ASSERT_TRUE(result[0].at("fn") == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
+	ASSERT_EQ(result[0].at(FLD_FILENAME), fn) << to_string(result) << std::endl << "expected '" << fn << "'";
 }
 
 TEST_F(LightgrepHostTest, SearchNtfsResidence) {
