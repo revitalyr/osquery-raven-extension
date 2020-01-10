@@ -76,7 +76,8 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Ansi
 	switch (expr) {
 		case Where::EQ:
 			field = "keyword";
-			//no break
+			[[fallthrough]];
+
 		case Where::REGEXP:
 			if (field.empty())
 				field = "regexp";
@@ -162,7 +163,7 @@ void RavenMemLightgrepTest::query(AnsiString const& orig_sql, Pointers const& kn
 			found.begin(), found.end(),
 			std::inserter(diff, diff.begin()));
 
-		ASSERT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
+		EXPECT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
 	}
 	catch (std::exception const& ex) {
 		FAIL() << "Exception " << typeid(ex).name() << ": " << ex.what();
