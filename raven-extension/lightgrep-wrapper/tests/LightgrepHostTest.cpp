@@ -277,6 +277,32 @@ TEST_F(LightgrepHostTest, SearchNtfsResidence) {
 	ASSERT_TRUE(result[0].at("fn") == "resid.txt") << to_string(result) << std::endl << "expected \"resid.txt\"";
 }
 
+TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
+	FilePath key_file = _tmp->path() / "keywords.txt";
+	{
+		std::ofstream f(key_file.string());
+		f << "memkeeper" << std::endl;
+		f << "Microsoft";
+	}
+	FilePath mnt_path = "A:\\";
+	FilePath dev_path = "\\\\.\\A:";
+
+	boost::system::error_code ec;
+	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename(), ec);
+
+	Rows result;
+	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() + "';" };
+	//std::cout << sql << std::endl;
+	osquery::Status	st{ _osq_client->query(sql, result) };
+
+	ASSERT_TRUE(st.ok()) << st.getMessage();
+	//std::cout << to_string(result) << std::endl;
+
+	ASSERT_TRUE(result.size() == 6);
+	ASSERT_TRUE(result[5].at("context") == "memkeeper");
+	ASSERT_TRUE(result[5].at("fn") == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
+}
+
 #elif defined(__linux__)
 
 TEST_F(LightgrepHostTest, SimpleSearch) {

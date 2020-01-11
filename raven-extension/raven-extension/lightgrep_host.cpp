@@ -349,13 +349,33 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 		}
 
 		int err = 0;
+		AnsiString keywords_file;
 		std::vector<std::string> keywords;
-		for (auto const& constraint : constraints.getAll(EQUALS)) {
-			if (!(err = be.AddSearchPattern(constraint.c_str()))) {
-				LOG(ERROR) << "BE_API::AddSearchPattern(" << constraint << ") failed with err " << err;
+		auto const& keywords_request = constraints.getAll(EQUALS);
+		for (auto const& keyword : keywords_request) {
+			auto add_pattern = [this, &keywords, &err, &be](std::string p) -> bool {
+				if (!(err = be.AddSearchPattern(p.c_str()))) {
+					LOG(ERROR) << "BE_API::AddSearchPattern(" << p << ") failed with err " << err;
+					return false;
+				}
+				keywords.push_back(p);
+				return true;
+			};
+			if (fs::exists(keyword, ec)) {
+				if (keywords_request.size() > 1) {
+					LOG(ERROR) << "Only single 'keyword' as file argument is possible.";
+					return res;
+				}
+				std::ifstream f(keyword);
+				for (std::string line; getline(f, line); ) {
+					add_pattern(line);
+				}
+				keywords_file = keyword;
+				break;
+			}
+			if (!add_pattern(keyword)) {
 				return res;
 			}
-			keywords.push_back(constraint);
 		}
 
 		LOG(INFO) << "Will scan " << fld_file << " for " << keywords[0] << "(" << keywords.size() << ")";
@@ -429,7 +449,10 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 				Row	r;
 				r[FLD_FILE] = fld_file.string();
 				r[FLD_OFFSET] = posFull;
-				r[FLD_KEYWORD] = keywords.at(matchedIndex);
+				if (keywords_file.empty())
+					r[FLD_KEYWORD] = keywords.at(matchedIndex);
+				else
+					r[FLD_KEYWORD] = keywords_file;
 				r[FLD_CONTEXT] = to_string(context);
 				res.push_back(r);
 			});
@@ -479,7 +502,10 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 					Row	r;
 					r[FLD_FILE] = fld_file.string();
 					r[FLD_OFFSET] = posFull;
-					r[FLD_KEYWORD] = keywords.at(matchedIndex);
+					if (keywords_file.empty())
+						r[FLD_KEYWORD] = keywords.at(matchedIndex);
+					else
+						r[FLD_KEYWORD] = keywords_file;
 					r[FLD_CONTEXT] = to_string(context);
 					if (f.length()) {
 						r[FLD_FILENAME] = boost::locale::conv::utf_to_utf<char>(f);
@@ -492,7 +518,10 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 					Row	r;
 					r[FLD_FILE] = fld_file.string();
 					r[FLD_OFFSET] = posFull;
-					r[FLD_KEYWORD] = keywords.at(matchedIndex);
+					if (keywords_file.empty())
+						r[FLD_KEYWORD] = keywords.at(matchedIndex);
+					else
+						r[FLD_KEYWORD] = keywords_file;
 					r[FLD_CONTEXT] = to_string(context);
 				});
 			}
