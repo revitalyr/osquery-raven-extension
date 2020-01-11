@@ -308,7 +308,7 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 TEST_F(LightgrepHostTest, SimpleSearch) {
     FilePath mnt_path = _tmp->path() / "mnt";
     FilePath dev_path = _loop_dev;
-    AnsiString keyword = "memkeeper";
+    AnsiString keyword = "memkeep";
 
 	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename());
 
@@ -324,20 +324,49 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	//std::cout << to_string(result) << std::endl;
 
 	ASSERT_TRUE(result.size() == 7);
-	ASSERT_TRUE(result[2].at("context") == "memkeeper");
+	ASSERT_TRUE(result[2].at("context") == "memkeep");
+	ASSERT_TRUE(result[3].at("fn") == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
+}
+
+TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
+	FilePath key_file = _tmp->path() / "keywords.txt";
+	{
+		std::ofstream f(key_file.string());
+		f << "memkeep" << std::endl;
+		f << "linux";
+	}
+    FilePath mnt_path = _tmp->path() / "mnt";
+    FilePath dev_path = _loop_dev;
+
+	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename());
+
+    do_cmd("umount " + mnt_path.string());
+    do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path.string());
+
+	Rows result;
+	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() +"';" };
+	//std::cout << sql << std::endl;
+	osquery::Status	st{ _osq_client->query(sql, result) };
+
+	ASSERT_TRUE(st.ok()) << st.getMessage();
+	//std::cout << to_string(result) << std::endl;
+
+	ASSERT_TRUE(result.size() == 8);
+	ASSERT_TRUE(result[2].at("context") == "linux");
+	ASSERT_TRUE(result[3].at("context") == "memkeep");
 	ASSERT_TRUE(result[3].at("fn") == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 }
 #endif
 
 TEST_F(RavenMemLightgrepTest, LightgrepFileSearch) {
 	Rows result;
-	AnsiString keyword = "memkeeper";
+	AnsiString keyword = "memkeep";
 	AnsiString sql{ "select file,offset,context from lightgrep_host where file='" + _memkeeper_path.string() + "' and keyword='" + keyword + "';" };
 	std::cout << sql << std::endl;
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
-	std::cout << to_string(result) << std::endl;
+	//std::cout << to_string(result) << std::endl;
 
 #ifdef _WIN32
 	ASSERT_TRUE(result.size() == 1);
