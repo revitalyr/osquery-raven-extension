@@ -26,6 +26,7 @@ struct RavenMemLightgrepTest
 	using			CmdStream	= bp::opstream;
 	using			OutStream	= bp::ipstream;
 	using			ClientOSQPtr= std::unique_ptr<osquery::ExtensionManagerClient>;
+	enum class		CheckDiff	{ Yes, No };
 
 	bp::child		_osqueryi;
 	bp::child		_memkeeper;
@@ -51,7 +52,8 @@ struct RavenMemLightgrepTest
 									Pointers const		  &	known);
 	virtual void	query			(AnsiString const	  &	sql, 
 									Pointers const		  &	known, 
-									Rows				  *	result);
+									Rows				  *	result,
+									CheckDiff				check_diff = CheckDiff::Yes);
 
 	static void						clean();
 	static

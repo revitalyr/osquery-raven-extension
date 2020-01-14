@@ -137,33 +137,36 @@ void RavenMemLightgrepTest::test_eq_in(AnsiStringArray const& patterns, AnsiStri
 	}
 }
 
-void RavenMemLightgrepTest::query(AnsiString const& orig_sql, Pointers const& known, Rows *result) {
+void RavenMemLightgrepTest::query(AnsiString const& orig_sql, Pointers const& known, Rows *result, CheckDiff check_diff) {
 	using	Differences = std::vector<void const*>;
 
 	try {
 		TearDownGuard	teardown_guard(*this);
 		AnsiString		sql(orig_sql.substr(0, orig_sql.length() - 1) + " AND " + FLD_HITS + "<=" + to_string(known.size()) + ';');
 		osquery::Status	st{ _osq_client->query(sql, *result) };
-		Pointers		found;
-		Differences		diff;
 
 		LOG(INFO) << sql;
 		ASSERT_TRUE(st.ok()) << st.getMessage();
 		LOG(INFO) << to_string(*result);
 
-		for (auto const& row : *result) {
-			auto const& offset{ row.at("offset") };
-			void const* ptr{ reinterpret_cast<void const*>(std::stoll(offset)) };
-			found.insert(ptr);
+		if (check_diff == CheckDiff::Yes) {
+			Pointers	found;
+			Differences	diff;
+
+			for (auto const& row : *result) {
+				auto const& offset{ row.at(FLD_OFFSET) };
+				void const* ptr{ reinterpret_cast<void const*>(std::stoll(offset)) };
+				found.insert(ptr);
+			}
+
+			ASSERT_GT(found.size(), 0) << "sql: '" << sql << "'";
+
+			std::set_difference(known.begin(), known.end(),
+				found.begin(), found.end(),
+				std::inserter(diff, diff.begin()));
+
+			ASSERT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
 		}
-
-		ASSERT_GT(found.size(), 0) << "sql: '" << sql << "'";
-
-		std::set_difference(known.begin(), known.end(),
-			found.begin(), found.end(),
-			std::inserter(diff, diff.begin()));
-
-		EXPECT_TRUE(diff.empty()) << "diff: " << to_string(diff, ", ");
 	}
 	catch (std::exception const& ex) {
 		FAIL() << "Exception " << typeid(ex).name() << ": " << ex.what();
