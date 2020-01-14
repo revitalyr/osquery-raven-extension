@@ -17,7 +17,7 @@ struct FileMemoryRegionTest
 	TempFile::Ptr	_work_file;
 
 	void			SetUp()	override;
-	void			query(AnsiString const & sql, Pointers const & known, Rows * result) override;
+	void			query(AnsiString const & sql, Pointers const & known, Rows * result, CheckDiff check_diff = CheckDiff::Yes) override;
 };
 
 void FileMemoryRegionTest::SetUp() {
@@ -29,11 +29,11 @@ void FileMemoryRegionTest::SetUp() {
 	}
 }
 
-void FileMemoryRegionTest::query(AnsiString const& sql, Pointers const& known, Rows* result) {
+void FileMemoryRegionTest::query(AnsiString const& sql, Pointers const& known, Rows* result, CheckDiff check_diff) {
 	AnsiString	sql_with_file{ sql, 0, sql.length() - 1 };
 
 	sql_with_file += " AND input_file='" + _work_file->path().string() + "';";
-	RavenMemLightgrepTest::query(sql_with_file, known, result);
+	RavenMemLightgrepTest::query(sql_with_file, known, result, check_diff);
 }
 
 TEST_F(FileMemoryRegionTest, SimpleSearch) {
