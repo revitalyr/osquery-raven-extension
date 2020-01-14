@@ -255,8 +255,8 @@ osquery::Status LightgrepHost::setUp() {
 QueryData LightgrepHost::generate(QueryContext& request) {
 	QueryData res;
 	try {
-		auto const& constraints{ request.constraints[FLD_KEYWORD] };
-		FilePath			fld_file;
+		auto const& patterns{ request.constraints[FLD_KEYWORD] };
+		FilePath	fld_file;
 
 		finder::LightGrepPtr lg(finder::create());
 
@@ -265,7 +265,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 			return res;
 		}
 
-		if (!constraints.exists()) {
+		if (!patterns.exists()) {
 			LOG_ERROR("there are no any text to search");
 			return res;
 		}
@@ -343,12 +343,12 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 
 		int err = 0;
 		std::vector<std::string> keywords;
-		for (auto const& constraint : constraints.getAll(EQUALS)) {
-			if (!(err = be.AddSearchPattern(constraint.c_str()))) {
-				LOG(ERROR) << "BE_API::AddSearchPattern(" << constraint << ") failed with err " << err;
+		for (auto const& pattern : patterns.getAll(EQUALS)) {
+			if (!(err = be.AddSearchPattern(pattern.c_str()))) {
+				LOG(ERROR) << "BE_API::AddSearchPattern(" << pattern << ") failed with err " << err;
 				return res;
 			}
-			keywords.push_back(constraint);
+			keywords.push_back(pattern);
 		}
 
 		LOG(INFO) << "Will scan " << fld_file << " for " << keywords[0] << "(" << keywords.size() << ")";
