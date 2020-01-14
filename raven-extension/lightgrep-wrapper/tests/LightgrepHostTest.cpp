@@ -3,6 +3,7 @@
 
 #include <boost/format.hpp>
 #include <boost/filesystem.hpp>
+#include <boost/range/adaptor/transformed.hpp>
 
 #include "LightgrepHostTest.h"
 #include "lg_tests_utils.h"
@@ -231,60 +232,66 @@ FilePath LightgrepHostTest::mnt_path() const {
 	return "A:\\";
 }
 
+AnsiString LightgrepHostTest::make_sql(AnsiStringArray const& fields, AnsiStringArray const& key_words, AnsiString const & file) {
+	using namespace boost::algorithm;
+	using namespace boost::adaptors;
+	AnsiString		sql{ "select " };
+	
+	sql += join(fields, ",") + " from lightgrep_host where file='" + file + "' and keyword in(";
+	sql += join(key_words | transformed([&sql](auto const& p) { return "'" + p + "'"; }), ",") + ");";
+	return sql;
+}
+
 TEST_F(LightgrepHostTest, SimpleSearch) {
 	using namespace boost::algorithm;
+	using namespace boost::adaptors;
+
 	TearDownGuard	teardown_guard(*this);
-	AnsiStringArray	patterns{ rand_str(15, 12345678901), rand_str(25, 12345678901) };
+	AnsiStringArray	patterns{ rand_str(15, 123), rand_str(25, 1234) };
 	AnsiStringArray	encodings{ u8"UTF-16LE", u8"UTF-32BE", u8"UTF-8" };
-	AnsiString		search_area{ boost::algorithm::join(patterns, " ") };
 	AnsiString		fn{ ::testing::UnitTest::GetInstance()->current_test_info()->name() };
 	FilePath		file_path{ mnt_path() / fn };
-	fs::ofstream	work_file{ file_path };
 	Pointers		pointers;
 	TestParams	  *	test_params;
-	AnsiStringArray	temp;
 	Rows			result;
 	FilePath		dev_path = "\\\\.\\A:";
-	AnsiString		sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword in(" };
-	
-	std::transform(	patterns.begin(), patterns.end(),
-					std::back_inserter(temp),
-					[](auto const& p) { return "'" + p + "'"; });
-	
-	sql += join(temp, ", ") + ");";
+	AnsiString		sql{ make_sql({FLD_FILENAME, FLD_OFFSET, FLD_CONTEXT}, patterns, dev_path.string()) };
 
-	fill_case(patterns, encodings, PatternKind::FixedString, CaseSensitive::Yes, search_area, Automaton::DFA, &test_params);
+	fill_case(patterns, encodings, PatternKind::FixedString, CaseSensitive::Yes, join(patterns, " "), Automaton::DFA, &test_params);
 
-	for (auto const& zone : test_params->_zones) {
-		work_file.write(reinterpret_cast<char const*>(zone._data.begin()), zone._data.size());
+	{
+		fs::ofstream	work_file{ file_path };
 
-		for (auto const& hit : zone._expected_hits) {
-			pointers.insert(reinterpret_cast<Pointers::value_type>(hit.Start));
+		for (auto const& zone : test_params->_zones) {
+			work_file.write(reinterpret_cast<char const*>(zone._data.begin()), zone._data.size());
+
+			for (auto const& hit : zone._expected_hits) {
+				pointers.insert(reinterpret_cast<Pointers::value_type>(hit.Start));
+			}
 		}
 	}
-	work_file.close();
 
-	query(sql, pointers, &result);
+	query(sql, pointers, &result, CheckDiff::No);
 	//std::cout << to_string(result) << std::endl;
 
-	ASSERT_EQ(result[0].at(FLD_FILENAME), fn) << to_string(result) << std::endl << "expected '" << fn << "'";
+	for (auto const& row : result) {
+		ASSERT_EQ(row.at(FLD_FILENAME), fn) << to_string(result) << std::endl << "expected '" << fn << "'";
+	}
 }
 
 TEST_F(LightgrepHostTest, SearchNtfsResidence) {
-	{
-		std::ofstream f("A:\\resid.txt");
-		f << "reside";
-	}
-	Rows result;
-	AnsiString sql{ "select fn from lightgrep_host where file='\\\\.\\A:' and keyword='reside';" };
-	//std::cout << sql << std::endl;
-	osquery::Status	st{ _osq_client->query(sql, result) };
+	Rows		result;
+	FilePath	fn{ "resid.txt" };
+	AnsiString	keyword{ "reside" };
+	AnsiString	sql{ make_sql({FLD_FILENAME}, {keyword}, "\\\\.\\A:") };
 
-	ASSERT_TRUE(st.ok()) << st.getMessage();
+	//std::cout << sql << std::endl;
+	{	fs::ofstream{ "A:\\" / fn } << keyword;	}
+	query(sql, {0}, &result, CheckDiff::No);
 	//std::cout << to_string(result) << std::endl;
 
-	ASSERT_TRUE(result.size() == 1);
-	ASSERT_TRUE(result[0].at("fn") == "resid.txt") << to_string(result) << std::endl << "expected \"resid.txt\"";
+	ASSERT_EQ(result.size(), 1);
+	ASSERT_EQ(result[0].at(FLD_FILENAME), fn) << to_string(result) << std::endl << "expected '" << fn << "'";
 }
 
 #elif defined(__linux__)
@@ -302,7 +309,7 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
     do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path().string());
 
 	Rows result;
-	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + keyword +"';" };
+	AnsiString sql{ make_sql({FLD_FILENAME, FLD_OFFSET, FLD_CONTEXT}, {keyword}, dev_path.string()) };
 	//std::cout << sql << std::endl;
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
@@ -310,15 +317,15 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	//std::cout << to_string(result) << std::endl;
 
 	ASSERT_TRUE(result.size() == 7);
-	ASSERT_TRUE(result[2].at("context") == "memkeeper");
-	ASSERT_TRUE(result[3].at("fn") == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
+	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "memkeeper");
+	ASSERT_TRUE(result[3].at("FLD_FILENAME") == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 }
 #endif
 
-TEST_F(RavenMemLightgrepTest, LightgrepFileSearch) {
+TEST_F(LightgrepHostTest, LightgrepFileSearch) {
 	Rows result;
 	AnsiString keyword = "memkeeper";
-	AnsiString sql{ "select file,offset,context from lightgrep_host where file='" + _memkeeper_path.string() + "' and keyword='" + keyword + "';" };
+	AnsiString sql{ make_sql({FLD_FILE, FLD_OFFSET, FLD_CONTEXT}, {keyword}, _memkeeper_path.string()) };
 	std::cout << sql << std::endl;
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
