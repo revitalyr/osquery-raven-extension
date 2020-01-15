@@ -30,8 +30,10 @@ fi
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget'
-    CC="/usr/local/osquery/bin/clang"
-    CXX="/usr/local/osquery/bin/clang++"
+    if [[ -f "/usr/local/osquery/bin/clang" ]]; then
+        CC="/usr/local/osquery/bin/clang"
+        CXX="/usr/local/osquery/bin/clang++"
+    fi
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -O'
@@ -48,9 +50,11 @@ if [[ "$CMD" == "cleanup" ]]; then
 fi
 
 set -e
-$WGET $ICU_URL
-tar -xzf $ICU
-rm $ICU
+if [[ ! -f $ICU ]]; then
+	$WGET $ICU_URL
+	tar -xzf $ICU
+	rm $ICU
+fi
 
 build_icu() {
     pushd icu/source
