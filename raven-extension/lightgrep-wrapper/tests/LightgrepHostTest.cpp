@@ -322,21 +322,22 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 }
 #endif
 
-TEST_F(LightgrepHostTest, LightgrepFileSearch) {
-	Rows result;
-	AnsiString keyword = "memkeeper";
-	AnsiString sql{ make_sql({FLD_FILE, FLD_OFFSET, FLD_CONTEXT}, {keyword}, _memkeeper_path.string()) };
-	std::cout << sql << std::endl;
-	osquery::Status	st{ _osq_client->query(sql, result) };
-
-	ASSERT_TRUE(st.ok()) << st.getMessage();
-	std::cout << to_string(result) << std::endl;
-
+TEST_F(LightgrepHostTest, FileSearch) {
 #ifdef _WIN32
-	ASSERT_TRUE(result.size() == 1);
+	size_t		expected_cnt{ 1 };
 #elif defined (__linux__)
-	ASSERT_TRUE(result.size() == 5);
+	size_t		expected_cnt{ 5 };
 #endif
-	ASSERT_TRUE(result[0].at("context") == keyword);
-	ASSERT_TRUE(FilePath(result[0].at("file")) == _memkeeper_path);
+	Rows		result;
+	AnsiString	keyword{ "memkeeper" };
+	Pointers	expected;
+	AnsiString	sql{ make_sql({FLD_FILE, FLD_OFFSET, FLD_CONTEXT}, {keyword}, _memkeeper_path.string()) };
+
+	for(size_t i{0}; i < expected_cnt; ++i)
+		expected.insert(reinterpret_cast<void*>(i));
+
+	query(sql, expected, &result, CheckDiff::No);
+
+	ASSERT_TRUE(result[0].at(FLD_CONTEXT) == keyword);
+	ASSERT_TRUE(FilePath(result[0].at(FLD_FILE)) == _memkeeper_path);
 }
