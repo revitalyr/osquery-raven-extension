@@ -211,8 +211,8 @@ void LightgrepHostTest::vdrive(AnsiString const& op) {
 LightgrepHostTest::LightgrepHostTest()
 	: _tmp(TempDir::create("LightgrepHostTest"))
 {
-	TempFile::Ptr vdisk_file{ _tmp->get_file("tmp", "vhd") };
-	prepare_scripts(_tmp->path(), vdisk_file->path().string());
+	_vdisk_file = _tmp->get_file("tmp", "vhd");
+	prepare_scripts(_tmp->path(), _vdisk_file->path().string());
 
 #ifdef __linux__
     _loop_dev = do_cmd("losetup -f", DO_TRIM);
@@ -230,11 +230,14 @@ void LightgrepHostTest::SetUp() {
 #endif
 	if (fs::exists(mnt_path, ec))
 		vdrive("remove");
+	ASSERT_TRUE(!fs::exists(_vdisk_file->path(), ec));
 	vdrive("create");
 }
 
 void LightgrepHostTest::TearDown() {
 	vdrive("remove");
+	boost::system::error_code ec;
+	ASSERT_TRUE(!fs::exists(_vdisk_file->path(), ec));
 	RavenMemLightgrepTest::TearDown();
 }
 
@@ -288,7 +291,11 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	FilePath dev_path = "\\\\.\\A:";
 
 	boost::system::error_code ec;
+	ASSERT_TRUE(!fs::exists(mnt_path / _memkeeper_path.filename(), ec));
 	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename(), ec);
+
+	// let NTFS remove records from $LogFile, so search results will be stable.
+	Sleep(1000);
 
 	Rows result;
 	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() + "';" };
@@ -300,7 +307,7 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 
 	ASSERT_TRUE(result.size() == 6);
 	ASSERT_TRUE(result[5].at("context") == "memkeeper");
-	ASSERT_TRUE(result[5].at("fn") == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
+	ASSERT_TRUE(result[4].at("fn") == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
 }
 
 #elif defined(__linux__)
