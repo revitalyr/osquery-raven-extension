@@ -15,7 +15,8 @@ RUN apt-get update && apt-get install -y \
     clang \
     libc++-dev \
     libc++abi-dev \
-    liblzma-dev
+    liblzma-dev \
+    zlib1g-dev
 # create dev user
 RUN adduser --ingroup sudo --disabled-password --gecos '' dev && \
     mkdir -p /home/dev && \

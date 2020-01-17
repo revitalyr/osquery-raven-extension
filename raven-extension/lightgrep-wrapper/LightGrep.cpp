@@ -96,11 +96,6 @@ namespace finder {
 		try {
 			if (_program) {
 				_vm = VmInterface::create(_program);
-
-#ifdef DEBUGGING_LightGrep
-				_vm->setDebugRange(start_offset, std::distance(start, end));
-#endif //DEBUGGING_LightGrep
-
 				_vm->search(start, end, start_offset, callback_fn, user_data);
 				_vm->closeOut(callback_fn, user_data);
 			}

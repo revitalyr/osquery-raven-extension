@@ -46,7 +46,7 @@ inline AnsiString	to_string(osquery::Row const& v) {
 	AnsiString	result;
 
 	for (auto const& kv : v) {
-		result += (boost::format("'%s' = '%s'") % kv.first % kv.second).str();
+		result += (boost::format(" '%s' = '%s'") % kv.first % kv.second).str();
 	}
 
 	return result;

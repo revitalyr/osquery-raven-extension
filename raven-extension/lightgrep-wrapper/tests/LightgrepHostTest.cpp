@@ -206,8 +206,8 @@ void LightgrepHostTest::vdrive(AnsiString const& op, bool ignore_errors) {
 LightgrepHostTest::LightgrepHostTest()
 	: _tmp(TempDir::create("LightgrepHostTest"))
 {
-	TempFile::Ptr vdisk_file{ _tmp->get_file("tmp", "vhd") };
-	prepare_scripts(_tmp->path(), vdisk_file->path().string());
+	_vdisk_file = _tmp->get_file("tmp", "vhd");
+	prepare_scripts(_tmp->path(), _vdisk_file->path().string());
 
 #ifdef __linux__
     _loop_dev = do_cmd("losetup -f", DO_TRIM);
@@ -217,13 +217,23 @@ LightgrepHostTest::LightgrepHostTest()
 void LightgrepHostTest::SetUp() {
 	RavenMemLightgrepTest::SetUp();
 
-	TearDownGuard	teardown_guard(*this);
-	vdrive("remove", IGNORE_ERRORS);
+	TearDownGuard teardown_guard(*this);
+	boost::system::error_code ec;
+#ifdef _WIN32
+    AnsiString mnt_path = "A:\\";
+#elif defined(__linux__)
+    AnsiString mnt_path = _tmp->path().string() + "/mnt";
+#endif
+	if (fs::exists(mnt_path, ec))
+		vdrive("remove", IGNORE_ERRORS);
+	ASSERT_TRUE(!fs::exists(_vdisk_file->path(), ec));
 	vdrive("create", !IGNORE_ERRORS);
 }
 
 void LightgrepHostTest::TearDown() {
 	vdrive("remove", IGNORE_ERRORS);
+	boost::system::error_code ec;
+	ASSERT_TRUE(!fs::exists(_vdisk_file->path(), ec));
 	RavenMemLightgrepTest::TearDown();
 }
 
@@ -294,6 +304,36 @@ TEST_F(LightgrepHostTest, SearchNtfsResidence) {
 	ASSERT_EQ(result[0].at(FLD_FILENAME), fn) << to_string(result) << std::endl << "expected '" << fn << "'";
 }
 
+TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
+	FilePath key_file = _tmp->path() / "keywords.txt";
+	{
+		std::ofstream f(key_file.string());
+		f << "memkeeper" << std::endl;
+		f << "Microsoft";
+	}
+	FilePath mnt_path = "A:\\";
+	FilePath dev_path = "\\\\.\\A:";
+
+	boost::system::error_code ec;
+	ASSERT_TRUE(!fs::exists(mnt_path / _memkeeper_path.filename(), ec));
+	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename(), ec);
+
+	// let NTFS remove records from $LogFile, so search results will be stable.
+	Sleep(1000);
+
+	Rows result;
+	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() + "';" };
+	std::cout << sql << std::endl;
+	osquery::Status	st{ _osq_client->query(sql, result) };
+
+	ASSERT_TRUE(st.ok()) << st.getMessage();
+	std::cout << to_string(result) << std::endl;
+
+	ASSERT_TRUE(result.size() == 7);
+	ASSERT_TRUE(result[6].at(FLD_CONTEXT) == "memkeeper");
+	ASSERT_TRUE(result[5].at(FLD_FILENAME) == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
+}
+
 #elif defined(__linux__)
 FilePath LightgrepHostTest::mnt_path() const {
 	return _tmp->path() / "mnt";
@@ -301,7 +341,7 @@ FilePath LightgrepHostTest::mnt_path() const {
 
 TEST_F(LightgrepHostTest, SimpleSearch) {
     FilePath dev_path = _loop_dev;
-    AnsiString keyword = "memkeeper";
+    AnsiString keyword = "memkeep";
 
 	fs::copy_file(_memkeeper_path, mnt_path() / _memkeeper_path.filename());
 
@@ -318,11 +358,40 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 
 	ASSERT_TRUE(result.size() == 7);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "memkeeper");
-	ASSERT_TRUE(result[3].at("FLD_FILENAME") == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
+	ASSERT_TRUE(result[3].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
+}
+
+TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
+	FilePath key_file = _tmp->path() / "keywords.txt";
+	{
+		std::ofstream f(key_file.string());
+		f << "memkeep" << std::endl;
+		f << "linux";
+	}
+    FilePath mnt_path = _tmp->path() / "mnt";
+    FilePath dev_path = _loop_dev;
+
+	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename());
+
+    do_cmd("umount " + mnt_path.string());
+    do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path.string());
+
+	Rows result;
+	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() +"';" };
+	//std::cout << sql << std::endl;
+	osquery::Status	st{ _osq_client->query(sql, result) };
+
+	ASSERT_TRUE(st.ok()) << st.getMessage();
+	//std::cout << to_string(result) << std::endl;
+
+	ASSERT_TRUE(result.size() == 8);
+	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "linux");
+	ASSERT_TRUE(result[3].at(FLD_CONTEXT) == "memkeep");
+	ASSERT_TRUE(result[3].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 }
 #endif
 
-TEST_F(LightgrepHostTest, FileSearch) {
+TEST_F(LightgrepHostTest, LightgrepFileSearch) {
 #ifdef _WIN32
 	size_t		expected_cnt{ 1 };
 #elif defined (__linux__)

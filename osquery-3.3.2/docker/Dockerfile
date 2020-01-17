@@ -10,6 +10,7 @@ RUN apt-get update && apt-get install -y \
     python \
     python-dev \
     build-essential \
+    zlib1g-dev \
     curl
 # create dev user
 RUN adduser --ingroup sudo --disabled-password --gecos '' dev && \
