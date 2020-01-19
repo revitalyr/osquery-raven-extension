@@ -4,7 +4,7 @@
 #include "LightGrep.h"
 #include "RavenUtils.h"
 
-#define	DEBUGGING_LightGrep
+//#define	DEBUGGING_LightGrep
 
 #ifdef DEBUGGING_LightGrep
 #	include "utility.h"
