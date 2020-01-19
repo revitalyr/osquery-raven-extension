@@ -18,4 +18,5 @@ protected:
 
 	TempDir::Ptr	_tmp;
     AnsiString      _loop_dev;
+	TempFile::Ptr   _vdisk_file;
 };
