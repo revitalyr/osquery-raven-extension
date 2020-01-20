@@ -19,6 +19,7 @@ include_directories(
   ../common/include
   ../../third-party/icu/icu/include
   ../../third-party/lightgrep/lightgrep/include
+  ../../third-party/boost
 )
 
 if (WIN32)

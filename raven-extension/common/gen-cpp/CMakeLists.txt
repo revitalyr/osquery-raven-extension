@@ -6,6 +6,7 @@ include_directories(
 if (UNIX)
 include_directories(
   /usr/local/osquery/include
+  ../../../third-party/boost
 )
 endif()
 

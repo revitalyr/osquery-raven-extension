@@ -47,6 +47,7 @@ include_directories(
   ../../third-party/lightgrep/lightgrep/include
   ../../third-party/bulk_extractor/be_api
   ../../third-party/tsk/src
+  ../../third-party/boost
 )
 
 if (WIN32)

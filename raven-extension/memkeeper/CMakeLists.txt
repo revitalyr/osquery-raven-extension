@@ -6,6 +6,7 @@ endif()
 
 include_directories(
   ../common/include
+  ../../third-party/boost
 )
 
 add_executable( memkeeper ${memkeeper_SOURCES} )

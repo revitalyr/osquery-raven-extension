@@ -37,6 +37,7 @@ include_directories(
   ../../../third-party/lightgrep/lightgrep/include
   ../../../third-party/icu/icu/source/i18n
   ../../../third-party/gtest/googletest/googletest/include
+  ../../../third-party/boost
   ../../../common/include
   ../../../osquery-3.3.2/osquery/include
   ../../../osquery-3.3.2/osquery
