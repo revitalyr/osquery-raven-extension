@@ -254,7 +254,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			int r = boost::process::system(_path, input_file);
 			if (r) {
 				LOG(ERROR) << "avml reported error " << r << " during memory dump";
-				return Status(Error::avml, "LightgrepMem: avml reported error " + std::to_string(r) + " during memory dump";
+				return Status(Error::avml, "LightgrepMem: avml reported error " + std::to_string(r) + " during memory dump");
 			}
 			LOG(INFO) << "dump created: " << input_file;
 		}
@@ -296,7 +296,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
 			lightgrep_callback._start = start;
 
-			if (lightgrep_callback._err = lg->search(finder::MemoryRegion(static_cast<char*>(data), static_cast<char*>(data) + bytes), 0, lightgrep_callback)) {
+			if ((lightgrep_callback._err = lg->search(finder::MemoryRegion(static_cast<char*>(data), static_cast<char*>(data) + bytes), 0, lightgrep_callback))) {
 				LOG(ERROR) << (*lightgrep_callback._err);
 				return false;
 			}
