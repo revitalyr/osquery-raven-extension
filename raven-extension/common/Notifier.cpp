@@ -110,7 +110,7 @@ Notifier::
 
 void Notifier::
 notify (AnsiString const & text) {
-    LOG(INFO) << "Notifier: " << text;
+    //LOG(INFO) << "Notifier: " << text;
 
     if (_client) {
         try {
@@ -129,7 +129,7 @@ notify (AnsiString const & text) {
             _client->notify(msg);
         }
         catch (std::exception const& ex) {
-            LOG(ERROR) << typeid(ex).name() << ": " << ex.what();
+            //LOG(ERROR) << typeid(ex).name() << ": " << ex.what();
             if (_conduct == Conduct::StopOnFailure) {
                 _client.reset();
             }

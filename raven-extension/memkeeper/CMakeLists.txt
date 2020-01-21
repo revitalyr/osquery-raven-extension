@@ -10,3 +10,11 @@ include_directories(
 )
 
 add_executable( memkeeper ${memkeeper_SOURCES} )
+
+if (UNIX)
+target_link_libraries( memkeeper
+  dl
+  pthread
+  rt
+)
+endif()

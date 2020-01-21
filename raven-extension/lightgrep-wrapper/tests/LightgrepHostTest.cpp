@@ -237,11 +237,6 @@ void LightgrepHostTest::TearDown() {
 	RavenMemLightgrepTest::TearDown();
 }
 
-#ifdef _WIN32
-FilePath LightgrepHostTest::mnt_path() const {
-	return "A:\\";
-}
-
 AnsiString LightgrepHostTest::make_sql(AnsiStringArray const& fields, AnsiStringArray const& key_words, AnsiString const & file) {
 	using namespace boost::algorithm;
 	using namespace boost::adaptors;
@@ -250,6 +245,11 @@ AnsiString LightgrepHostTest::make_sql(AnsiStringArray const& fields, AnsiString
 	sql += join(fields, ",") + " from lightgrep_host where file='" + file + "' and keyword in(";
 	sql += join(key_words | transformed([&sql](auto const& p) { return "'" + p + "'"; }), ",") + ");";
 	return sql;
+}
+
+#ifdef _WIN32
+FilePath LightgrepHostTest::mnt_path() const {
+	return "A:\\";
 }
 
 TEST_F(LightgrepHostTest, SimpleSearch) {

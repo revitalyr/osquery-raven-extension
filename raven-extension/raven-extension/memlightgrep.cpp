@@ -20,7 +20,9 @@ using namespace osquery;
 using boost::system::error_code;
 
 namespace {
+#ifdef DUMP_PROCESS
 	raven_ipc_ns::Notifier	gNotifier(raven_ipc_ns::Notifier::Conduct::StopOnFailure);
+#endif
 
 	constexpr std::size_t operator""_kB(unsigned long long v) {
 		return 1024u * v;
@@ -133,7 +135,9 @@ Status LightgrepMem::setUp() {
             return Status(Error::cannot_install_driver, "cannot install kernel extension");
         }
 #endif
+#ifdef DUMP_PROCESS
 		gNotifier.notify("lightgrep_mem_extension started");
+#endif
 	}
 	catch (std::exception const& ex) {
 		std::ostringstream	msg;
@@ -148,7 +152,9 @@ Status LightgrepMem::setUp() {
 void LightgrepMem::tearDown() {
 	LOG(INFO) << "LightgrepMem shutdown";
 	try {
+#ifdef DUMP_PROCESS
 		gNotifier.notify("lightgrep_mem_extension shutdown");
+#endif
 #if defined(_WIN32) || defined(__APPLE__)
 		UninstallDriver();
 	#endif
@@ -164,8 +170,9 @@ void LightgrepMem::tearDown() {
 }
 
 TableColumns LightgrepMem::columns() const {
+#ifdef DUMP_PROCESS
 	gNotifier.notify("LightgrepMem::columns");
-
+#endif
 	return {
 		std::make_tuple(FLD_OFFSET,		UNSIGNED_BIGINT_TYPE,	ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_KEYWORD,	TEXT_TYPE,				ColumnOptions::DEFAULT),
@@ -309,17 +316,16 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		}
 		else {
 #if defined(_WIN32)
-			if (strcmp(CMAKE_INTDIR, "Release") == 0) {
-				LOG(ERROR) << "Live memory dump!";
-				if (!DumpMemoryToCallback(ram_callback)) {
-					return Status(Error::dump_memory, "LightgrepMem: can't dump memory on live system!");
-				}
+#ifndef DUMP_PROCESS
+			LOG(ERROR) << "Live memory dump!";
+			if (!DumpMemoryToCallback(ram_callback)) {
+				return Status(Error::dump_memory, "LightgrepMem: can't dump memory on live system!");
 			}
-			else {
-				if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-					return Status(Error::dump_memory, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
-				}
+#else
+			if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+				return Status(Error::dump_memory, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
 			}
+#endif
 #elif defined(__APPLE__)
 #ifndef DUMP_PROCESS
 			if (!DumpMemoryToCallback(ram_callback)) {

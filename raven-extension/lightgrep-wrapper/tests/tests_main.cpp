@@ -21,7 +21,9 @@ int main(int argc, char* argv[]) {
 	ExitCode	result{ ExitCode::Unexpected };
 
 	try {
+#ifdef _WIN32
 		_CrtSetDbgFlag(_CRTDBG_CHECK_ALWAYS_DF);
+#endif
 		if (FLAGS_logtostderr) {
 			FLAGS_logtostderr = false;
 			LOG(WARNING) << "'--logtostderr=true' prevents logging to file";
