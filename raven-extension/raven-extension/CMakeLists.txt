@@ -52,7 +52,7 @@ include_directories(
 
 if (WIN32)
   add_compile_definitions(
-      DUMP_PROCESS="memkeeper.exe"
+      $<$<CONFIG:RelWithDebInfo>:DUMP_PROCESS="memkeeper.exe">
   )
   include_directories(
     ../../third-party/icu/icu/include
