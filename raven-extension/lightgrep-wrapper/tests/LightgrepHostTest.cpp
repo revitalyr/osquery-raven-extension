@@ -323,11 +323,11 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 
 	Rows result;
 	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() + "';" };
-	std::cout << sql << std::endl;
+	//std::cout << sql << std::endl;
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
-	std::cout << to_string(result) << std::endl;
+	//std::cout << to_string(result) << std::endl;
 
 	ASSERT_TRUE(result.size() == 7);
 	ASSERT_TRUE(result[6].at(FLD_CONTEXT) == "memkeep");
