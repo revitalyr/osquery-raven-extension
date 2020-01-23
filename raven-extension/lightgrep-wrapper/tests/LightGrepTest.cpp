@@ -194,7 +194,6 @@ void fill_case(	AnsiStringArray const& str_patterns,
 				auto		keyword_ind	{ uint32_t(pat_no * encodings_cnt + enc_no) };
 
 				zones[enc_no]._expected_hits.push_back({ start, end, keyword_ind});
-				LOG(INFO) << "'" << zone._encoding << "' _expected_hits: " << zones[enc_no]._expected_hits.back();
 				ASSERT_TRUE(U_SUCCESS(status)) << "re.start fail: " << u_errorName(status);
 			}
 		}
@@ -202,7 +201,7 @@ void fill_case(	AnsiStringArray const& str_patterns,
 }
 
 struct ParamHelper {
-	void	generate() {
+	ParamHelper() {
 		AnsiStringArray		encodings{ u8"UTF-8", u8"UTF-16LE", u8"ASCII", u8"UTF-32BE" };
 		AnsiStringArray		simple_strings{ u8"123", u8"abc", u8"ABC" };
 		AnsiString			simple_region{ u8"***** 123 abc ABC aBc *****" };
@@ -231,9 +230,6 @@ struct ParamHelper {
 		std::stringstream	ss;
 		TestParams const  & param { info.param };
 		auto const		  &	p{ param._patterns[0]};
-
-		if(g_params.empty())
-			generate();
 
 		ss << to_string(p._kind) << "_" << to_string(param._automaton_kind) << "_" << to_string(p._case_sensitive) << "_" << to_string(p._pattern) << "_" << g_count++;
 

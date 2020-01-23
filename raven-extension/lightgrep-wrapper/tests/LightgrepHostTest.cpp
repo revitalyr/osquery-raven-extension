@@ -308,7 +308,7 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	FilePath key_file = _tmp->path() / "keywords.txt";
 	{
 		std::ofstream f(key_file.string());
-		f << "memkeeper" << std::endl;
+		f << "memkeep" << std::endl;
 		f << "Microsoft";
 	}
 	FilePath mnt_path = "A:\\";
@@ -323,14 +323,14 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 
 	Rows result;
 	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() + "';" };
-	std::cout << sql << std::endl;
+	//std::cout << sql << std::endl;
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
-	std::cout << to_string(result) << std::endl;
+	//std::cout << to_string(result) << std::endl;
 
 	ASSERT_TRUE(result.size() == 7);
-	ASSERT_TRUE(result[6].at(FLD_CONTEXT) == "memkeeper");
+	ASSERT_TRUE(result[6].at(FLD_CONTEXT) == "memkeep");
 	ASSERT_TRUE(result[5].at(FLD_FILENAME) == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
 }
 
@@ -356,8 +356,8 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//std::cout << to_string(result) << std::endl;
 
-	ASSERT_TRUE(result.size() == 7);
-	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "memkeeper");
+	ASSERT_TRUE(result.size() == 8);
+	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "memkeep");
 	ASSERT_TRUE(result[3].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 }
 
@@ -384,7 +384,7 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//std::cout << to_string(result) << std::endl;
 
-	ASSERT_TRUE(result.size() == 8);
+	ASSERT_TRUE(result.size() == 9);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "linux");
 	ASSERT_TRUE(result[3].at(FLD_CONTEXT) == "memkeep");
 	ASSERT_TRUE(result[3].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
@@ -398,7 +398,7 @@ TEST_F(LightgrepHostTest, LightgrepFileSearch) {
 	size_t		expected_cnt{ 5 };
 #endif
 	Rows		result;
-	AnsiString	keyword{ "memkeeper" };
+	AnsiString	keyword{ "memkeep" };
 	Pointers	expected;
 	AnsiString	sql{ make_sql({FLD_FILE, FLD_OFFSET, FLD_CONTEXT}, {keyword}, _memkeeper_path.string()) };
 
