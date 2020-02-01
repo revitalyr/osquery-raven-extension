@@ -37,6 +37,7 @@ build_osquery() {
     git clone $URL -b master osquery_trunc
     pushd osquery_trunc
     git checkout $REV
+    patch -p1 < ../issue6107.patch
     cp -rf ../tools/*       tools
     cp -rf ../mode/*        mode
     cp -rf ../osquery/*     osquery

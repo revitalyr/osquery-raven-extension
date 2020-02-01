@@ -14,10 +14,15 @@ if "%CMD%"=="build" (goto build)
 if "%CMD%"=="cleanup" (goto cleanup)
 
 :build
+set mypath=%~dp0
+set path=%mypath%\..\bin-utils;C:\Program Files\Git\cmd;%path%
+
 git clone %URL% -b master osquery_trunc
 
 pushd osquery_trunc
 git checkout %REV%
+dos2unix ..\*.patch
+patch -p1 < ..\issue6107.patch
 
 xcopy /Y /S ..\tools       tools
 xcopy /Y /S ..\mode        mode
@@ -36,6 +41,7 @@ popd
 
 mkdir tools\buckconfigs\windows-x86_64\toolchain
 powershell.exe -NoProfile -ExecutionPolicy Bypass tools\generate_buck_config.ps1 -VsInstall '%VS160COMNTOOLS%\..\..\' -VcToolsVersion '' -Python3Path 'C:\Python36\python.exe' -BuckConfigRoot .\tools\buckconfigs\
+if %ERRORLEVEL% neq 0 (exit 1)
 
 buck build @mode/windows-x86_64/release //osquery:osqueryd
 if %ERRORLEVEL% neq 0 (exit 1)
