@@ -73,6 +73,7 @@ rm -f $SLEUTHKIT.tar.gz
 mv sleuthkit-$SLEUTHKIT src
 
 patch -p1 < exfat_times.patch
+patch -p1 < c4703.patch
 cp tsk_incs.h src/tsk/
 
 if [[ -n "$FETCH_ONLY" ]]; then

@@ -38,6 +38,7 @@ rmdir /S /Q sleuthkit-%SLEUTHKIT%
 del /Q %SLEUTHKIT%.tar
 
 patch -p1 < exfat_times.patch
+patch -p1 < c4703.patch
 copy tsk_incs.h src\tsk\
 
 if defined FETCH_ONLY (
