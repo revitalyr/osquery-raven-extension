@@ -1,5 +1,18 @@
+diff --git a/osquery/extensions/impl_thrift.cpp b/osquery/extensions/impl_thrift.cpp
+index d8a0603f..f1dd83cf 100644
+--- a/osquery/extensions/impl_thrift.cpp
++++ b/osquery/extensions/impl_thrift.cpp
+@@ -488,7 +488,7 @@ Status ExtensionManagerClient::query(const std::string& sql, QueryData& qd) {
+     qd.push_back(row);
+   }
+
+-  return Status::success();
++  return Status(er.status.code, er.status.message);
+ }
+
+ Status ExtensionManagerClient::getQueryColumns(const std::string& sql,
 diff --git a/osquery/sql/virtual_table.cpp b/osquery/sql/virtual_table.cpp
-index d18b846f..d7899c4d 100644
+index d18b846f..2c998945 100644
 --- a/osquery/sql/virtual_table.cpp
 +++ b/osquery/sql/virtual_table.cpp
 @@ -1003,7 +1003,11 @@ static int xFilter(sqlite3_vtab_cursor* pVtabCursor,
@@ -14,5 +27,4 @@ index d18b846f..d7899c4d 100644
 +    }
      pCur->rows = tableRowsFromQueryData(std::move(qd));
    }
-
 
