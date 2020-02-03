@@ -54,13 +54,6 @@ CharBuffer	UniConv::fromUTF8(AnsiString const& str) const {
 	return fromUNI(UnicodeString::fromUTF8(str));
 }
 
-CharBuffer UniConv::fromUTF16LE(WideString const& str) const {
-	if (encoding_is("UTF-16LE"))
-		return CharBuffer(str.begin(), str.end());
-
-	return fromUNI(UnicodeString(reinterpret_cast<const char*>(str.data()), str.length() * sizeof(WideString::value_type), "UTF-16LE"));
-}
-
 void UniConv::throw_if_err(UErrorCode err) const {
 	if (!U_SUCCESS(err))
 		throw std::runtime_error(u_errorName(err));

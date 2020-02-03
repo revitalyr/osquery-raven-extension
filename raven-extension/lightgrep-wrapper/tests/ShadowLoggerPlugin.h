@@ -1,7 +1,8 @@
 //ShadowLoggerPlugin.h
 #pragma once
 
-#include <osquery/sdk.h>
+#include <osquery/sdk/sdk.h>
+#include <osquery/core/plugins/logger.h>
 
 namespace osquery_ext {
 	using namespace osquery;

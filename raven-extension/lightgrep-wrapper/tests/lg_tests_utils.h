@@ -6,7 +6,7 @@
 #include <boost/format.hpp>
 #include <boost/algorithm/string.hpp>
 
-#include <osquery/sdk.h>
+#include <osquery/sdk/sdk.h>
 
 #include "LightGrep.h"
 

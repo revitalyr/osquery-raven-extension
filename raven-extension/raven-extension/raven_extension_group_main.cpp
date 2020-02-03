@@ -1,9 +1,10 @@
 #include "stdafx.h"
 
 #include <stdlib.h>
-
 #include <boost/thread.hpp>
+
 #include <osquery/sql/sqlite_util.h>
+#include <osquery/system.h>
 
 #include "memlightgrep.h"
 #include "quick_hash.h"
@@ -22,7 +23,7 @@ void cleanup()
 }
 
 int main(int argc, char* argv[]) {
-	osquery::Initializer runner(argc, argv, ToolType::EXTENSION);
+	Initializer runner(argc, argv, ToolType::EXTENSION);
 
 #ifdef _DEBUG
 	if (FLAGS_logtostderr) {
@@ -42,7 +43,7 @@ int main(int argc, char* argv[]) {
 	LOG(INFO) << "lightgrep_mem_extension started";
 
 	// Finally wait for a signal / interrupt to shutdown.
-	runner.waitForShutdown();
+	Initializer::waitThenShutdown();
 
 	return 0;
 }

@@ -5,7 +5,9 @@
 #include <sstream>
 
 #include <boost/core/noncopyable.hpp>
-#include <osquery/sdk.h>
+
+#include <osquery/sdk/sdk.h>
+#include <osquery/filesystem/filesystem.h>
 
 #include "TestEnv.h"
 

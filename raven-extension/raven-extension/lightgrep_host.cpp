@@ -27,6 +27,9 @@
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/locale.hpp>
 
+#include <osquery/sql/dynamic_table_row.h>
+#include <osquery/core/sql/table_row.h>
+
 using namespace osquery;
 
 #define	LOG_ERROR(msg)	(LOG(ERROR) << msg);
@@ -252,8 +255,8 @@ osquery::Status LightgrepHost::setUp() {
     return Status();
 }
 
-QueryData LightgrepHost::generate(QueryContext& request) {
-	QueryData res;
+TableRows LightgrepHost::generate(QueryContext& request) {
+	TableRows res;
 	try {
 		auto const& patterns{ request.constraints[FLD_KEYWORD] };
 		FilePath	fld_file;
@@ -439,7 +442,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 		if (!device) {
 			beResults.for_each_row([&](std::string const& posFull, size_t matchedIndex, std::vector<char> const& data, std::vector<char> const& context) {
 				//LOG(INFO) << (const char*)posFull.data() << ", " << matchedIndex << ", \"" << to_string(data) << "\", \"" << to_string(context) << "\"\n";
-				Row	r;
+				auto r = make_table_row();
 				r[FLD_FILE] = fld_file.string();
 				r[FLD_OFFSET] = posFull;
 				if (keywords_file.empty())
@@ -493,7 +496,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 					if (i > 0) {
 						f = beResults.get_path(i);
 					}
-					Row	r;
+					auto r = make_table_row();
 					r[FLD_FILE] = fld_file.string();
 					r[FLD_OFFSET] = posFull;
 					if (keywords_file.empty())
@@ -510,7 +513,7 @@ QueryData LightgrepHost::generate(QueryContext& request) {
 			} else {
 				//LOG(INFO) << "offset, matched index, matched text, context\n";
 				beResults.for_each_row([&](std::string const& posFull, size_t matchedIndex, std::vector<char> const& data, std::vector<char> const& context) {
-					Row	r;
+					auto r = make_table_row();
 					r[FLD_FILE] = fld_file.string();
 					r[FLD_OFFSET] = posFull;
 					if (keywords_file.empty())

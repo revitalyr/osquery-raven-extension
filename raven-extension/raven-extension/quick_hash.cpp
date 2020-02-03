@@ -1,7 +1,8 @@
 #include "stdafx.h"
 
-#include <osquery/sdk.h>
-#include <osquery/system.h>
+#include <osquery/sdk/sdk.h>
+#include <osquery/filesystem/filesystem.h>
+#include <osquery/sql/dynamic_table_row.h>
 
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
@@ -60,11 +61,11 @@ std::string quick_hash(const std::string& path) {
 void genHashForFile(const std::string& path,
 	const std::string& dir,
 	QueryContext& context,
-	QueryData& results) {
+	TableRows& results) {
 	// Must provide the path, filename, directory separate from boost path->string
 	// helpers to match any explicit (query-parsed) predicate constraints.
-	Row r;
 
+	auto r = make_table_row();
 	r["path"] = path;
 	r["directory"] = dir;
 	r["qh"] = quick_hash(path);
@@ -92,8 +93,8 @@ void expandFSPathConstraints(QueryContext& context,
 	}));
 }
 
-QueryData QuickHash::generate(QueryContext& request) {
-	QueryData results;
+TableRows QuickHash::generate(QueryContext& request) {
+	TableRows results;
 	boost::system::error_code ec;
 
 	// The query must provide a predicate with constraints including path or

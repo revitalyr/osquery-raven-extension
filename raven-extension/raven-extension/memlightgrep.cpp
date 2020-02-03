@@ -1,7 +1,9 @@
 #include "stdafx.h"
 
-#include <osquery/sdk.h>
-#include <osquery/system.h>
+#include <osquery/sdk/sdk.h>
+#include <osquery/filesystem/filesystem.h>
+#include <osquery/sql/dynamic_table_row.h>
+#include <osquery/core/sql/table_row.h>
 
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
@@ -184,6 +186,43 @@ TableColumns LightgrepMem::columns() const {
 	};
 }
 
+QueryContext getContextFromRequest_(const PluginRequest& request) {
+	QueryContext context;
+	if (request.count("context") == 0) {
+		return context;
+	}
+
+	auto doc = JSON::newObject();
+	doc.fromString(request.at("context"));
+	if (doc.doc().HasMember("colsUsed")) {
+		UsedColumns colsUsed;
+		for (const auto& columnName : doc.doc()["colsUsed"].GetArray()) {
+			colsUsed.insert(columnName.GetString());
+		}
+		context.colsUsed = colsUsed;
+	}
+	if (doc.doc().HasMember("colsUsedBitset")) {
+		context.colsUsedBitset = doc.doc()["colsUsedBitset"].GetUint64();
+	}
+	else if (context.colsUsed) {
+		//context.colsUsedBitset = usedColumnsToBitset(*context.colsUsed);
+	}
+
+	if (!doc.doc().HasMember("constraints") ||
+		!doc.doc()["constraints"].IsArray()) {
+		return context;
+	}
+
+	// Set the context limit and deserialize each column constraint list.
+	for (const auto& constraint : doc.doc()["constraints"].GetArray()) {
+		auto column_name = constraint["name"].GetString();
+		context.constraints[column_name].deserialize(constraint);
+	}
+
+	return context;
+}
+
+
 Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response) {
 	response.clear();
 
@@ -194,9 +233,8 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 	if (request.at("action") != "generate")
 		return Status(Error::bad_action, "LightgrepMem: unsupported action");
 
-	QueryContext	context;
-
-	setContextFromRequest(request, context);
+	auto context = getContextFromRequest_(request);
+	TableRows res;
 
 	try {
 		auto const			  &	keywords{ context.constraints[FLD_KEYWORD] };
@@ -263,11 +301,11 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			UINT64			  _start = 0;
 			ErrorInfo::Ptr	  _err;
 			size_t			  _encodings_cnt;
-			QueryData		& _res;
+			TableRows		& _res;
 			finder::Patterns& _patterns;
 			FilePath		& _input_file;
 
-			LGCB(QueryData& res, finder::Patterns& patterns, FilePath& input_file, size_t encodings_cnt)
+			LGCB(TableRows& res, finder::Patterns& patterns, FilePath& input_file, size_t encodings_cnt)
 				: _res{ res }
 				, _patterns{ patterns }
 				, _input_file{ input_file } 
@@ -277,8 +315,8 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
 				using namespace		finder;
 				PatternDef const  &	pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
-				Row					row;
 
+				auto row = make_table_row();
 				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
 				row[FLD_CONTEXT] = raven_utils_ns::hexdump(reinterpret_cast<char const *>(region.begin()) + start, end - start, _start + start);
 				row[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
@@ -289,9 +327,9 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 
 				_res.push_back(row);
 
-				LOG(INFO) << "Row: '" << to_string(row) << "'";
+				//LOG(INFO) << "Row: '" << to_string(*row) << "'";
 			}
-		} lightgrep_callback{ response, patterns, input_file, encodings.size() };
+		} lightgrep_callback{ res, patterns, input_file, encodings.size() };
 
 		auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
 			lightgrep_callback._start = start;
@@ -342,6 +380,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			}
 #endif
 		}
+		response = tableRowsToPluginResponse(res);
 	}
 	catch (std::exception const& ex) {
 		std::ostringstream	msg;

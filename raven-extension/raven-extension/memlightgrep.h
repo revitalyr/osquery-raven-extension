@@ -2,8 +2,8 @@
 
 #include <boost/dll.hpp>
 
-#include <osquery/sdk.h>
-#include <osquery/system.h>
+#include <osquery/sdk/sdk.h>
+#include <osquery/filesystem/filesystem.h>
 
 #include "LightGrep.h"
 #include "fields_names.h"

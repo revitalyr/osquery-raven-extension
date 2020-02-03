@@ -324,7 +324,7 @@ TEST_F(RavenMemLightgrepTest, ReportBadSyntaxSQL) {
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
 	ASSERT_FALSE(st.ok());
-	ASSERT_EQ("Error running query: near \"garbage\": syntax error", st.getMessage());
+	ASSERT_EQ("near \"garbage\": syntax error", st.getMessage());
 }
 
 void RavenMemLightgrepTest::compare_qh(FilePath const& f, std::string qh) {

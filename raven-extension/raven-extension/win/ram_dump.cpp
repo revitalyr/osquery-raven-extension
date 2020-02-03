@@ -1,7 +1,7 @@
 #include "stdafx.h"
 
-#include <osquery/sdk.h>
-#include <osquery/system.h>
+#include <osquery/sdk/sdk.h>
+#include <osquery/filesystem/filesystem.h>
 
 #include <Psapi.h>
 

@@ -1,6 +1,8 @@
 //ShadowLoggerPlugin.cpp
 #include "tests_pch.h"
 
+#include <osquery/system.h>
+
 #include "ShadowLoggerPlugin.h"
 
 using osquery_ext::ShadowLoggerPlugin;
