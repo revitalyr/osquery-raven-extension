@@ -9,6 +9,14 @@ set(OSQUERY_OUTDIR ${OSQUERY_DIR}/buck-out/release/gen)
 set(3RDPARTY_DIR ${PROJECT_SOURCE_DIR}/../third-party)
 
 if (WIN32)
+  set(OS windows)
+elseif(UNIX AND NOT APPLE)
+  set(OS linux)
+elseif(APPLE)
+  set(OS macosx)
+endif()
+
+if (WIN32)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   set(CMAKE_CXX_FLAGS "/EHsc")
   add_compile_definitions(
@@ -33,8 +41,8 @@ if (WIN32)
 
 elseif(UNIX)
   set(CMAKE_POSITION_INDEPENDEND_CODE ON)
-  set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS} -std=c++14 -stdlib=libc++ -L/usr/local/osquery/lib /usr/local/osquery/lib/libaws-cpp-sdk-core.a /usr/local/osquery/lib/libzstd.a")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14 -stdlib=libc++ -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64 -I/usr/local/osquery/include")
+  set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS} -std=c++14 -stdlib=libc++")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14 -stdlib=libc++ -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64")
   add_compile_definitions(
     OSQUERY_BUILD_PLATFORM=ubuntu
     OSQUERY_BUILD_DISTRO=disco
@@ -43,10 +51,18 @@ elseif(UNIX)
   if (ADDRESS_SANITIZER)
       set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -O1 -fno-omit-frame-pointer -g")
   endif()
+  include_directories(
+      ${OSQUERY_DIR}/third-party/boost
+      ${OSQUERY_OUTDIR}/third-party/thrift/thrift_0.11.0_linux-x86_64_header_dir/include
+      ${OSQUERY_OUTDIR}/third-party/glog/glog_0.3.5_linux-x86_64_header_dir/include
+  )
+  link_directories(
+      ${OSQUERY_DIR}/third-party/boost/lib/lin/x64
+  )
 endif()
 if (UNIX AND NOT APPLE)
-  set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS} -static-libstdc++ -rtlib=compiler-rt -fuse-ld=lld /usr/local/osquery/lib/libc++abi.a /usr/local/osquery/lib/libunwind.a")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I/usr/local/osquery/include/c++/v1 -I/usr/local/osquery/legacy/include -I/usr/local/osquery/lib/clang/4.0.0/include")
+  set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS}")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 endif()
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")
 set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")

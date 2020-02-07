@@ -24,7 +24,6 @@ for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api) do (
 exit /b 0
 
 :cleanup
-rem own boost disabled while using osquery v3.3.2 (using choco boost)
 for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api) do (
 	pushd %%x
 	cmd /c build.bat cleanup

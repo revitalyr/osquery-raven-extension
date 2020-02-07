@@ -28,13 +28,12 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     exit -1
 fi
 
-CXXFLAGS="-fPIC -I/usr/local/osquery/include -std=c++14 -stdlib=libc++"
+CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++ -I$CWD/../../osquery/osquery_trunc/third-party/boost"
 
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget -q -O'
-    CXX="/usr/local/osquery/bin/clang++"
-    CXXFLAGS+=" -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/include/c++/v1 -static"
+    CXX="clang++"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -o'
@@ -71,7 +70,7 @@ build_lightgrep() {
      ICU_CFLAGS="-I$CWD/../icu/icu/source/common" \
      ICU_LIBS="$CWD/../icu/icu/source/linux_build/lib/libicuuc.a $CWD/../icu/icu/source/linux_build/lib/libicudata.a" \
     ./configure --enable-static --disable-shared \
-        --with-boost-libdir=/usr/local/osquery/lib && \
+        --with-boost-libdir=$CWD/../../osquery/osquery_trunc/third-party/boost/lib/lin/x64 && \
     make src/lib/liblightgrep.la
     popd
 }

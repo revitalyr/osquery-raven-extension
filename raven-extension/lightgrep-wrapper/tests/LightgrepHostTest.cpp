@@ -356,7 +356,7 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//std::cout << to_string(result) << std::endl;
 
-	ASSERT_TRUE(result.size() == 8);
+	ASSERT_TRUE(result.size() == 9);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "memkeep");
 	ASSERT_TRUE(result[3].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 }
@@ -384,10 +384,10 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//std::cout << to_string(result) << std::endl;
 
-	ASSERT_TRUE(result.size() == 9);
+	ASSERT_TRUE(result.size() == 13);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "linux");
-	ASSERT_TRUE(result[3].at(FLD_CONTEXT) == "memkeep");
-	ASSERT_TRUE(result[3].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
+	ASSERT_TRUE(result[7].at(FLD_CONTEXT) == "memkeep");
+	ASSERT_TRUE(result[7].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 }
 #endif
 

@@ -8,8 +8,7 @@ include_directories(
 )
 elseif (UNIX)
 include_directories(
-  /usr/local/osquery/include
-  ../../third-party/boost
+  "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_linux-x86_64_header_dir/include"
 )
 endif()
 

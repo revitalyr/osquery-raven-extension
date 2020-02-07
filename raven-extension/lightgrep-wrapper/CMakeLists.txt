@@ -7,7 +7,6 @@ if (WIN32)
   )
 elseif (UNIX)
   link_directories(
-    /usr/local/osquery/lib
     ../../third-party/lightgrep/lightgrep/src/lib/.libs
     ../../third-party/icu/icu/source/linux_build/lib
   )
@@ -25,9 +24,5 @@ include_directories(
 if (WIN32)
   add_compile_definitions(
 	  $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
-  )
-elseif (UNIX)
-  include_directories(
-    /usr/local/osquery/include
   )
 endif()

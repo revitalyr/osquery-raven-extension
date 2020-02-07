@@ -27,13 +27,12 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     exit -1
 fi
 
-CXXFLAGS="-fPIC -I/usr/local/osquery/include -std=c++14 -stdlib=libc++"
+CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++"
 
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget -q -O'
-    CXX="/usr/local/osquery/bin/clang++"
-    CXXFLAGS+=" -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/Cellar/libcpp/6.0.0_201/include/c++/v1 -I/usr/local/osquery/Cellar/gcc/5.4.0_202/include/c++/5.4.0/x86_64-unknown-linux-gnu -L/usr/local/osquery/lib"
+    CXX="clang++"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -o'

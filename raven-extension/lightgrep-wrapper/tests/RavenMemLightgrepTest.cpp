@@ -13,6 +13,9 @@
 #include <boost/process/search_path.hpp>
 #include <boost/dll.hpp>
 #include <boost/format.hpp>
+#include <boost/algorithm/hex.hpp>
+
+#include <openssl/md5.h>
 
 #include "memlightgrep.h"
 #include "lg_tests_utils.h"
@@ -340,24 +343,17 @@ void RavenMemLightgrepTest::compare_qh(FilePath const& f, std::string qh) {
 	ASSERT_TRUE(result[0].at("qh") == qh) << to_string(result) << std::endl << "expected qh: " << qh;
 }
 
-#include <boost/uuid/detail/md5.hpp>
-#include <boost/algorithm/hex.hpp>
-
-using boost::uuids::detail::md5;
-
-std::string digest_string(md5::digest_type const& digest)
+std::string digest_string(unsigned char* charDigest)
 {
-	const auto charDigest = reinterpret_cast<const char*>(&digest);
 	std::string result;
-	boost::algorithm::hex_lower(charDigest, charDigest + sizeof(md5::digest_type), std::back_inserter(result));
+	boost::algorithm::hex_lower(charDigest, charDigest + MD5_DIGEST_LENGTH, std::back_inserter(result));
 	return result;
 }
 
 std::string qh(FilePath const& fp) {
-	md5 hash;
-	md5::digest_type digest;
-
+    MD5_CTX md5ctx;
 	boost::system::error_code ec;
+
 	size_t file_size = (size_t)fs::file_size(fp, ec);
 	if (file_size > QH_DATA_LEN)
 		file_size = QH_DATA_LEN;
@@ -366,16 +362,22 @@ std::string qh(FilePath const& fp) {
 	if (!f.is_open()) {
 		return "";
 	}
-	std::vector<char> buf(file_size, '\0');
-	f.read(buf.data(), file_size);
-	if (!f && !f.eof()) {
-		return "";
-	}
-	if (file_size) {
-		hash.process_bytes(buf.data(), file_size);
-	}
 
-	hash.get_digest(digest);
+    MD5_Init(&md5ctx);
+	std::vector<char> buf(file_size, '\0');
+    auto readed = 0;
+    do {
+        f.read(&buf[readed], file_size - readed);
+        if (!f && !f.eof()) {
+            return "";
+        }
+        readed += f.gcount();
+    } while (readed != file_size);
+
+	MD5_Update(&md5ctx, buf.data(), file_size);
+
+    unsigned char digest[MD5_DIGEST_LENGTH];
+    MD5_Final(digest, &md5ctx);
 	return digest_string(digest);
 }
 

@@ -2,16 +2,22 @@
 BUILD=${1-Release}
 echo "Configuring $BUILD"
 
+CMAKE_CXX_COMPILER="clang++"
+
 # add
 # -DADDRESS_SANITIZER=1 \
 # to compile with address sanitizer option.
 
 if [[ -n "$OSQUERY_TOOLCHAIN_SYSROOT" ]]; then
+    echo "Using clang++ toolchain: $OSQUERY_TOOLCHAIN_SYSROOT"
 	CMAKE_CXX_COMPILER="${OSQUERY_TOOLCHAIN_SYSROOT}/usr/bin/clang++"
 	CMAKE_FLAGS=-DCMAKE_SYSROOT="${OSQUERY_TOOLCHAIN_SYSROOT}"
-else
+elif [ -d "/usr/local/osquery" ]; then
+    echo "Using osquery clang++"
 	CMAKE_CXX_COMPILER="/usr/local/osquery/bin/clang++"
 	CMAKE_FLAGS=-DCMAKE_CXX_FLAGS='-I/usr/local/osquery/Cellar/linux-headers/4.4.152/include'
+else
+    echo "Using default system clang++"
 fi
 
 cmake \

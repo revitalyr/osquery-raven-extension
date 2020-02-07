@@ -1,8 +1,8 @@
 #!/bin/bash
 
 URL=https://github.com/osquery/osquery.git
-# 4.0.2
-REV=3e1dd14d8dbe17570cde2cfc9707514378e433a4
+# 4.1.2
+REV=551d548b478f416bbfadaa0a0450c05873d2a9f6
 
 WGET=
 CWD=$(pwd)
@@ -51,6 +51,17 @@ build_osquery() {
     ./build.sh
     popd
     buck build @mode/$OS-x86_64/release //osquery:osqueryd
+    # collect libs and includes
+    pushd buck-out/release/gen
+    mkdir .lib
+    find osquery/ plugins/ specs/ -iname '*.a' -exec mv -i {} .lib/ \;
+    mv "./third-party/sqlite/sqlite#linux-x86_64,static/libsqlite.a" .lib/
+    mv "./third-party/tsk/tsk#linux-x86_64,static/libtsk.a" .lib/
+    mkdir .include
+    cp -r "osquery/core/plugins/plugins#header-mode-symlink-tree-only,headers/osquery" ./.include/
+    cp -r "osquery/utils/system/system_utils#headers,linux-x86_64/osquery" ./.include/
+    cp -r "osquery/logger/logger#header-mode-symlink-tree-only,headers/osquery" ./.include/
+    popd
     popd
 }
 

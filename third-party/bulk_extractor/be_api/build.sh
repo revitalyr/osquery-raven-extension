@@ -17,6 +17,7 @@ if [[ $# -gt 1 ]]; then
 fi
 
 CMD=${1-build}
+CWD=$(pwd)
 
 if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     usage
@@ -30,13 +31,11 @@ fi
 
 set -e 
 
-CXXFLAGS="-fPIC -I/usr/local/osquery/include -std=c++14 -stdlib=libc++"
+CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++ -I$CWD/../../../osquery/osquery_trunc/third-party/boost"
 
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
-    CXX="/usr/local/osquery/bin/clang++"
-    CXXFLAGS+=" -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/Cellar/libcpp/6.0.0_201/include/c++/v1 -I/usr/local/osquery/Cellar/gcc/5.4.0_202/include/c++/5.4.0/x86_64-unknown-linux-gnu"
-    LDFLAGS="-L/usr/local/osquery/lib"
+    CXX="clang++"
 else
     CXX="$(whereis clang++)"
 fi

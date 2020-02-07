@@ -1,12 +1,12 @@
 #!/bin/bash
 
-BOOST=boost_1_70_0
-URL=https://nchc.dl.sourceforge.net/project/boost/boost/1.70.0/$BOOST.tar.bz2
+BOOST=boost_1_72_0
+URL=https://nchc.dl.sourceforge.net/project/boost/boost/1.72.0/$BOOST.tar.bz2
 
 BUILD_ARGS_GENERIC='architecture=x86'
 WGET=
 
-LIBRARIES='--with-chrono --with-context --with-coroutine --with-filesystem --with-regex --with-system --with-thread --with-locale --with-program_options --layout=system'
+LIBRARIES='--with-chrono --with-context --with-coroutine --with-filesystem --with-regex --with-system --with-thread --with-locale --with-program_options --with-iostreams --with-exception --layout=system'
 BUILD_ARGS_STATIC='link=static'
 
 BOOTSTRAP='./bootstrap.sh --without-icu'
@@ -96,7 +96,7 @@ build_boost() {
     fi
 
     sh $BOOTSTRAP
-    ./bjam $LIBRARIES $BUILD_ARGS $visibility $fpic address-model=$addressmodel stage $1
+    ./b2 $LIBRARIES $BUILD_ARGS $visibility $fpic address-model=$addressmodel stage $1
     popd
 
     mkdir -p lib/$OS/x$2

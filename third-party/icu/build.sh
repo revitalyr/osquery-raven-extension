@@ -30,8 +30,8 @@ fi
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget'
-    CC="/usr/local/osquery/bin/clang"
-    CXX="/usr/local/osquery/bin/clang++"
+    CC="clang"
+    CXX="clang++"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -O'
@@ -59,9 +59,7 @@ build_icu() {
     pushd linux_build
      CC="$CC" \
      CXX="$CXX" \
-     CFLAGS="-I/usr/local/osquery/Cellar/linux-headers/4.4.152/include" \
-     CXXFLAGS="-fPIC -I/usr/local/osquery/include -I/usr/local/osquery/Cellar/linux-headers/4.4.152/include -I/usr/local/osquery/include/c++/v1 -std=c++14 -stdlib=libc++" \
-     LDFLAGS="-L/usr/local/osquery/lib" \
+     CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++" \
     ../configure --enable-static --disable-shared --with-data-packaging=static --disable-tests --disable-samples --disable-tools
     make -j4 || true
     mv stubdata/libicudata.a lib/
