@@ -78,16 +78,16 @@ CMD=${1-build}
 
 if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     usage
-    exit -1
+    exit 0
 fi
 
 if [ "$CMD" == "build" ]; then
     build_osquery
-    exit -1
+    exit 0
 fi
 
 if [ "$CMD" == "cleanup" ]; then
     cleanup
-    exit -1
+    exit 0
 fi
 
