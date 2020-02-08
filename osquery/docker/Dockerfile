@@ -1,10 +1,16 @@
-FROM ubuntu:18.04
+FROM ubuntu:19.04
 ENV DEBIAN_FRONTEND noninteractive
 RUN apt-get update && apt-get install -y \
     sudo \
     locales \
     git \
     wget \
+    autoconf \
+    libtool \
+    pkg-config \
+    bison \
+    flex \
+    curl \
     ruby \
     ruby-dev \
     python3 \
@@ -20,9 +26,7 @@ RUN apt-get update && apt-get install -y \
 # create dev user
 RUN adduser --ingroup sudo --disabled-password --gecos '' dev && \
     mkdir -p /home/dev && \
-    sed -i.bak 's/sudo\tALL=(ALL:ALL) ALL/sudo\tALL=(ALL:ALL) NOPASSWD: ALL/g' /etc/sudoers && \
-    mkdir -p /usr/local/osquery && \
-    chown -R dev /usr/local
+    sed -i.bak 's/sudo\tALL=(ALL:ALL) ALL/sudo\tALL=(ALL:ALL) NOPASSWD: ALL/g' /etc/sudoers
 # fix locales
 RUN \
     locale-gen en_US.UTF-8 && \
@@ -39,10 +43,12 @@ RUN \
     LC_ALL=en_US.UTF-8 && \
     echo "en_US.UTF-8 UTF-8" > /etc/locale.gen && \
     locale-gen
-#install buck
+# install buck
 RUN wget https://github.com/facebook/buck/releases/download/v2019.05.22.01/buck.2019.05.22.01_all.deb && \
     dpkg -i buck.2019.05.22.01_all.deb
+# install cmake
+RUN (bash -c "wget https://github.com/Kitware/CMake/releases/download/v3.15.3/cmake-3.15.3.tar.gz && tar -xzvf cmake-3.15.3.tar.gz && pushd cmake-3.15.3 && ./configure && sudo make install && popd && rm -rf cmake-3.15.3*")
 USER dev
 ENV HOME /home/dev
 WORKDIR $HOME
-RUN mkdir $HOME/osquery_trunc
+RUN mkdir $HOME/osquery

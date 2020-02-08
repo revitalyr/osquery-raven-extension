@@ -1,18 +1,84 @@
 #!/bin/bash
-docker build . -t osquery_trunc
-rm -rf build
+
+docker build -f Dockerfile -t osquery .
+rm -rf build ../osquery_trunc
 mkdir build && chmod a+w build
-docker run --rm=true -v ${PWD}/..:/osquery_trunc -v ${PWD}/build:/build osquery_trunc bash -c "bash << COMMANDS
-    pushd osquery_trunc
-    find /osquery_trunc/ -maxdepth 1 ! -name osquery_trunc -exec cp -rf {} . \;
-    ./build.sh
-    pushd osquery_trunc
-    buck test --xml test.xml @mode/linux-x86_64/release //... | exit 0
-    find buck-out -name results -exec sh -c 'dirname "{}" | xargs -I [] mkdir -p /build/[]; cp {} /build/{}' -- {} \;
-    rm /build/buck-out/release/gen/osquery/database/tests/results
-    sudo cp buck-out/release/gen/osquery/osqueryd /build/
-    sudo objcopy --strip-debug /build/osqueryd
-    sudo chown -R $(id -u):$(id -g) /build
+
+LAST_COMMIT=`git log -n 1 --format=%h ..`
+
+if [ -z "${GIT_BRANCH}" ]; then
+    BRANCH_NAME=`git symbolic-ref --short HEAD`
+else
+    BRANCH_NAME=`echo ${GIT_BRANCH} | cut -d / -f 2`
+fi
+
+# remove old containers (more than 10 days)
+# builded from other branch
+rm_old_images_except() {
+    BRANCH=$1
+    IMAGES=`docker images --format='{{.Repository}}:{{.Tag}} {{.CreatedSince}}' 'osquery-build-*' | grep -v osquery-build-$BRANCH`
+    if [[ ! -z $IMAGES ]]; then
+        while read -r l; do
+            IMAGE=`echo $l | cut -d' ' -f1`
+            AGO=$(date -d "$(echo $l | cut -d' ' -f2- | sed -e "s/^About an //")" +%s)
+            if [[ ! -z $AGO ]]; then
+                NOW=$(date -d "now" +%s)
+                DAYS=$((($NOW - $AGO) / 86400))
+                if [[ "$DAYS" -gt 10 ]]; then
+                    echo $IMAGE was created $DAYS ago and will be removed.
+                    docker rmi $IMAGE
+                fi
+            fi
+        done <<< "$IMAGES"
+    fi
+}
+
+# remove old images builded from other branches
+rm_old_images_except ${BRANCH_NAME}
+
+# build osquery if necessary
+OSQUERY_BUILD=$(docker images -q osquery-build-${BRANCH_NAME}:${LAST_COMMIT} 2> /dev/null)
+if [ -z "${OSQUERY_BUILD}" ]; then
+    # rm all old images
+    docker images | grep osquery-build-${BRANCH_NAME} | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build-${BRANCH_NAME}:{}
+    # make new one
+    rm -f osquery.tar
+    tar -cvf osquery.tar ../build.sh ../issue6107.patch ../osquery ../third-party ../tools ../mode
+    docker build --force-rm=true -f Dockerfile.osquery-build -t osquery-build-${BRANCH_NAME}:${LAST_COMMIT} .
+    rm -f osquery.tar
+fi
+
+docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build-${BRANCH_NAME}:${LAST_COMMIT} bash -c "bash << COMMANDS
+    set -ex
+    cp -r /osquery/* .
+    pushd osquery
+      sudo cp osquery_trunc/buck-out/release/gen/osquery/osqueryd /build/
+      sudo objcopy --strip-debug /build/osqueryd
     popd
+    pushd third-party
+    ./build_all.sh cleanup
+    ./build_all.sh
+    popd
+    pushd raven-extension
+      rm -rf build
+      mkdir build
+      pushd build
+        ../configure.sh
+        cmake --build . -v
+        cp -f bin/lightgrep_mem_extension /build/
+        strip --strip-debug /build/lightgrep_mem_extension
+        cp -f bin/lightgrep_mem_extension /build/lightgrep_mem_extension.dbg
+        strip --only-keep-debug /build/lightgrep_mem_extension.dbg
+      popd
+      rm -rf build_RelWithDebInfo
+      mkdir build_RelWithDebInfo
+      pushd build_RelWithDebInfo
+        ../configure.sh RelWithDebInfo
+        cmake --build . -v
+      popd
+      sudo ./tests.sh
+      mkdir /build/tests
+      cp -f build_RelWithDebInfo/bin/*.xml /build/tests/
+      sudo chown -R $(id -u):$(id -g) /build
     popd
 COMMANDS"
