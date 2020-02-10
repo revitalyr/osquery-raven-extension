@@ -1,5 +1,10 @@
 #include "stdafx.h"
 
+// dirty hack due to getContextFromRequest() is private
+#define private protected
+#include <osquery/tables.h>
+#undef private
+
 #include <osquery/sdk/sdk.h>
 #include <osquery/filesystem/filesystem.h>
 #include <osquery/sql/dynamic_table_row.h>
@@ -186,43 +191,6 @@ TableColumns LightgrepMem::columns() const {
 	};
 }
 
-QueryContext getContextFromRequest_(const PluginRequest& request) {
-	QueryContext context;
-	if (request.count("context") == 0) {
-		return context;
-	}
-
-	auto doc = JSON::newObject();
-	doc.fromString(request.at("context"));
-	if (doc.doc().HasMember("colsUsed")) {
-		UsedColumns colsUsed;
-		for (const auto& columnName : doc.doc()["colsUsed"].GetArray()) {
-			colsUsed.insert(columnName.GetString());
-		}
-		context.colsUsed = colsUsed;
-	}
-	if (doc.doc().HasMember("colsUsedBitset")) {
-		context.colsUsedBitset = doc.doc()["colsUsedBitset"].GetUint64();
-	}
-	else if (context.colsUsed) {
-		//context.colsUsedBitset = usedColumnsToBitset(*context.colsUsed);
-	}
-
-	if (!doc.doc().HasMember("constraints") ||
-		!doc.doc()["constraints"].IsArray()) {
-		return context;
-	}
-
-	// Set the context limit and deserialize each column constraint list.
-	for (const auto& constraint : doc.doc()["constraints"].GetArray()) {
-		auto column_name = constraint["name"].GetString();
-		context.constraints[column_name].deserialize(constraint);
-	}
-
-	return context;
-}
-
-
 Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response) {
 	response.clear();
 
@@ -233,7 +201,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 	if (request.at("action") != "generate")
 		return Status(Error::bad_action, "LightgrepMem: unsupported action");
 
-	auto context = getContextFromRequest_(request);
+	auto context = getContextFromRequest(request);
 	TableRows res;
 
 	try {
