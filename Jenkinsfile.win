@@ -6,9 +6,9 @@ pipeline {
         }
     }
     stages {
-        stage('build osquery v3.3.2') {
+        stage('build osquery') {
             steps {
-                dir("osquery-3.3.2") {
+                dir("osquery") {
                     bat "build.bat cleanup"
                     bat "build.bat"
                 }
