@@ -23,6 +23,7 @@ pushd osquery_trunc
 git checkout %REV%
 dos2unix ..\*.patch
 patch -p1 < ..\issue6107.patch
+patch -p1 < ..\tables.patch
 
 xcopy /Y /S ..\tools       tools
 xcopy /Y /S ..\mode        mode
@@ -46,8 +47,16 @@ if %ERRORLEVEL% neq 0 (exit 1)
 buck build @mode/windows-x86_64/release //osquery:osqueryd
 if %ERRORLEVEL% neq 0 (exit 1)
 
-mkdir build
-copy /Y buck-out\release\gen\osquery\osqueryd.exe build\
+rem collect libs and includes
+pushd buck-out\release\gen
+mkdir .lib
+find osquery plugins specs third-party/sqlite third-party/tsk -iname *[.]lib -exec mv -i {} .lib ;
+mkdir .include
+xcopy /S /E /H "osquery\core\plugins\plugins#header-mode-symlink-tree-only,headers" .include
+xcopy /S /E /H  "osquery/utils/system/system_utils#headers,windows-x86_64" .include
+xcopy /S /E /H  "osquery/logger/logger#header-mode-symlink-tree-only,headers" .include
+popd
+
 popd
 
 exit /b 0
