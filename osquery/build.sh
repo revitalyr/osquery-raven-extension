@@ -38,6 +38,7 @@ build_osquery() {
     pushd osquery_trunc
     git checkout $REV
     patch -p1 < ../issue6107.patch
+    patch -p1 < ../tables.patch
     cp -rf ../tools/*       tools
     cp -rf ../mode/*        mode
     cp -rf ../osquery/*     osquery
