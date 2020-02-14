@@ -70,7 +70,7 @@ build_lightgrep() {
      ICU_CFLAGS="-I$CWD/../icu/icu/source/common" \
      ICU_LIBS="$CWD/../icu/icu/source/linux_build/lib/libicuuc.a $CWD/../icu/icu/source/linux_build/lib/libicudata.a" \
     ./configure --enable-static --disable-shared \
-        --with-boost-libdir=$CWD/../../osquery/osquery_trunc/third-party/boost/lib/lin/x64 && \
+        --with-boost-libdir=$CWD/../../osquery/osquery_trunc/third-party/boost/lib/$OS/x64 && \
     make src/lib/liblightgrep.la
     popd
 }

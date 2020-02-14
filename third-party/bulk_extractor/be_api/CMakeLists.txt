@@ -15,9 +15,6 @@ if (WIN32)
   )
 elseif(UNIX)
   set(CMAKE_POSITION_INDEPENDEND_CODE ON)
-  add_compile_definitions(
-    _LINUX
-  )
   include_directories(
     .
     nix

@@ -1,4 +1,4 @@
-#if defined(_LINUX)
+#if defined(__linux__)
 #define _FILE_OFFSET_BITS 64
 #endif
 
@@ -6,7 +6,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 
-#if defined(_LINUX)
+#if defined(__linux__)
 #include <sys/vfs.h>
 #endif
 
@@ -56,7 +56,7 @@ FunctionBlockPtr CBEDriveQueue::ReadNextBlock()
 		return NULL;
 
     // get current offset
-#if defined(_LINUX)
+#if defined(__linux__)
     off_t off = lseek64(m_hDrive, 0, SEEK_CUR);
 #else
     off_t off = lseek(m_hDrive, 0, SEEK_CUR);
@@ -73,7 +73,7 @@ FunctionBlockPtr CBEDriveQueue::ReadNextBlock()
 	
     if (dwRead > m_dwOverlapSize) {
 		//move the position back by overlap size
-#if defined(_LINUX)
+#if defined(__linux__)
         lseek64(m_hDrive, off + dwRead - m_dwOverlapSize, SEEK_SET);
 #else
         lseek(m_hDrive, off + dwRead - m_dwOverlapSize, SEEK_SET);

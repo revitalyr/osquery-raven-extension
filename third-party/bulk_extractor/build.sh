@@ -166,8 +166,16 @@ if (! [[ -f $OS/x64/liblightgrep.a ]]); then
     rm $LIGHTGREP.tar.gz
     mv $LIGHTGREP liblightgrep
     pushd liblightgrep
-    sh bootstrap.sh
 
+
+    if [[ "$OS" == "mac" ]]; then
+        # Apple ships old Flex & Bison, so Homebrew versions should be used.
+        export CMAKE_INCLUDE_PATH="/usr/local/opt/flex/include"
+        export CMAKE_LIBRARY_PATH="/usr/local/opt/flex/lib;/usr/local/opt/bison/lib"
+        export PATH="/usr/local/opt/flex/bin:/usr/local/opt/bison/bin:$PATH"
+    fi
+
+    sh bootstrap.sh
      ICU_CFLAGS="-I$CWD/icu/source/common" \
      ICU_LIBS="$CWD/$OS/x64/$ICUUC $CWD/$OS/x64/$ICUDATA" \
      CPPFLAGS="-fPIC -I$CWD/boost $CFLAGS64" \
@@ -245,7 +253,7 @@ if (! [[ -f "$OS/x64/libbulkextractor.a" ]]); then
      lightgrep_CFLAGS="-I$CWD/liblightgrep/include" \
      lightgrep_LIBS="$CWD/$OS/x64/liblightgrep.a" \
      CPPFLAGS="$CFLAGS64 -I$CWD/openssl/include -fPIC $BE_CPPFLAGS" \
-     LDFLAGS="-L$CWD/$OS/x64 -L/usr/local/osquery/lib" \
+     LDFLAGS="-L$CWD/$OS/x64" \
      PKG_CONFIG_LIBDIR="." \
      LIBS="$CWD/openssl/lib/$OS/release/x64/libssl.a \
            $CWD/openssl/lib/$OS/release/x64/libcrypto.a \
@@ -267,8 +275,10 @@ if (! [[ -f "$OS/x64/libbulkextractor.a" ]]); then
     mv libbulkextractor.a  ../../$OS/x64/
     if [[ "$OS" == "mac" ]]; then
         install_name_tool -id libbulkextractor64.dylib libbulkextractor.so
+        strip -S libbulkextractor.so
+    else
+        strip --strip-debug libbulkextractor.so
     fi
-    strip --strip-debug libbulkextractor.so
     mv libbulkextractor.so ../../$OS/x64/libbulkextractor64.$EXT
     popd
     make clean

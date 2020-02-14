@@ -6,7 +6,7 @@
 
 #ifdef RAVEN_STANDALONE
 
-#if defined(_LINUX) || defined(_MACOSX)
+#if defined(__linux__) || defined(__APPLE__)
 
 std::string write_lib(std::string const& name, void *data, size_t size)
 {
@@ -28,7 +28,7 @@ std::string get_file_name(std::string const& name)
     return name.substr(i+1, name.length()-i-2);
 }
 
-#endif // _LINUX || _MACOSX
+#endif // __linux__ || __APPLE__
 
 #endif // RAVEN_STANDALONE
 

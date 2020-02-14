@@ -1,4 +1,4 @@
-#if defined(_LINUX)
+#if defined(__linux__)
 #define _FILE_OFFSET_BITS 64
 #endif
 
@@ -57,7 +57,7 @@ FunctionBlockPtr CBEFileQueue::ReadNextBlock()
 	if (!m_hFile)
 		return NULL;
 
-#if defined(_LINUX)
+#if defined(__linux__)
     off_t off = lseek64(m_hFile, 0, SEEK_CUR);
 #else
     off_t off = lseek(m_hFile, 0, SEEK_CUR);
@@ -74,7 +74,7 @@ FunctionBlockPtr CBEFileQueue::ReadNextBlock()
 
 	if (dwRead > m_dwOverlapSize) {
 		//move the position back by overlap size
-#if defined(_LINUX)
+#if defined(__linux__)
         lseek64(m_hFile, off + dwRead - m_dwOverlapSize, SEEK_SET);
 #else
         lseek(m_hFile, off + dwRead - m_dwOverlapSize, SEEK_SET);

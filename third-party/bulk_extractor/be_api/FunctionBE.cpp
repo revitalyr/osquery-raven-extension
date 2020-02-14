@@ -49,10 +49,10 @@ bool CFunctionBE::LoadBulkExtractor(const std::vector<std::string>& vecPatterns,
 
 #ifdef _WIN32
 		libname += ".DLL";
-#elif defined(_LINUX)
+#elif defined(__linux__)
 		libname.insert(0, "/tmp/");
 		libname += ".so";
-#elif defined(_MACOSX)
+#elif defined(__APPLE__)
 		libname.insert(0, "/tmp/");
 		libname += ".dylib";
 #endif

@@ -1,7 +1,7 @@
 #!/bin/bash
 
-BOOST=boost_1_68_0
-URL=https://nchc.dl.sourceforge.net/project/boost/boost/1.68.0/$BOOST.tar.bz2
+BOOST=boost_1_72_0
+URL=https://nchc.dl.sourceforge.net/project/boost/boost/1.72.0/$BOOST.tar.bz2
 
 BUILD_ARGS_GENERIC='architecture=x86'
 WGET=
@@ -100,7 +100,7 @@ build_boost() {
     fi
 
     ./bootstrap.sh --without-icu
-    ./bjam --disable-icu boost.locale.icu=off $CROSS_BUILD_FLAGS $LIBRARIES $BUILD_ARGS $visibility $fpic address-model=$addressmodel stage $1
+    ./b2 --disable-icu boost.locale.icu=off $CROSS_BUILD_FLAGS $LIBRARIES $BUILD_ARGS $visibility $fpic address-model=$addressmodel stage $1
     if [[ $2 -eq 86 ]] && [[ `uname` =~ "MINGW" ]]; then
         export PATH=$PATH_BACKUP
     fi

@@ -4,12 +4,12 @@
 
 #ifdef RAVEN_STANDALONE
 
-#if defined(_LINUX) || defined(_MACOSX)
+#if defined(__linux__) || defined(__APPLE__)
 
 #define STR2(x) #x
 #define STR(x) STR2(x)
 
-#ifdef _LINUX
+#ifdef __linux__
 #define DECLARE_TYPE(name, suffix) \
             ".type _" STR(name) STR(suffix)",@object\n"
 #define PREFIX(name, suffix) _ ## name ## suffix
@@ -43,7 +43,7 @@ std::string get_file_name(std::string const& name);
 #define WRITE_LIB(NAME) \
     write_lib(get_file_name(NAME##_fn), NAME##_ptr, NAME##_size)
 
-#endif // _LINUX || _MACOSX
+#endif // __linux__ || __APPLE__
 
 #endif // RAVEN_STANDALONE
 
@@ -52,7 +52,7 @@ std::string get_file_name(std::string const& name);
 library_loader ExtractSharedLib(std::string const& fn);
 bool ReadInChunks(HANDLE hFile, PVOID lpBuffer, DWORD nNumberOfBytesToRead, PDWORD lpNumberOfBytesRead);
 
-#elif defined(_LINUX) || defined(_MACOSX)
+#elif defined(__linux__) || defined(__APPLE__)
 
 UINT64 get_disk_size(int hDrive);
 
