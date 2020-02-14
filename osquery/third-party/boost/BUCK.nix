@@ -39,10 +39,10 @@ prebuilt_cxx_library(
     static_lib = "lib/lin/x64/libboost_thread.a"
 )
 
-cxx_library(
+prebuilt_cxx_library(
     name = "boost_headers",
     header_namespace = "",
-
+    header_only = True,
     exported_headers = [ "boost" ],
 
     visibility = [
@@ -51,7 +51,7 @@ cxx_library(
 )
 
 cxx_library(
-    name = 'boost',
+    name = "boost",
 
     exported_deps = [
         ":boost_headers",
