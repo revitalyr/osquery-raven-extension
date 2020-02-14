@@ -110,6 +110,9 @@ echo Building boost: $BUILD_ARGS
 build_boost release 64 static_release
 
 cp -f BUCK.nix BUCK
+if [[ "$OS" == "mac" ]]; then
+    sed -i '' 's/lin/mac/g' BUCK
+fi
 
 mv $BOOST/boost .
 
