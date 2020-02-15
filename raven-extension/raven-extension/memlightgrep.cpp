@@ -133,12 +133,12 @@ Status LightgrepMem::setUp() {
         _path = tmp_path / pmem_name;
         if (!fs::exists(_path, ec)) {
 			if (!extract_lib(_path, "MacPmem_kext_zip")) {
-				LOG_ERROR("cannot extract MacPmem from resource");
+				LOG(ERROR) << "cannot extract MacPmem from resource";
 				return Status(Error::extract_from_resource, "cannot extract MacPmem from resource");
 			}
         }
         if (!InstallDriver(_path)) {
-            LOG_ERROR("cannot install kernel extension");
+            LOG(ERROR) << "cannot install kernel extension";
             return Status(Error::cannot_install_driver, "cannot install kernel extension");
         }
 #endif

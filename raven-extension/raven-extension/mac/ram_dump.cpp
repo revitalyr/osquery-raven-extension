@@ -1,4 +1,5 @@
-#include <osquery/sdk.h>
+#include <osquery/sdk/sdk.h>
+#include <osquery/filesystem/filesystem.h>
 #include <iostream>
 #include <sys/sysctl.h>
 #include <mach/mach.h>

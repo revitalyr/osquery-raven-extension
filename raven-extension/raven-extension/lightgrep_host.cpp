@@ -246,11 +246,13 @@ osquery::Status LightgrepHost::setUp() {
     boost::system::error_code ec;
 #ifdef __linux__
     FilePath lg_path = "/tmp/libbulkextractor64.so";
+#elif defined(__APPLE__)
+    FilePath lg_path = "/tmp/libbulkextractor64.dylib";
 #elif defined(_WIN32)
 	FilePath lg_path = "libbulkextractor64.dll";
 #endif
 	if (!extract_lib(lg_path, "libbulkextractor64")) {
-        LOG(ERROR) << "cannot extract libbulkextractor64.so from binary resources";
+        LOG(ERROR) << "cannot extract libbulkextractor64 from binary resources";
     }
     return Status();
 }

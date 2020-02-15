@@ -15,6 +15,10 @@ if (UNIX)
 target_link_libraries( memkeeper
   dl
   pthread
+)
+endif()
+if (UNIX AND NOT APPLE)
+target_link_libraries( memkeeper
   rt
 )
 endif()

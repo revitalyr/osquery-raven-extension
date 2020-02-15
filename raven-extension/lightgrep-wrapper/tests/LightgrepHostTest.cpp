@@ -170,6 +170,33 @@ case $CMD in
 			;;
 esac
 )"};
+#elif __APPLE__
+char const CTRL_VOLUMES[]{ R"(
+#!/bin/sh
+
+#set -x
+MOUNT_POINT=$TMPDIR/ram_dsk
+DISK_LABEL=test_disk
+
+case $1 in
+    create )
+		DISK_PATH="`hdiutil attach -nomount ram://128000`"
+        diskutil eraseDisk HFS+ $DISK_LABEL MBRFormat $DISK_PATH
+		echo $DISK_LABEL '\c'; df -k /Volumes/$DISK_LABEL | tail -n +2
+    ;;
+    remove )
+		if [[ -z $2 ]]; then
+			DEVS="`diskutil list | grep $DISK_LABEL | awk '{ print "/dev/"$6 }'`"
+		else
+			DEVS=$2
+		fi
+		for dev in $DEVS; do
+			diskutil unmountdisk force $dev
+			diskutil eject $dev
+		done
+    ;;
+esac
+)"};
 #endif
 	void prepare_scripts(FilePath const& folder, AnsiString const& vdisk_file) {
 		using namespace boost;
@@ -178,7 +205,7 @@ esac
 			fs::ofstream	ofs{ fn };
 #ifdef _WIN32
 			ofs << format(stencil) % vdisk_file;
-#elif defined(__linux__)
+#elif defined(__linux__) || defined(__APPLE__)
 			ofs << stencil;
             fs::permissions(fn, fs::perms::add_perms | fs::perms::owner_exe | fs::perms::group_exe | fs::perms::others_exe);
 #endif
@@ -188,7 +215,7 @@ esac
 		store_file(DISKPART_CREATE_DRIVE_A_TXT, "diskpart_create_drive_a.txt");
 		store_file(DISKPART_DETACH_VHD_TXT, "diskpart_detach_vhd.txt");
 		store_file(OPERATE_DRIVE_A_CMD, "operate_drive_a.cmd");
-#elif defined(__linux__)
+#elif defined(__linux__) || defined(__APPLE__)
         store_file(CTRL_VOLUMES, "ctrl_volumes.sh");
 #endif
 	}
@@ -199,6 +226,8 @@ void LightgrepHostTest::vdrive(AnsiString const& op, bool ignore_errors) {
 	AnsiString cmd = (_tmp->path() / "operate_drive_a.cmd").string() + " " + op;
 #elif defined(__linux__)
 	AnsiString cmd = (_tmp->path() / "ctrl_volumes.sh").string() + " " + op + " " + _loop_dev;
+#elif defined(__APPLE__)
+	AnsiString cmd = (_tmp->path() / "ctrl_volumes.sh").string() + " " + op;
 #endif
 	do_cmd(cmd, !DO_TRIM, ignore_errors);
 }
@@ -220,20 +249,30 @@ void LightgrepHostTest::SetUp() {
 	TearDownGuard teardown_guard(*this);
 	boost::system::error_code ec;
 #ifdef _WIN32
-    AnsiString mnt_path = "A:\\";
+    _mnt_path = "A:\\";
 #elif defined(__linux__)
-    AnsiString mnt_path = _tmp->path().string() + "/mnt";
+    _mnt_path = _tmp->path().string() + "/mnt";
+#elif defined(__APPLE__)
+    _mnt_path = "/Volumes/test_disk";
 #endif
-	if (fs::exists(mnt_path, ec))
+	if (fs::exists(_mnt_path, ec))
 		vdrive("remove", IGNORE_ERRORS);
+#ifdef __linux__
 	ASSERT_TRUE(!fs::exists(_vdisk_file->path(), ec));
+#endif
 	vdrive("create", !IGNORE_ERRORS);
+#ifdef __APPLE__
+    _loop_dev = do_cmd("diskutil list | grep test_disk | awk '{ print \"/dev/\"$6 }'", DO_TRIM);
+    _loop_dev.insert(5, "r"); // /dev/rdisk2s1
+#endif
 }
 
 void LightgrepHostTest::TearDown() {
 	vdrive("remove", IGNORE_ERRORS);
+#ifdef __linux__
 	boost::system::error_code ec;
 	ASSERT_TRUE(!fs::exists(_vdisk_file->path(), ec));
+#endif
 	RavenMemLightgrepTest::TearDown();
 }
 
@@ -248,10 +287,6 @@ AnsiString LightgrepHostTest::make_sql(AnsiStringArray const& fields, AnsiString
 }
 
 #ifdef _WIN32
-FilePath LightgrepHostTest::mnt_path() const {
-	return "A:\\";
-}
-
 TEST_F(LightgrepHostTest, SimpleSearch) {
 	using namespace boost::algorithm;
 	using namespace boost::adaptors;
@@ -260,7 +295,7 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	AnsiStringArray	patterns{ rand_str(15, 123), rand_str(25, 1234) };
 	AnsiStringArray	encodings{ u8"UTF-16LE", u8"UTF-32BE", u8"UTF-8" };
 	AnsiString		fn{ ::testing::UnitTest::GetInstance()->current_test_info()->name() };
-	FilePath		file_path{ mnt_path() / fn };
+	FilePath		file_path{ _mnt_path / fn };
 	Pointers		pointers;
 	TestParams	  *	test_params;
 	Rows			result;
@@ -334,19 +369,17 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	ASSERT_TRUE(result[5].at(FLD_FILENAME) == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
 }
 
-#elif defined(__linux__)
-FilePath LightgrepHostTest::mnt_path() const {
-	return _tmp->path() / "mnt";
-}
-
+#elif defined(__linux__) || defined(__APPLE__)
 TEST_F(LightgrepHostTest, SimpleSearch) {
     FilePath dev_path = _loop_dev;
     AnsiString keyword = "memkeep";
 
-	fs::copy_file(_memkeeper_path, mnt_path() / _memkeeper_path.filename());
+	fs::copy_file(_memkeeper_path, _mnt_path / _memkeeper_path.filename());
 
-    do_cmd("umount " + mnt_path().string());
+#ifdef __linux__
+    do_cmd("umount " + _mnt_path.string());
     do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path().string());
+#endif
 
 	Rows result;
 	AnsiString sql{ make_sql({FLD_FILENAME, FLD_OFFSET, FLD_CONTEXT}, {keyword}, dev_path.string()) };
@@ -356,9 +389,14 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//std::cout << to_string(result) << std::endl;
 
+#ifdef __linux__
 	ASSERT_TRUE(result.size() == 9);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "memkeep");
 	ASSERT_TRUE(result[3].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
+#else
+	ASSERT_TRUE(result.size() == 5);
+	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "memkeep");
+#endif
 }
 
 TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
@@ -366,15 +404,20 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	{
 		std::ofstream f(key_file.string());
 		f << "memkeep" << std::endl;
+#ifdef __linux__
 		f << "linux";
+#else
+		f << "mach";
+#endif
 	}
-    FilePath mnt_path = _tmp->path() / "mnt";
     FilePath dev_path = _loop_dev;
 
-	fs::copy_file(_memkeeper_path, mnt_path / _memkeeper_path.filename());
+	fs::copy_file(_memkeeper_path, _mnt_path / _memkeeper_path.filename());
 
+#ifdef __linux__
     do_cmd("umount " + mnt_path.string());
     do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path.string());
+#endif
 
 	Rows result;
 	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() +"';" };
@@ -382,12 +425,18 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
-	//std::cout << to_string(result) << std::endl;
+	std::cout << to_string(result) << std::endl;
 
+#ifdef __linux__
 	ASSERT_TRUE(result.size() == 13);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "linux");
 	ASSERT_TRUE(result[7].at(FLD_CONTEXT) == "memkeep");
 	ASSERT_TRUE(result[7].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
+#else
+	ASSERT_TRUE(result.size() == 9);
+	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "mach");
+	ASSERT_TRUE(result[7].at(FLD_CONTEXT) == "memkeep");
+#endif
 }
 #endif
 
@@ -395,6 +444,8 @@ TEST_F(LightgrepHostTest, LightgrepFileSearch) {
 #ifdef _WIN32
 	size_t		expected_cnt{ 1 };
 #elif defined (__linux__)
+	size_t		expected_cnt{ 5 };
+#elif defined (__APPLE__)
 	size_t		expected_cnt{ 5 };
 #endif
 	Rows		result;

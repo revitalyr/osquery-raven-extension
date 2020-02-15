@@ -14,9 +14,11 @@ fi
 if [[ "$OS" == "Linux" ]]; then
     OS="linux"
     WGET='wget -q -O'
+    OSQUERY_HEADER_FOLDER="#header-mode-symlink-tree-only,headers"
 elif [[ "$OS" == "Darwin" ]]; then
-    OS="macos"
+    OS="macosx"
     WGET='curl -s -0 -L -o'
+    OSQUERY_HEADER_FOLDER="#header-mode-symlink-tree-with-header-map,headers"
 else
     echo "Can't detect OS. uname reported $OS."
     exit 1
@@ -51,17 +53,21 @@ build_osquery() {
     pushd third-party/tsk
     ./build.sh
     popd
-    buck build @mode/$OS-x86_64/release //osquery:osqueryd
+    if [[ "$OS" == "macosx" ]]; then
+        buck build @mode/macos-x86_64/release //osquery:osqueryd
+    else
+        buck build @mode/linux-x86_64/release //osquery:osqueryd
+    fi
     # collect libs and includes
     pushd buck-out/release/gen
     mkdir .lib
     find osquery/ plugins/ specs/ -iname '*.a' -exec mv -i {} .lib/ \;
-    mv "./third-party/sqlite/sqlite#linux-x86_64,static/libsqlite.a" .lib/
-    mv "./third-party/tsk/tsk#linux-x86_64,static/libtsk.a" .lib/
+    mv "./third-party/sqlite/sqlite#$OS-x86_64,static/libsqlite.a" .lib/
+    mv "./third-party/tsk/tsk#$OS-x86_64,static/libtsk.a" .lib/
     mkdir .include
-    cp -r "osquery/core/plugins/plugins#header-mode-symlink-tree-only,headers/osquery" ./.include/
-    cp -r "osquery/utils/system/system_utils#headers,linux-x86_64/osquery" ./.include/
-    cp -r "osquery/logger/logger#header-mode-symlink-tree-only,headers/osquery" ./.include/
+    cp -r "osquery/core/plugins/plugins$OSQUERY_HEADER_FOLDER/osquery" ./.include/
+    cp -r "osquery/utils/system/system_utils#headers,$OS-x86_64/osquery" ./.include/
+    cp -r "osquery/logger/logger$OSQUERY_HEADER_FOLDER/osquery" ./.include/
     popd
     popd
 }

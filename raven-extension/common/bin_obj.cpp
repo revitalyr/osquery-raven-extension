@@ -36,6 +36,7 @@ RAVEN_INC_BIN_RES(avml, "../../raven-extension/bins/avml");
 RAVEN_INC_BIN_RES(libbulkextractor64, "../../../third-party/bulk_extractor/lin/x64/libbulkextractor64.so");
 #elif __APPLE__
 RAVEN_INC_BIN_RES(MacPmem_kext_zip, "../../raven-extension/bins/MacPmem.kext.zip");
+RAVEN_INC_BIN_RES(libbulkextractor64, "../../../third-party/bulk_extractor/mac/x64/libbulkextractor64.dylib");
 #endif
 
 	bool res_to_file(std::string const& res_name, std::function<bool(void* buf, size_t size)> store_func)
@@ -48,6 +49,7 @@ RAVEN_INC_BIN_RES(MacPmem_kext_zip, "../../raven-extension/bins/MacPmem.kext.zip
 		RAVEN_LOAD_RES(libbulkextractor64);
 #elif __APPLE__
 		RAVEN_LOAD_RES(MacPmem_kext_zip);
+		RAVEN_LOAD_RES(libbulkextractor64);
 #endif
         return res;
 	}

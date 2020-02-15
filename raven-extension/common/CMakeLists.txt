@@ -8,7 +8,7 @@ include_directories(
 )
 elseif (UNIX)
 include_directories(
-  "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_linux-x86_64_header_dir/include"
+  "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_${OS}-x86_64_header_dir/include"
 )
 endif()
 

@@ -8,21 +8,23 @@ set(OSQUERY_DIR ${PROJECT_SOURCE_DIR}/../osquery/osquery_trunc)
 set(OSQUERY_OUTDIR ${OSQUERY_DIR}/buck-out/release/gen)
 set(3RDPARTY_DIR ${PROJECT_SOURCE_DIR}/../third-party)
 
+set(GROUP_START "")
+set(GROUP_END "")
+
 if (WIN32)
   set(OS windows)
+  SET(OSS win)
   set(LIBEXT "lib")
-  set(GROUP_START "")
-  set(GROUP_END "")
 elseif(UNIX AND NOT APPLE)
   set(OS linux)
+  set(OSS lin)
   set(LIBEXT "a")
   set(GROUP_START "-Wl,--start-group")
   set(GROUP_END "-Wl,--end-group")
 elseif(APPLE)
-  set(OS macosx)
+  set(OS macos)
+  set(OSS mac)
   set(LIBEXT "a")
-  set(GROUP_START "-Wl,--start-group")
-  set(GROUP_END "-Wl,--end-group")
 endif()
 
 if (WIN32)
@@ -62,11 +64,11 @@ elseif(UNIX)
   endif()
   include_directories(
       ${OSQUERY_DIR}/third-party/boost
-      ${OSQUERY_OUTDIR}/third-party/thrift/thrift_0.11.0_linux-x86_64_header_dir/include
-      ${OSQUERY_OUTDIR}/third-party/glog/glog_0.3.5_linux-x86_64_header_dir/include
+      ${OSQUERY_OUTDIR}/third-party/thrift/thrift_0.11.0_${OS}-x86_64_header_dir/include
+      ${OSQUERY_OUTDIR}/third-party/glog/glog_0.3.5_${OS}-x86_64_header_dir/include
   )
   link_directories(
-      ${OSQUERY_DIR}/third-party/boost/lib/lin/x64
+      ${OSQUERY_DIR}/third-party/boost/lib/${OSS}/x64
   )
 endif()
 if (UNIX AND NOT APPLE)

@@ -137,11 +137,11 @@ elseif (UNIX)
     icuuc
     icui18n
     icudata
-    ${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_linux-x86_64_lib/libssl.a_static_lib_file/lib/libssl.a
-    ${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_linux-x86_64_lib/libcrypto.a_static_lib_file/lib/libcrypto.a
-    ${OSQUERY_OUTDIR}/third-party/glog/glog_0.3.5_linux-x86_64_lib/libglog.a_static_lib_file/lib/libglog.a
-    ${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_linux-x86_64_lib/libgflags.a_static_lib_file/lib/libgflags.a
-    ${OSQUERY_OUTDIR}/third-party/thrift/thrift_0.11.0_linux-x86_64_lib/libthrift.a_static_lib_file/lib/libthrift.a
+    ${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_${OS}-x86_64_lib/libssl.a_static_lib_file/lib/libssl.a
+    ${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_${OS}-x86_64_lib/libcrypto.a_static_lib_file/lib/libcrypto.a
+    ${OSQUERY_OUTDIR}/third-party/glog/glog_0.3.5_${OS}-x86_64_lib/libglog.a_static_lib_file/lib/libglog.a
+    ${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_${OS}-x86_64_lib/libgflags.a_static_lib_file/lib/libgflags.a
+    ${OSQUERY_OUTDIR}/third-party/thrift/thrift_0.11.0_${OS}-x86_64_lib/libthrift.a_static_lib_file/lib/libthrift.a
     pthread
     dl
   )
@@ -154,5 +154,6 @@ if (UNIX AND NOT APPLE)
 elseif (APPLE)
   target_link_libraries( lightgrep_wrapper_tests
     lightgrepint
+    "-framework CoreFoundation"
   )
 endif()
