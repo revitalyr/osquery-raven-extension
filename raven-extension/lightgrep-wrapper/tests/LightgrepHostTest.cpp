@@ -263,7 +263,6 @@ void LightgrepHostTest::SetUp() {
 	vdrive("create", !IGNORE_ERRORS);
 #ifdef __APPLE__
     _loop_dev = do_cmd("diskutil list | grep test_disk | awk '{ print \"/dev/\"$6 }'", DO_TRIM);
-    _loop_dev.insert(5, "r"); // /dev/rdisk2s1
 #endif
 }
 
@@ -371,18 +370,24 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 
 #elif defined(__linux__) || defined(__APPLE__)
 TEST_F(LightgrepHostTest, SimpleSearch) {
-    FilePath dev_path = _loop_dev;
+    AnsiString dev_path = _loop_dev;
+    dev_path.insert(5, "r"); // /dev/rdisk2s1
+
     AnsiString keyword = "memkeep";
 
 	fs::copy_file(_memkeeper_path, _mnt_path / _memkeeper_path.filename());
 
 #ifdef __linux__
     do_cmd("umount " + _mnt_path.string());
-    do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path().string());
+    do_cmd("mount -o loop,sync " + _loop_dev + " " + _mnt_path.string());
+#else
+    do_cmd("umount " + _mnt_path.string());
+    do_cmd("mkdir " + _mnt_path.string());
+    do_cmd("mount -t hfs " + _loop_dev + " " + _mnt_path.string());
 #endif
 
 	Rows result;
-	AnsiString sql{ make_sql({FLD_FILENAME, FLD_OFFSET, FLD_CONTEXT}, {keyword}, dev_path.string()) };
+	AnsiString sql{ make_sql({FLD_FILENAME, FLD_OFFSET, FLD_CONTEXT}, {keyword}, dev_path) };
 	//std::cout << sql << std::endl;
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
@@ -394,8 +399,9 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "memkeep");
 	ASSERT_TRUE(result[3].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 #else
-	ASSERT_TRUE(result.size() == 5);
+	ASSERT_TRUE(result.size() == 8);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "memkeep");
+	ASSERT_TRUE(result[3].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 #endif
 }
 
@@ -410,22 +416,27 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 		f << "mach";
 #endif
 	}
-    FilePath dev_path = _loop_dev;
+    AnsiString dev_path = _loop_dev;
+    dev_path.insert(5, "r"); // /dev/rdisk2s1
 
 	fs::copy_file(_memkeeper_path, _mnt_path / _memkeeper_path.filename());
 
 #ifdef __linux__
     do_cmd("umount " + mnt_path.string());
     do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path.string());
+#else
+    do_cmd("umount " + _mnt_path.string());
+    do_cmd("mkdir " + _mnt_path.string());
+    do_cmd("mount -t hfs " + _loop_dev + " " + _mnt_path.string());
 #endif
 
 	Rows result;
-	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() +"';" };
+	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path + "' and keyword='" + key_file.string() +"';" };
 	//std::cout << sql << std::endl;
 	osquery::Status	st{ _osq_client->query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
-	std::cout << to_string(result) << std::endl;
+	//std::cout << to_string(result) << std::endl;
 
 #ifdef __linux__
 	ASSERT_TRUE(result.size() == 13);
@@ -433,9 +444,10 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	ASSERT_TRUE(result[7].at(FLD_CONTEXT) == "memkeep");
 	ASSERT_TRUE(result[7].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 #else
-	ASSERT_TRUE(result.size() == 9);
+	ASSERT_TRUE(result.size() == 12);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "mach");
 	ASSERT_TRUE(result[7].at(FLD_CONTEXT) == "memkeep");
+	ASSERT_TRUE(result[7].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 #endif
 }
 #endif
