@@ -13,7 +13,6 @@ struct LightgrepHostTest
 
 protected:
 	void			vdrive(AnsiString const& op, bool ignore_errors);
-	FilePath		mnt_path() const;
 	AnsiString		make_sql(AnsiStringArray const &fields, AnsiStringArray const & key_words, AnsiString const& file);
 
 	TempDir::Ptr	_tmp;
