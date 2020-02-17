@@ -422,8 +422,8 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	fs::copy_file(_memkeeper_path, _mnt_path / _memkeeper_path.filename());
 
 #ifdef __linux__
-    do_cmd("umount " + mnt_path.string());
-    do_cmd("mount -o loop,sync " + _loop_dev + " " + mnt_path.string());
+    do_cmd("umount " + _mnt_path.string());
+    do_cmd("mount -o loop,sync " + _loop_dev + " " + _mnt_path.string());
 #else
     do_cmd("umount " + _mnt_path.string());
     do_cmd("mkdir " + _mnt_path.string());
