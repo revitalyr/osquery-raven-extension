@@ -371,7 +371,9 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 #elif defined(__linux__) || defined(__APPLE__)
 TEST_F(LightgrepHostTest, SimpleSearch) {
     AnsiString dev_path = _loop_dev;
+#ifdef __APPLE__
     dev_path.insert(5, "r"); // /dev/rdisk2s1
+#endif
 
     AnsiString keyword = "memkeep";
 
@@ -417,7 +419,9 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 #endif
 	}
     AnsiString dev_path = _loop_dev;
+#ifdef __APPLE__
     dev_path.insert(5, "r"); // /dev/rdisk2s1
+#endif
 
 	fs::copy_file(_memkeeper_path, _mnt_path / _memkeeper_path.filename());
 
