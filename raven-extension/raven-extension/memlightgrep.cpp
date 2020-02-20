@@ -198,8 +198,13 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		return Status(Error::no_action, "Table plugins must include a request action");
 	}
 
-	if (request.at("action") != "generate")
-		return Status(Error::bad_action, "LightgrepMem: unsupported action");
+	auto action = request.at("action");
+	if (action == "columns") {
+		response = routeInfo();
+		return Status::success();
+	} else if (action != "generate") {
+		return Status(Error::bad_action, "Unknown table plugin action : " + action);
+	}
 
 	auto context = getContextFromRequest(request);
 	TableRows res;
@@ -358,5 +363,5 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 	}
 
 
-	return Status();
+	return Status::success();
 }
