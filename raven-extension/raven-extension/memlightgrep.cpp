@@ -101,24 +101,37 @@ Status LightgrepMem::setUp() {
 		}
 
 #if defined(_WIN32)
-        // unpack winpmem.sys
-		bool isWindows64bit = false;
-		getWindowsBit(isWindows64bit);
+		if (!AlreadyLoaded()) {
 
-		std::string pmem_name = "winpmem.sys";
-		std::string pmem_res = isWindows64bit ? "winpmem_x64_sys" : "winpmem_x86_sys";
+			// make sure to do a clean installation
+			UninstallDriver();
 
-		_path = tmp_path / pmem_name;
-		if (!fs::exists(_path, ec)) {
-			if (!extract_lib(_path, pmem_res)) {
-				LOG(ERROR) << "cannot extract winpmem from resource";
-				return Status(Error::extract_from_resource, "cannot extract winpmem from resource");
+			// unpack winpmem.sys
+			std::string pmem_name = "winpmem.sys";
+			std::string pmem_res_arr[] = { "att_winpmem_x64_sys", "winpmem_x64_sys" };
+			bool loaded = false;
+			_path = tmp_path / pmem_name;
+			for (auto& pmem_res : pmem_res_arr) {
+				fs::remove(_path, ec);
+				if (!extract_lib(_path, pmem_res)) {
+					LOG(ERROR) << "cannot extract winpmem from resource";
+					return Status(Error::extract_from_resource, "cannot extract winpmem from resource");
+				}
+
+				loaded = InstallDriver(_path);
+				if (loaded) {
+					break;
+				} else {
+					LOG(ERROR) << pmem_res << " not loaded, trying next one";
+				}
 			}
-		}
-
-		if (!InstallDriver(_path)) {
-			LOG(ERROR) << "cannot install driver";
-			return Status(Error::cannot_install_driver, "cannot install driver");
+			if (!loaded) {
+				LOG(ERROR) << "cannot install driver";
+				return Status(Error::cannot_install_driver, "cannot install driver");
+			}
+			LOG(INFO) << "winpmem driver successfully installed and started";
+		} else {
+			LOG(INFO) << "reusing already loaded winpmem driver";
 		}
 #elif defined(__linux__)
         // unpack avml
@@ -164,7 +177,7 @@ void LightgrepMem::tearDown() {
 #endif
 #if defined(_WIN32) || defined(__APPLE__)
 		UninstallDriver();
-	#endif
+#endif
 		error_code ec;
 		fs::permissions(_path, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
 		fs::remove(_path, ec);

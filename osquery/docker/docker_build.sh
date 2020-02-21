@@ -12,6 +12,8 @@ else
     BRANCH_NAME=`echo ${GIT_BRANCH} | cut -d / -f 2`
 fi
 
+BRANCH_NAME=`echo $BRANCH_NAME | awk '{print tolower($0)}'`
+
 # remove old containers (more than 10 days)
 # builded from other branch
 rm_old_images_except() {

@@ -31,7 +31,7 @@ struct PmemMemoryInfo {
 	uint64_t KernBase;  // The base of the kernel image.
 	uint64_t KDBG;  // The address of KDBG
 
-					// Support up to 32 processors for KPCR.
+	// Support up to 32 processors for KPCR.
 	uint64_t KPCR[32];
 
 	uint64_t PfnDataBase;
