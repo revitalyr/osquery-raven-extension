@@ -42,6 +42,7 @@ bool InstallDriver(FilePath const& winpmem)
 			SERVICE_ALL_ACCESS);
 	}
 	if (!service) {
+		LOG(ERROR) << "CreateService() failed with error " << GetLastError();
 		return false;
 	}
 	destroy_guard service_destroyer([&service]() {
@@ -58,6 +59,18 @@ bool InstallDriver(FilePath const& winpmem)
 	return true;
 }
 
+bool AlreadyLoaded()
+{
+	std::wstring device_urn = std::wstring(L"\\\\.\\") + PMEM_DEVICE_NAME;
+	HANDLE fd = CreateFileW(device_urn.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+		NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+	if (fd != INVALID_HANDLE_VALUE) {
+		CloseHandle(fd);
+		return true;
+	}
+	return false;
+}
+
 void UninstallDriver()
 {
 	SC_HANDLE scm = OpenSCManager(NULL, NULL, SC_MANAGER_CREATE_SERVICE);
@@ -70,13 +83,16 @@ void UninstallDriver()
 
 	if (service) {
 		SERVICE_STATUS ServiceStatus;
-		ControlService(service, SERVICE_CONTROL_STOP, &ServiceStatus);
-	}
+		if (!ControlService(service, SERVICE_CONTROL_STOP, &ServiceStatus)) {
+			LOG(ERROR) << "ControlService() failed with error " << GetLastError();
+		}
 
-#ifdef NDEBUG
-	DeleteService(service);
-#endif
-	CloseServiceHandle(service);
+		if (!DeleteService(service)) {
+			LOG(ERROR) << "DeleteService() failed with error " << GetLastError();
+		}
+
+		CloseServiceHandle(service);
+	}
 }
 
 static DWORD _GetSystemArch() {
@@ -117,10 +133,6 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 		start += to_read;
 	}
 
-
-
-
-
 	return true;
 }
 
@@ -134,7 +146,7 @@ bool DumpMemoryToCallback(memcb_t const& cb)
 	HANDLE fd = CreateFileW(device_urn.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
 		NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 	if (fd == INVALID_HANDLE_VALUE) {
-		LOG(ERROR) << "Can not open device";
+		LOG(ERROR) << "Can not open device: " << GetLastError();
 		return false;
 	}
 	destroy_guard fd_dest([&fd]() {
