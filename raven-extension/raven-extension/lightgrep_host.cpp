@@ -346,6 +346,11 @@ TableRows LightgrepHost::generate(QueryContext& request) {
 			be = std::move(be_drive);
 		}
 
+        if (totalSize.QuadPart == 0) {
+            LOG(ERROR) << "trying to scan empty " << (device ? "device " : "file ") << (device ? drive_letter : fld_file);
+            return res;
+        }
+
 		int err = 0;
 		AnsiString keywords_file;
 		std::vector<std::string> keywords;
