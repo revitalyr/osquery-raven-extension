@@ -445,8 +445,8 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 #ifdef __linux__
 	ASSERT_TRUE(result.size() == 13);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "linux");
-	ASSERT_TRUE(result[7].at(FLD_CONTEXT) == "memkeep");
-	ASSERT_TRUE(result[7].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
+	ASSERT_TRUE(result[4].at(FLD_CONTEXT) == "memkeep");
+	ASSERT_TRUE(result[4].at(FLD_FILENAME) == "memkeeper") << to_string(result) << std::endl << "expected \"memkeeper\"";
 #else
 	ASSERT_TRUE(result.size() == 12);
 	ASSERT_TRUE(result[2].at(FLD_CONTEXT) == "mach");
