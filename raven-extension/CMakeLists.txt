@@ -5,7 +5,7 @@ project( lightgrep_mem_extension )
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 set(OSQUERY_DIR ${PROJECT_SOURCE_DIR}/../osquery/osquery_trunc)
-set(OSQUERY_OUTDIR ${OSQUERY_DIR}/buck-out/release/gen)
+set(OSQUERY_OUTDIR ${OSQUERY_DIR}/build)
 set(3RDPARTY_DIR ${PROJECT_SOURCE_DIR}/../third-party)
 
 set(GROUP_START "")
@@ -13,7 +13,7 @@ set(GROUP_END "")
 
 if (WIN32)
   set(OS windows)
-  SET(OSS win)
+  set(OSS win)
   set(LIBEXT "lib")
 elseif(UNIX AND NOT APPLE)
   set(OS linux)
@@ -26,6 +26,15 @@ elseif(APPLE)
   set(OSS mac)
   set(LIBEXT "a")
 endif()
+
+execute_process(
+  COMMAND find ${OSQUERY_DIR}/libraries/cmake/source/boost/src/libs -name include -exec echo -n {}\; \;
+  OUTPUT_VARIABLE BOOST_DIRS
+)
+set(BOOST_DIRS_LIST ${BOOST_DIRS})
+FOREACH(boost_dir ${BOOST_DIRS_LIST})
+  include_directories(${boost_dir})
+ENDFOREACH()
 
 if (WIN32)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -52,8 +61,8 @@ if (WIN32)
 
 elseif(UNIX)
   set(CMAKE_POSITION_INDEPENDEND_CODE ON)
-  set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS} -std=c++14 -stdlib=libc++")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14 -stdlib=libc++ -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64")
+  set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS} -lc++abi")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64")
   add_compile_definitions(
     OSQUERY_BUILD_PLATFORM=ubuntu
     OSQUERY_BUILD_DISTRO=disco
@@ -63,12 +72,13 @@ elseif(UNIX)
       set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -O1 -fno-omit-frame-pointer -g")
   endif()
   include_directories(
-      ${OSQUERY_DIR}/third-party/boost
-      ${OSQUERY_OUTDIR}/third-party/thrift/thrift_0.11.0_${OS}-x86_64_header_dir/include
-      ${OSQUERY_OUTDIR}/third-party/glog/glog_0.3.5_${OS}-x86_64_header_dir/include
+      ${OSQUERY_DIR}/libraries/cmake/source/thrift/src/lib/cpp/src
+      ${OSQUERY_DIR}/libraries/cmake/source/thrift/config/linux
+      ${OSQUERY_DIR}/libraries/cmake/source/glog/src/src
+      ${OSQUERY_OUTDIR}/libs/src/glog/submodule
   )
   link_directories(
-      ${OSQUERY_DIR}/third-party/boost/lib/${OSS}/x64
+      ${OSQUERY_OUTDIR}/libs/src/boost
   )
 endif()
 if (UNIX AND NOT APPLE)

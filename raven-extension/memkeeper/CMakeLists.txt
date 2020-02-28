@@ -15,6 +15,7 @@ if (UNIX)
 target_link_libraries( memkeeper
   dl
   pthread
+  unwind
 )
 endif()
 if (UNIX AND NOT APPLE)

@@ -29,7 +29,7 @@
 
 #include "bin_obj.h"
 
-RAVEN_INC_BIN_RES(icudata, "../../../third-party/icu/icu/source/data/in/icudt64l.dat");
+RAVEN_INC_BIN_RES(icudata, "../../../osquery/osquery_trunc/build/libs/src/icu/icu_host-build/data/out/tmp/icudt64l.dat")
 
 #ifdef __linux__
 RAVEN_INC_BIN_RES(avml, "../../raven-extension/bins/avml");
