@@ -41,33 +41,21 @@ build_osquery() {
     git checkout $REV
     patch -p1 < ../issue6107.patch
     patch -p1 < ../tables.patch
-    cp -rf ../tools/*       tools
-    cp -rf ../mode/*        mode
-    cp -rf ../osquery/*     osquery
+#    cp -rf ../tools/*       tools
+#    cp -rf ../mode/*        mode
+#    cp -rf ../osquery/*     osquery
 #    cp -rf ../specs/*       specs
-    cp -rf ../third-party/* third-party
-    pushd third-party/boost
-    ./build.sh cleanup
-    ./build.sh
-    popd
-    pushd third-party/tsk
-    ./build.sh
-    popd
-    if [[ "$OS" == "macosx" ]]; then
-        buck build @mode/macos-x86_64/release //osquery:osqueryd
-    else
-        buck build @mode/linux-x86_64/release //osquery:osqueryd
-    fi
-    # collect libs and includes
-    pushd buck-out/release/gen
+#    cp -rf ../third-party/* third-party
+    cp -rf ../libraries/* libraries
+    mkdir build
+    pushd build
+    cmake -DOSQUERY_TOOLCHAIN_SYSROOT=/usr/local/osquery-toolchain ..
+    cmake --build . -j 4
+    # collect libs
+    pushd osquery
     mkdir .lib
-    find osquery/ plugins/ specs/ -iname '*.a' -exec mv -i {} .lib/ \;
-    mv "./third-party/sqlite/sqlite#$OS-x86_64,static/libsqlite.a" .lib/
-    mv "./third-party/tsk/tsk#$OS-x86_64,static/libtsk.a" .lib/
-    mkdir .include
-    cp -r "osquery/core/plugins/plugins$OSQUERY_HEADER_FOLDER/osquery" ./.include/
-    cp -r "osquery/utils/system/system_utils#headers,$OS-x86_64/osquery" ./.include/
-    cp -r "osquery/logger/logger$OSQUERY_HEADER_FOLDER/osquery" ./.include/
+    find . -type d -name .lib -prune -o -iname '*.a' -exec mv -i {} .lib/ \;
+    popd
     popd
     popd
 }
