@@ -31,7 +31,6 @@
 #pragma warning( pop )
 
 #include <boost/process/search_path.hpp>
-#include <boost/dll/alias.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/function.hpp>
 #include <boost/shared_ptr.hpp>

@@ -1,7 +1,5 @@
 #pragma once
 
-#include <boost/dll.hpp>
-
 #include <osquery/sdk/sdk.h>
 #include <osquery/filesystem/filesystem.h>
 
