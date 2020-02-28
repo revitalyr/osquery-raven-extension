@@ -41,7 +41,6 @@ AnsiString		hexdump			(char const			* p,
 
 #undef	DECLARE_FROM_STRING
 
-FilePath		shared_obj_deco	(FilePath const & path);
 FilePath		normalize_filename(FilePath const & filename);
 void			zero_file		(FilePath const& file);
 void			delete_file		(FilePath const& file);
