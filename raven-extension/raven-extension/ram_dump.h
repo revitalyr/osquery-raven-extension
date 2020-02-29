@@ -2,6 +2,7 @@
 #include <functional>
 
 bool InstallDriver(FilePath const& path);
+bool AlreadyLoaded();
 void UninstallDriver();
 
 typedef std::function<bool(unsigned long long start, void* data, DWORD bytes)> memcb_t;

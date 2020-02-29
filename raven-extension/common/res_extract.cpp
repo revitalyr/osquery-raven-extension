@@ -47,34 +47,3 @@ void clean_extracted_libs()
 	}
 	g_extracted_libs.clear();
 }
-
-bool getWindowsBit(bool& isWindows64bit)
-{
-#ifdef _WIN64
-	// If your code is 64 - bit and running, then Windows is 64 - bit
-	isWindows64bit = true;
-	return true;
-#elif _WIN32
-	// If your process is 32-bit - call IsWow64Process()
-	// 32-bit processes run in WOW64 on 64-bit Windows
-
-	BOOL isWow64 = FALSE;
-
-	// IsWow64Process is not available on all supported versions of Windows.
-
-	typedef BOOL(WINAPI * LPFN_ISWOW64PROCESS)(HANDLE, PBOOL);
-	LPFN_ISWOW64PROCESS fnIsWow64Process = (LPFN_ISWOW64PROCESS)GetProcAddress(GetModuleHandle(TEXT("kernel32")), "IsWow64Process");
-
-	if (fnIsWow64Process) {
-		if (!fnIsWow64Process(GetCurrentProcess(), &isWow64)) {
-			return false;
-		}
-		isWindows64bit = (!!isWow64);
-		return true;
-	}
-	return false;
-#else
-	assert(0);
-	return false;
-#endif
-}
