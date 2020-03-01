@@ -14,11 +14,9 @@ fi
 if [[ "$OS" == "Linux" ]]; then
     OS="linux"
     WGET='wget -q -O'
-    OSQUERY_HEADER_FOLDER="#header-mode-symlink-tree-only,headers"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="macosx"
     WGET='curl -s -0 -L -o'
-    OSQUERY_HEADER_FOLDER="#header-mode-symlink-tree-with-header-map,headers"
 else
     echo "Can't detect OS. uname reported $OS."
     exit 1

@@ -10,19 +10,11 @@ RUN apt-get update && apt-get install -y \
     pkg-config \
     bison \
     flex \
-    curl \
-    ruby \
-    ruby-dev \
+    make \
     python3 \
-    python-dev \
     python3-distutils \
-    build-essential \
-    openjdk-8-jre-headless \
-    clang \
-    libc++-dev \
-    libc++abi-dev \
-    liblzma-dev \
-    zlib1g-dev
+    cppcheck \
+    xz-utils
 # create dev user
 RUN adduser --ingroup sudo --disabled-password --gecos '' dev && \
     mkdir -p /home/dev && \
@@ -43,11 +35,10 @@ RUN \
     LC_ALL=en_US.UTF-8 && \
     echo "en_US.UTF-8 UTF-8" > /etc/locale.gen && \
     locale-gen
-# install buck
-RUN wget https://github.com/facebook/buck/releases/download/v2019.05.22.01/buck.2019.05.22.01_all.deb && \
-    dpkg -i buck.2019.05.22.01_all.deb
 # install cmake
-RUN (bash -c "wget https://github.com/Kitware/CMake/releases/download/v3.15.3/cmake-3.15.3.tar.gz && tar -xzvf cmake-3.15.3.tar.gz && pushd cmake-3.15.3 && ./configure && sudo make install && popd && rm -rf cmake-3.15.3*")
+RUN (bash -c "cd /tmp && wget https://github.com/Kitware/CMake/releases/download/v3.16.4/cmake-3.16.4-Linux-x86_64.sh -O cmake.sh && chmod +x ./cmake.sh && ./cmake.sh --skip-license --prefix=/usr/local && rm -f cmake.sh")
+# install osquery-toolchain
+RUN (bash -c "cd /tmp && wget https://github.com/osquery/osquery-toolchain/releases/download/1.0.0/osquery-toolchain-1.0.0.tar.xz -O osquery-toolchain.tar.xz && tar xvf osquery-toolchain.tar.xz -C /usr/local")
 USER dev
 ENV HOME /home/dev
 WORKDIR $HOME

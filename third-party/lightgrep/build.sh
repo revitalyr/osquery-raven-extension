@@ -29,13 +29,13 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
 fi
 
 CXX="$(whereis clang++)"
+CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++"
 
 OSQUERY_TOOLCHAIN_SYSROOT=${OSQUERY_TOOLCHAIN_SYSROOT-/usr/local/osquery-toolchain}
 if [[ -e "$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++" ]]; then
   CXX="$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++"
+  CXXFLAGS+=" --sysroot=${OSQUERY_TOOLCHAIN_SYSROOT}"
 fi
-
-CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++"
 
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"

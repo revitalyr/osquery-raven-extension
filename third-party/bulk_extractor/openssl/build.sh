@@ -12,23 +12,12 @@ build_linux() {
     # x64 build
     if [[ "$ARCH" == "all" || "$ARCH" == "x64" ]]; then
         pushd $OPENSSL
-        ./config $config -fPIC
+        CC=/usr/local/osquery-toolchain/usr/bin/clang ./config $config -fPIC
         make clean
         make -s build_libs
         popd
         mkdir -p lib/lin/$confname/x64
         mv $OPENSSL/lib*.$ext* lib/lin/$confname/x64/
-    fi
-
-    # x86 build
-    if [[ "$ARCH" == "all" || "$ARCH" == "x86" ]]; then
-        pushd $OPENSSL
-        setarch i386 ./config $config -m32
-        make clean
-        make -s build_libs
-        popd
-        mkdir -p lib/lin/$confname/x86
-        mv $OPENSSL/lib*.$ext* lib/lin/$confname/x86/
     fi
 }
 
@@ -149,7 +138,6 @@ if [[ "$OS" == "Linux" ]]; then
     wget -q $URL
     tar -xzf $OPENSSL.tar.gz
     build_linux no-shared a
-    build_linux shared so
     cp -rL $OPENSSL/include .
 elif [[ "$OS" == "Darwin" ]]; then
     curl -s -k -O $URL
