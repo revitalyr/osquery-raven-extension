@@ -14,6 +14,7 @@ elseif (UNIX)
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/build
     ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
+    ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
     ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest
   )
 endif()
