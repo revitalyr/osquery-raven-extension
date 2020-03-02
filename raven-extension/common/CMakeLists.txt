@@ -4,7 +4,7 @@ include_directories(
 )
 if (WIN32)
 include_directories(
-  C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
+  ${OSQUERY_DIR}/third-party/boost
 )
 elseif (UNIX)
 include_directories(
