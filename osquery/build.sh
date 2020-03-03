@@ -12,10 +12,10 @@ if [[ -z $OS ]] || [[ "$OS" =~ "Windows" ]]; then
 fi
 
 if [[ "$OS" == "Linux" ]]; then
-    OS="linux"
+    OS="lin"
     WGET='wget -q -O'
 elif [[ "$OS" == "Darwin" ]]; then
-    OS="macosx"
+    OS="mac"
     WGET='curl -s -0 -L -o'
 else
     echo "Can't detect OS. uname reported $OS."
@@ -47,8 +47,12 @@ build_osquery() {
     cp -rf ../libraries/* libraries
     mkdir build
     pushd build
-    cmake -DOSQUERY_TOOLCHAIN_SYSROOT=/usr/local/osquery-toolchain ..
-    cmake --build . -j 4
+    if [[ "$OS" == "lin" ]]; then
+        cmake -DOSQUERY_TOOLCHAIN_SYSROOT=/usr/local/osquery-toolchain ..
+    else
+        cmake -DCMAKE_OSX_DEPLOYMENT_TARGET=10.11 ..
+    fi
+    cmake --build . -j4
     # collect libs
     pushd osquery
     mkdir .lib

@@ -68,7 +68,7 @@ elseif(UNIX)
 
   set(CMAKE_POSITION_INDEPENDEND_CODE ON)
   set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS} -lc++abi")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14 -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64")
   add_compile_definitions(
     OSQUERY_BUILD_PLATFORM=ubuntu
     OSQUERY_BUILD_DISTRO=disco
@@ -86,10 +86,6 @@ elseif(UNIX)
   link_directories(
       ${OSQUERY_OUTDIR}/libs/src/boost
   )
-endif()
-if (UNIX AND NOT APPLE)
-  set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS}")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 endif()
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")
 set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")

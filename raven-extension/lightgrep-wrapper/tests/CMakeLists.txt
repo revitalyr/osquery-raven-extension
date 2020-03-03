@@ -51,13 +51,11 @@ elseif (UNIX)
     ${OSQUERY_OUTDIR}/ns_osquery_core_plugins
     ${OSQUERY_OUTDIR}/ns_osquery_utils_system_systemutils
     ${OSQUERY_OUTDIR}/ns_osquery_logger
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
     ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/include
     ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/include
     ${OSQUERY_DIR}/libraries/cmake/source/sqlite/src/src
     ${OSQUERY_OUTDIR}/libs/src/patched-source/googletest/src/googletest/include
     ${OSQUERY_DIR}/libraries/cmake/source/rapidjson/src/include
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
     ${OSQUERY_OUTDIR}/libs/src/patched-source/googletest/src/googletest/include
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/include
   )
@@ -189,7 +187,6 @@ elseif (UNIX)
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicuuc.a
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicudata.a
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicui18n.a
-    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
     ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/libssl.a
     ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/libcrypto.a
     ${OSQUERY_OUTDIR}/libs/src/glog/submodule/libglog.a
@@ -197,23 +194,29 @@ elseif (UNIX)
     ${OSQUERY_OUTDIR}/libs/src/sqlite/src/libthirdparty_sqlite.a
     ${OSQUERY_OUTDIR}/libs/src/thrift/libthirdparty_thrift.a
     ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest/libgtest.a
-    dl
-    pthread
-    z
+    lightgrep
     be_api
     dl
     pthread
+    z
   )
 endif()
 if (UNIX AND NOT APPLE)
-  target_link_libraries( lightgrep_wrapper_tests
-    lightgrep
+  include_directories(
+    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
+    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
+  )
+  target_link_libraries( lightgrep_mem_extension
+    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
     rt
     unwind
   )
 elseif (APPLE)
+  include_directories(
+    ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/include
+  )
   target_link_libraries( lightgrep_wrapper_tests
-    lightgrepint
+    ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/lib/libtsk.a
     "-framework CoreFoundation"
   )
 endif()
