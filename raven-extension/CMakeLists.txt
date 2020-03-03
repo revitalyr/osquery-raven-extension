@@ -108,9 +108,11 @@ add_subdirectory( common/gen-cpp )
 add_subdirectory( lightgrep-wrapper )
 add_subdirectory( lightgrep-wrapper/tests )
 add_subdirectory( raven-extension )
+add_subdirectory( mlgrep )
 
 add_dependencies( lightgrep_wrapper common )
 add_dependencies( lightgrep_mem_extension lightgrep_wrapper common )
+add_dependencies( mlgrep lightgrep_wrapper common )
 add_dependencies( lightgrep_wrapper_tests lightgrep_wrapper lightgrep_mem_extension memkeeper common )
 
 add_subdirectory( memkeeper )

@@ -1,0 +1,203 @@
+
+#include <base_types.h>
+#include <res_extract.h>
+#include <ram_dump.h>
+#include <guards.h>
+#include <bin_obj.h>
+#include <RavenUtils.h>
+#include <LightGrep.h>
+
+#include <iomanip>
+
+using boost::system::error_code;
+
+AnsiString strdump(char const* p, size_t size, size_t bytes) {
+	using namespace		std;
+	std::ostringstream	result;
+
+	result << hex << setfill('0');
+
+	for (size_t address = 0; address < size; ++address) {
+		size_t	nread;
+		char	dot{ '.' };
+
+		vector<uint8_t> buf(bytes);
+
+		for (nread = 0; nread < buf.size() && ((nread + address) < size); ++nread)
+			buf[nread] = p[nread + address];
+		if (nread == 0) break;
+
+		// Show the hex codes
+		for (size_t i = 0; i < buf.size(); ++i) {
+			if (i % 8 == 0) result << ' ';
+			if (i < nread)
+				result << ' ' << setw(2) << static_cast<unsigned>(buf[i]);
+			else
+				result << "   ";
+		}
+
+		result << "  ";
+		for (size_t i = 0; i < nread; i++) {
+			result << static_cast<char>(isgraph(buf[i]) ? buf[i] : dot);
+		}
+
+		address += buf.size();
+	}
+
+	return result.str();
+}
+
+int main(int argc, char* argv[])
+{
+	google::InitGoogleLogging(argv[0]);
+
+	if (argc < 2) {
+		LOG(ERROR) << "Argument required: file with patterns";
+		LOG(ERROR) << "/context N - dump N bytes context around the hit";
+		return 0;
+	}
+
+	finder::Automaton		automaton = finder::Automaton::NFA;
+	finder::Patterns		patterns;
+	AnsiStringArray			encodings{ "UTF-8", "UTF-16LE" };
+	finder::LightGrepPtr	lg(finder::create());
+	int						context_bytes = 0;
+
+	for (int i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "/context") == 0 && i + 1 < argc) {
+			context_bytes = std::atoi(argv[i + 1]);
+			LOG(ERROR) << "display context bytes: " << context_bytes;
+		}
+		std::ifstream infile(argv[i], std::ios_base::binary);
+		std::string line;
+		while (std::getline(infile, line)) {
+			patterns.emplace_back(finder::PatternDef{ line, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+		}
+	}
+	if (patterns.size() == 0) {
+		LOG(ERROR) << "nothing to search, provide some patterns.";
+		return 1;
+	}
+	if (!lg) {
+		LOG(ERROR) << "could not create lightgrep instance";
+	}
+	if (auto err = lg->setup(patterns, automaton)) {
+		LOG(ERROR) << *err;
+		return 2;
+	}
+
+	error_code ec;
+	FilePath path;
+	FilePath tmp_path = fs::temp_directory_path(ec);
+
+	if (ec) {
+		LOG(ERROR) << "temp_directory_path() failed with error: " << ec.message();
+		return -1;
+	}
+
+	// install (and load) pmem
+
+#if defined(_WIN32)
+	if (!AlreadyLoaded()) {
+
+		// make sure to do a clean installation
+		UninstallDriver();
+
+		// unpack winpmem.sys
+		std::string pmem_name = "winpmem.sys";
+		std::string pmem_res_arr[] = { "att_winpmem_x64_sys", "winpmem_x64_sys" };
+		bool loaded = false;
+		path = tmp_path / pmem_name;
+		for (auto& pmem_res : pmem_res_arr) {
+			fs::remove(path, ec);
+			if (!extract_lib(path, pmem_res)) {
+				LOG(ERROR) << "cannot extract winpmem from resource";
+				return -2;
+			}
+
+			loaded = InstallDriver(path);
+			if (loaded) {
+				break;
+			}
+			else {
+				LOG(ERROR) << pmem_res << " not loaded, trying next one";
+			}
+		}
+		if (!loaded) {
+			LOG(ERROR) << "cannot install driver";
+			return -3;
+		}
+		LOG(INFO) << "winpmem driver successfully installed and started";
+	}
+	else {
+		LOG(INFO) << "reusing already loaded winpmem driver";
+	}
+#endif
+
+	destroy_guard unloader([&path] {
+		LOG(INFO) << "winpmem shutdown";
+#if defined(_WIN32) || defined(__APPLE__)
+		UninstallDriver();
+#endif
+		error_code ec;
+		fs::permissions(path, fs::perms::add_perms | fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write, ec);
+		fs::remove(path, ec);
+	});
+
+	// search
+
+	struct LGCB : public finder::Callback {
+		UINT64			  _start = 0;
+		ErrorInfo::Ptr	  _err;
+		size_t			  _encodings_cnt;
+		finder::Patterns& _patterns;
+		int				  _context_bytes;
+
+		LGCB(finder::Patterns& patterns, size_t encodings_cnt, int context_bytes)
+			: _patterns{ patterns }
+			, _encodings_cnt{ encodings_cnt }
+			, _context_bytes(context_bytes)
+		{}
+
+		void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
+			using namespace finder;
+			PatternDef const& pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
+
+			printf("0x%llX %s %zu %s%s\n",
+				_start + start,
+				pat_def._encodings[keyword_index % _encodings_cnt].c_str(),
+				keyword_index / _encodings_cnt + 1,
+				pat_def._pattern.c_str(),
+				_context_bytes ?
+					strdump(reinterpret_cast<char const*>(region.begin()) + start - _context_bytes, end - start + _context_bytes*2, end - start + _context_bytes*2).c_str()
+					: "");
+		}
+	} lightgrep_callback{ patterns, encodings.size(), context_bytes };
+
+	auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
+		lightgrep_callback._start = start;
+
+		if ((lightgrep_callback._err = lg->search(finder::MemoryRegion(static_cast<char*>(data), static_cast<char*>(data) + bytes), 0, lightgrep_callback))) {
+			LOG(ERROR) << (*lightgrep_callback._err);
+			return false;
+		}
+
+		return true; // continue
+	};
+#if defined(_WIN32)
+#ifndef DUMP_PROCESS
+	LOG(ERROR) << "Live memory dump!";
+	if (!DumpMemoryToCallback(ram_callback)) {
+		LOG(ERROR) << "Can't dump memory on live system!";
+		return -4;
+	}
+#else
+	if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+		LOG(ERROR) << "Can't dump memory process " DUMP_PROCESS;
+		return -4;
+	}
+#endif
+#endif
+
+	return 0;
+}
