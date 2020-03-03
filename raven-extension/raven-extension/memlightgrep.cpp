@@ -1,9 +1,6 @@
 #include "stdafx.h"
 
-// dirty hack due to getContextFromRequest() is private
-#define private protected
 #include <osquery/tables.h>
-#undef private
 
 #include <osquery/sdk/sdk.h>
 #include <osquery/filesystem/filesystem.h>
