@@ -59,6 +59,7 @@ if [[ "$OS" == "lin" ]]; then
         CXX="$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++"
         CXXFLAGS+=" --sysroot=${OSQUERY_TOOLCHAIN_SYSROOT}"
     fi
+    BISON_EXECUTABLE="/usr/bin/bison"
 elif [[ "$OS" == "mac" ]]; then
     # We need to use Bison from homebrew because the ones provided by
     # Xcode are not compatible
@@ -71,8 +72,6 @@ elif [[ "$OS" == "mac" ]]; then
     if [[ -z BISON_EXECUTABLE ]]; then
         echo "Bison required from homebrew; you can install them with: brew install bison"
     fi
-else
-    BISON_EXECUTABLE="/usr/bin/bison"
 fi
 
 set -e

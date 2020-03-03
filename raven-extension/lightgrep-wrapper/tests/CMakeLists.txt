@@ -206,7 +206,7 @@ if (UNIX AND NOT APPLE)
     ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
     ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
   )
-  target_link_libraries( lightgrep_mem_extension
+  target_link_libraries( lightgrep_wrapper_tests
     ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
     rt
     unwind

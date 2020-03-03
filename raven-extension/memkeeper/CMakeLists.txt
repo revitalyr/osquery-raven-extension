@@ -18,10 +18,7 @@ target_link_libraries( memkeeper
 )
 endif()
 
-if (APPLE)
-target_link_libraries( memkeeper
-)
-else()
+if (UNIX AND NOT APPLE)
 target_link_libraries( memkeeper
   rt
   unwind
