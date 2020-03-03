@@ -1,8 +1,5 @@
 #include "stdafx.h"
 
-#include <osquery/sdk/sdk.h>
-#include <osquery/filesystem/filesystem.h>
-
 #include <Psapi.h>
 
 #include "winpmem.h"

@@ -16,6 +16,12 @@ namespace fs = boost::filesystem;
 #include <WinSock2.h>
 #include <windows.h>
 #include <io.h>
+
+#ifndef GLOG_NO_ABBREVIATED_SEVERITIES
+#define GLOG_NO_ABBREVIATED_SEVERITIES
+#endif
+#define GOOGLE_GLOG_DLL_DECL
+#include <glog/logging.h>
 #endif
 
 #define MAGIC_NUM_LEN  8
