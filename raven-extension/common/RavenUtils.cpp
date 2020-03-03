@@ -85,7 +85,6 @@ AnsiString hexdump(char const * p, size_t size, ptrdiff_t offset) {
             result << static_cast<char>(isgraph(buf[i]) ? buf[i] : dot);
         }
         
-        result << "\n";
         address += sizeof(buf);
     }
 	
