@@ -34,12 +34,6 @@ set -e
 CXX="$(whereis clang++)"
 CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++"
 
-OSQUERY_TOOLCHAIN_SYSROOT=${OSQUERY_TOOLCHAIN_SYSROOT-/usr/local/osquery-toolchain}
-if [[ -e "$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++" ]]; then
-  CXX="$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++"
-  CXXFLAGS+=" --sysroot=${OSQUERY_TOOLCHAIN_SYSROOT}"
-fi
-
 BOOST_ROOT="$CWD/../../../osquery/osquery_trunc/libraries/cmake/source/boost/src/libs"
 BOOST_INCLUDES=$(find $BOOST_ROOT -iname include)
 for i in $BOOST_INCLUDES
@@ -51,6 +45,14 @@ if [[ "$OS" == "Linux" ]]; then
     OS="lin"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
+fi
+
+if [[ "$OS" == "lin" ]]; then
+    OSQUERY_TOOLCHAIN_SYSROOT=${OSQUERY_TOOLCHAIN_SYSROOT-/usr/local/osquery-toolchain}
+    if [[ -e "$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++" ]]; then
+        CXX="$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++"
+        CXXFLAGS+=" --sysroot=${OSQUERY_TOOLCHAIN_SYSROOT}"
+    fi
 fi
 
 rm -rf build

@@ -363,7 +363,7 @@ function(generateBoostLocale)
     "${library_root}/src/util/locale_data.cpp"
   )
 
-  if(DEFINED PLATFORM_LINUX)
+  if(DEFINED PLATFORM_LINUX OR DEFINED PLATFORM_MACOS)
     target_compile_definitions(thirdparty_boost_locale PRIVATE
       BOOST_LOCALE_WITH_ICU
       BOOST_LOCALE_NO_WINAPI_BACKEND
