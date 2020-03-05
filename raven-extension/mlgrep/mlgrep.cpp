@@ -1,3 +1,5 @@
+#include <boost/process.hpp>
+#include <iomanip>
 
 #include <base_types.h>
 #include <res_extract.h>
@@ -7,9 +9,30 @@
 #include <RavenUtils.h>
 #include <LightGrep.h>
 
-#include <iomanip>
-
 using boost::system::error_code;
+
+#if defined(__linux__) || defined(__APPLE__)
+char icudt64_dat[] = { 0, 0, 0, 0};
+
+#include "bin_obj.h"
+
+#ifdef __linux__
+RAVEN_INC_BIN_RES(avml, "../../raven-extension/bins/avml");
+#elif __APPLE__
+RAVEN_INC_BIN_RES(MacPmem_kext_zip, "../../raven-extension/bins/MacPmem.kext.zip");
+#endif
+	bool res_to_file(std::string const& res_name, std::function<bool(void* buf, size_t size)> store_func)
+	{
+		bool res = false;
+#define RAVEN_LOAD_RES(name) if (res_name == STR(name)) res = store_func(name ## _ptr, name ## _size)
+#ifdef __linux__
+		RAVEN_LOAD_RES(avml);
+#elif __APPLE__
+		RAVEN_LOAD_RES(MacPmem_kext_zip);
+#endif
+        return res;
+	}
+#endif
 
 AnsiString strdump(char const* p, size_t size, size_t bytes) {
 	using namespace		std;
@@ -45,6 +68,33 @@ AnsiString strdump(char const* p, size_t size, size_t bytes) {
 	}
 
 	return result.str();
+}
+
+bool DumpFileToCallback(FilePath const& fn, memcb_t const& cb)
+{
+    std::vector<char> buf(32*1024*1024);
+    int f = open(fn.string().c_str(), O_RDONLY);
+    if (f == -1) {
+		LOG(ERROR) << "open(" << fn << ") failed with error: " << errno;
+		return false;
+    }
+    destroy_guard f_close([&f]{
+        close(f);
+    });
+
+    ssize_t readed = 0, bytes = 0;
+    while((bytes = read(f, buf.data(), buf.size())) != -1 && bytes > 0) {
+        if (!cb(readed, buf.data(), bytes)) {
+            LOG(ERROR) << "callback interrupt cycle while reading";
+            return false;
+        }
+        readed += bytes;
+    }
+    if (bytes == -1) {
+        LOG(ERROR) << "read() failed with error: " << errno;
+        return false;
+    }
+    return true;
 }
 
 int main(int argc, char* argv[])
@@ -132,6 +182,27 @@ int main(int argc, char* argv[])
 	else {
 		LOG(INFO) << "reusing already loaded winpmem driver";
 	}
+#elif defined(__linux__)
+    // unpack avml
+    std::string avml_name = "avml";
+    path = tmp_path / avml_name;
+    if (!extract_lib(path, avml_name)) {
+        LOG(ERROR) << "cannot extract avml from binary resources";
+		return -2;
+    }
+#elif defined(__APPLE__)
+    std::string pmem_name = "MacPmem.kext.zip";
+    path = tmp_path / pmem_name;
+    if (!fs::exists(path, ec)) {
+        if (!extract_lib(path, "MacPmem_kext_zip")) {
+            LOG(ERROR) << "cannot extract MacPmem from resource";
+            return -2;
+        }
+    }
+    if (!InstallDriver(path)) {
+        LOG(ERROR) << "cannot install kernel extension";
+        return -3;
+    }
 #endif
 
 	destroy_guard unloader([&path] {
@@ -194,6 +265,44 @@ int main(int argc, char* argv[])
 #else
 	if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
 		LOG(ERROR) << "Can't dump memory process " DUMP_PROCESS;
+		return -4;
+	}
+#endif
+#elif defined(__APPLE__)
+#ifndef DUMP_PROCESS
+	if (!DumpMemoryToCallback(ram_callback)) {
+		LOG(ERROR) << "can't dump memory on live system!";
+		return -4;
+	}
+#else
+	if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+		LOG(ERROR) << "can't dump memory process " DUMP_PROCESS;
+		return -4;
+	}
+#endif
+#elif defined (__linux__)
+#ifndef DUMP_PROCESS
+    FilePath input_file = "/tmp/mem.raw";
+	int r = boost::process::system(path, input_file);
+	if (r) {
+		LOG(ERROR) << "avml reported error " << r << " during memory dump";
+		return -4;
+	}
+	LOG(INFO) << "dump created: " << input_file;
+
+    if (!DumpFileToCallback(input_file, ram_callback)) {
+		LOG(ERROR) << "DumpFileToCallback() failed";
+        return -4;
+    }
+
+    if (lightgrep_callback._err) {
+		LOG(ERROR) << *lightgrep_callback._err;
+		return -4;
+	}
+    // TODO: remove dump?
+#else
+	if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+		LOG(ERROR) << "can't dump memory process " DUMP_PROCESS;
 		return -4;
 	}
 #endif

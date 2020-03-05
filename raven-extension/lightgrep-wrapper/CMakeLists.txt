@@ -23,6 +23,6 @@ include_directories(
 
 if (WIN32)
   add_compile_definitions(
-	  $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
+    $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
   )
 endif()

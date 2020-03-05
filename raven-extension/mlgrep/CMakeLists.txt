@@ -15,6 +15,9 @@ elseif (UNIX)
     ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
   )
+  list(APPEND extension_SOURCES ../common/CMakeFiles/common.dir/ErrorInfo.cpp.o)
+  list(APPEND extension_SOURCES ../common/CMakeFiles/common.dir/MemoryRegions.cpp.o)
+  list(APPEND extension_SOURCES ../common/CMakeFiles/common.dir/res_extract.cpp.o)
 endif()
 
 if (UNIX AND NOT APPLE)
@@ -40,16 +43,10 @@ if (WIN32)
     ${3RDPARTY_DIR}/icu/icu/include
     ${OSQUERY_DIR}/third-party/boost
   )
-elseif (UNIX)
-  include_directories(
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
-  )
 endif()
 
 target_link_libraries( mlgrep
   lightgrep_wrapper
-  common
 )
 
 if (WIN32)
@@ -64,6 +61,7 @@ if (WIN32)
   target_link_options(mlgrep PRIVATE /ignore:4099)
 
   target_link_libraries( mlgrep
+    common
     lightgrep
     "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
     be_api
@@ -77,6 +75,7 @@ if (WIN32)
     icuuc$<$<CONFIG:Debug>:d>
     icudt$<$<CONFIG:Debug>:d>
     glog$<$<CONFIG:Debug>:_dbg>
+    "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_windows-x86_64_lib/gflags_static.lib_static_lib_file/lib/gflags_static$<$<CONFIG:Debug>:_dbg>.lib"
     Version
     Netapi32
     wbemuuid
@@ -99,25 +98,32 @@ elseif (UNIX)
     thirdparty_boost_thread
     thirdparty_boost_iostreams
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicuuc.a
-    ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicudata.a
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicui18n.a
-    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
     ${OSQUERY_OUTDIR}/libs/src/glog/submodule/libglog.a
+    ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/libgflags.a
+    lightgrep
+    be_api
     dl
     pthread
     z
-    be_api
   )
 endif()
 if (UNIX AND NOT APPLE)
+  include_directories(
+    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
+    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
+  )
   target_link_libraries( mlgrep
-    lightgrep
+    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
     rt
     unwind
   )
 elseif (APPLE)
+  include_directories(
+    ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/include
+  )
   target_link_libraries( mlgrep
-    lightgrepint
+    ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/lib/libtsk.a
     iconv
     "-framework CoreFoundation"
     "-framework IOKit"

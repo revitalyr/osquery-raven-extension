@@ -29,8 +29,6 @@
 
 #include "bin_obj.h"
 
-RAVEN_INC_BIN_RES(icudata, "../../../osquery/osquery_trunc/build/libs/src/icu/icu_host-build/data/out/tmp/icudt64l.dat")
-
 #ifdef __linux__
 RAVEN_INC_BIN_RES(avml, "../../raven-extension/bins/avml");
 RAVEN_INC_BIN_RES(libbulkextractor64, "../../../third-party/bulk_extractor/lin/x64/libbulkextractor64.so");
@@ -43,7 +41,6 @@ RAVEN_INC_BIN_RES(libbulkextractor64, "../../../third-party/bulk_extractor/mac/x
 	{
 		bool res = false;
 #define RAVEN_LOAD_RES(name) if (res_name == STR(name)) res = store_func(name ## _ptr, name ## _size)
-		RAVEN_LOAD_RES(icudata);
 #ifdef __linux__
 		RAVEN_LOAD_RES(avml);
 		RAVEN_LOAD_RES(libbulkextractor64);

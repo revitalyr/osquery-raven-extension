@@ -44,6 +44,7 @@ if (WIN32)
   include_directories(
     ${OSQUERY_OUTDIR}/third-party/thrift/thrift_0.11.0_windows-x86_64_header_dir/include
     ${OSQUERY_OUTDIR}/third-party/glog/glog_0.3.5_windows-x86_64_header_dir/include
+    ${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_${OS}-x86_64_header_dir/include
   )
 
   link_directories(
@@ -75,16 +76,17 @@ elseif(UNIX)
     OSQUERY_POSIX
   )
   if (ADDRESS_SANITIZER)
-      set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -O1 -fno-omit-frame-pointer -g")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address -O1 -fno-omit-frame-pointer -g")
   endif()
   include_directories(
-      ${OSQUERY_DIR}/libraries/cmake/source/thrift/src/lib/cpp/src
-      ${OSQUERY_DIR}/libraries/cmake/source/thrift/config/linux
-      ${OSQUERY_DIR}/libraries/cmake/source/glog/src/src
-      ${OSQUERY_OUTDIR}/libs/src/glog/submodule
+    ${OSQUERY_DIR}/libraries/cmake/source/thrift/src/lib/cpp/src
+    ${OSQUERY_DIR}/libraries/cmake/source/thrift/config/linux
+    ${OSQUERY_DIR}/libraries/cmake/source/glog/src/src
+    ${OSQUERY_OUTDIR}/libs/src/glog/submodule
+    ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/include
   )
   link_directories(
-      ${OSQUERY_OUTDIR}/libs/src/boost
+    ${OSQUERY_OUTDIR}/libs/src/boost
   )
 endif()
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${GENERIC_LINKER_FLAGS}")
