@@ -102,7 +102,7 @@ static DWORD _GetSystemArch() {
 static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __int64 end, memcb_t const& cb)
 {
 	LARGE_INTEGER large_start;
-	size_t buffer_size_ = 1 * 1024 * 1024; // 1 Mb
+	size_t buffer_size_ = 32 * 1024 * 1024; // 32 Mb
 	std::vector<char> buffer_(buffer_size_);
 
 	while (start < end) {
