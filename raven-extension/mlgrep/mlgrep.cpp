@@ -82,7 +82,7 @@ bool DumpFileToCallback(FilePath const& fn, memcb_t const& cb)
         close(f);
     });
 
-    ssize_t readed = 0, bytes = 0;
+    auto readed = 0, bytes = 0;
     while((bytes = read(f, buf.data(), buf.size())) != -1 && bytes > 0) {
         if (!cb(readed, buf.data(), bytes)) {
             LOG(ERROR) << "callback interrupt cycle while reading";

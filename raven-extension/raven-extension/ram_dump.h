@@ -1,6 +1,12 @@
 #include "stdafx.h"
 #include <functional>
 
+#ifndef GLOG_NO_ABBREVIATED_SEVERITIES
+#define GLOG_NO_ABBREVIATED_SEVERITIES
+#endif
+#define GOOGLE_GLOG_DLL_DECL
+#include <glog/logging.h>
+
 bool InstallDriver(FilePath const& path);
 bool AlreadyLoaded();
 void UninstallDriver();
