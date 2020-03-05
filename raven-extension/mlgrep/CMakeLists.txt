@@ -15,9 +15,9 @@ elseif (UNIX)
     ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
   )
-  list(APPEND extension_SOURCES ../common/CMakeFiles/common.dir/ErrorInfo.cpp.o)
-  list(APPEND extension_SOURCES ../common/CMakeFiles/common.dir/MemoryRegions.cpp.o)
-  list(APPEND extension_SOURCES ../common/CMakeFiles/common.dir/res_extract.cpp.o)
+  list(APPEND extension_SOURCES ../../common/ErrorInfo.cpp)
+  list(APPEND extension_SOURCES ../../common/MemoryRegions.cpp)
+  list(APPEND extension_SOURCES ../../common/res_extract.cpp)
 endif()
 
 if (UNIX AND NOT APPLE)
