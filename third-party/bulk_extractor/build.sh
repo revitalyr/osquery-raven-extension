@@ -23,8 +23,10 @@ ICUUC="libicuuc.a"
 BE_CPPFLAGS=
 BE_LDFLAGS=
 EXT=
-CC="g++"
 SED="sed"
+
+export CC="$(whereis clang)"
+export CXX="$(whereis clang++)"
 
 if [[ -z $OS ]] || [[ "$OS" =~ "Windows" ]]; then
     OS=`uname`
@@ -34,6 +36,21 @@ if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     BE_LDFLAGS="-ldl"
     EXT="so"
+
+
+    export CFLAGS="-fPIC"
+    export CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++"
+    export LDFLAGS="-ldl -lunwind -lc++abi"
+    OSQUERY_TOOLCHAIN_SYSROOT=${OSQUERY_TOOLCHAIN_SYSROOT-/usr/local/osquery-toolchain}
+    if [[ -e "$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++" ]]; then
+	    CXX="$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++"
+	    CXXFLAGS+=" --sysroot=${OSQUERY_TOOLCHAIN_SYSROOT}"
+	    LDFLAGS+=" --sysroot=${OSQUERY_TOOLCHAIN_SYSROOT}"
+	fi
+    if [[ -e "$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang" ]]; then
+	    CC="$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang"
+	    CFLAGS+=" --sysroot=${OSQUERY_TOOLCHAIN_SYSROOT}"
+	fi
 elif [[ "$OS" == "Darwin" ]]; then 
     OS="mac"
     WGET='curl -k -L -o'
@@ -147,7 +164,7 @@ if (! [[ -f $OS/x64/$ICUUC ]] ||
     else
         mkdir icu_build64
         pushd icu_build64
-        CPPFLAGS="-fPIC $ICU_CPPFLAGS" ../configure --enable-static --disable-shared --with-data-packaging=static --disable-tests --disable-samples
+        ../configure --enable-static --disable-shared --with-data-packaging=static --disable-tests --disable-samples
         make -j4
         mv lib/*icuuc.a ../../../$OS/x64/$ICUUC
         mv lib/*icud*.a ../../../$OS/x64/$ICUDATA
@@ -178,7 +195,7 @@ if (! [[ -f $OS/x64/liblightgrep.a ]]); then
     sh bootstrap.sh
      ICU_CFLAGS="-I$CWD/icu/source/common" \
      ICU_LIBS="$CWD/$OS/x64/$ICUUC $CWD/$OS/x64/$ICUDATA" \
-     CPPFLAGS="-fPIC -I$CWD/boost $CFLAGS64" \
+     CPPFLAGS+=" -fPIC -I$CWD/boost $CFLAGS64" \
     ./configure --enable-static --disable-shared $HOST64 \
      --with-boost-libdir=$CWD/boost/stage/lib/$OS/static_release/x64 && \
     make src/lib/liblightgrep.la
@@ -201,7 +218,7 @@ if (! [[ -f "$OS/x64/libiconv.a" ]]); then
     if [[ $CROSS_BUILD ]]; then
         CFLAGS="$CFLAGS64" CXXFLAGS="$CFLAGS64" ./configure --enable-static --disable-shared --host=x86_64-w64-mingw32
     else
-        CC=$CC64 CPPFLAGS="-fPIC" ./configure --enable-static --disable-shared
+        ./configure --enable-static --disable-shared
     fi
     make -j4
     mv lib/.libs/libiconv.a ../$OS/x64/
@@ -253,7 +270,6 @@ if (! [[ -f "$OS/x64/libbulkextractor.a" ]]); then
      lightgrep_CFLAGS="-I$CWD/liblightgrep/include" \
      lightgrep_LIBS="$CWD/$OS/x64/liblightgrep.a" \
      CPPFLAGS="$CFLAGS64 -I$CWD/openssl/include -fPIC $BE_CPPFLAGS" \
-     LDFLAGS="-L$CWD/$OS/x64" \
      PKG_CONFIG_LIBDIR="." \
      LIBS="$CWD/openssl/lib/$OS/release/x64/libssl.a \
            $CWD/openssl/lib/$OS/release/x64/libcrypto.a \

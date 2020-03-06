@@ -17,8 +17,10 @@ target_link_libraries( memkeeper
   pthread
 )
 endif()
+
 if (UNIX AND NOT APPLE)
 target_link_libraries( memkeeper
   rt
+  unwind
 )
 endif()

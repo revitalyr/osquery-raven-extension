@@ -5,16 +5,11 @@
 #include <boost/property_tree/json_parser.hpp>
 
 #include <boost/unordered_map.hpp>
-#include <boost/assign.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/chrono/chrono_io.hpp>
 
-#include <boost/dll/shared_library.hpp>
-
-
 namespace raven_utils_ns {
-
 
 AnsiString to_string(TimeSpan const &d) {
 	using namespace boost::chrono;
@@ -38,7 +33,6 @@ AnsiString to_string(TimePoint const & tp) {
 	std::time_t		now = SystemClock::to_time_t(tp);
 	return std::ctime(&now);
 }
-
 
 AnsiString  dump(boost::property_tree::ptree const& pt, AnsiString const& indent) {
 	std::ostringstream	result;
@@ -198,16 +192,6 @@ bool from_string(AnsiString const & s, uint64_t & v, bool & succeeded) {
 
 uint64_t uint64_t_from_string(AnsiString const & s) {
 	return from_string<uint64_t>(s, "Bad uint64_t");
-}
-
-FilePath shared_obj_deco(FilePath const & path) {
-	if (!path.has_extension()) {
-		FilePath	p{ path };
-
-		return p.replace_extension(boost::dll::shared_library::suffix());
-	}
-
-	return path;
 }
 
 FilePath normalize_filename(FilePath const & filename) {

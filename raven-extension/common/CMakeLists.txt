@@ -4,11 +4,11 @@ include_directories(
 )
 if (WIN32)
 include_directories(
-  C:/ProgramData/chocolatey/lib/boost-msvc14/local/include
+  ${OSQUERY_DIR}/third-party/boost
 )
 elseif (UNIX)
 include_directories(
-  "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_${OS}-x86_64_header_dir/include"
+  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/include
 )
 endif()
 

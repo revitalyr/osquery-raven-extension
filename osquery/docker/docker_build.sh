@@ -45,7 +45,7 @@ if [ -z "${OSQUERY_BUILD}" ]; then
     docker images | grep osquery-build-${BRANCH_NAME} | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build-${BRANCH_NAME}:{}
     # make new one
     rm -f osquery.tar
-    tar -cvf osquery.tar ../build.sh ../*.patch ../osquery ../third-party ../tools ../mode
+    tar -cvf osquery.tar ../build.sh ../*.patch ../osquery ../libraries
     docker build --force-rm=true -f Dockerfile.osquery-build -t osquery-build-${BRANCH_NAME}:${LAST_COMMIT} .
     rm -f osquery.tar
 fi
@@ -54,7 +54,7 @@ docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/buil
     set -ex
     cp -r /osquery/* .
     pushd osquery
-      sudo cp osquery_trunc/buck-out/release/gen/osquery/osqueryd /build/
+      sudo cp osquery_trunc/build/osquery/osqueryd /build/
       sudo objcopy --strip-debug /build/osqueryd
     popd
     pushd third-party

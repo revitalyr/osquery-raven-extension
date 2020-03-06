@@ -27,16 +27,21 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     exit -1
 fi
 
+CXX="$(whereis clang++)"
 CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++"
+
+OSQUERY_TOOLCHAIN_SYSROOT=${OSQUERY_TOOLCHAIN_SYSROOT-/usr/local/osquery-toolchain}
+if [[ -e "$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++" ]]; then
+  CXX="$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++"
+  CXXFLAGS+=" --sysroot=${OSQUERY_TOOLCHAIN_SYSROOT}"
+fi
 
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget -q -O'
-    CXX="clang++"
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -o'
-    CXX="$(whereis clang++)"
 else
     echo "Can't detect OS. uname reported $OS."
     exit 1
@@ -64,7 +69,7 @@ build_gtest() {
     mkdir build
     pushd build
     cmake -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_CXX_FLAGS="$CXXFLAGS" ..
-    VERBOSE=1 cmake --build . --target gtest
+    cmake --build . --target gtest
     popd
     popd
 }
