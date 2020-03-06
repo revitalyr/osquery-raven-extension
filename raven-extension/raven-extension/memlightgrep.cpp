@@ -321,13 +321,15 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		};
 
 		if (!input_file.empty()) {
-			finder::FileMemoryRegion	region(input_file);
-			auto						err = lg->search(region, 0, lightgrep_callback);
+			if (!DumpFileToCallback(input_file, ram_callback)) {
+				LOG(ERROR) << "DumpFileToCallback() failed";
+				return Status(Error::dump_memory, "LightgrepMem: can't dump file: " + input_file.string());
+			}
 
-			if (err || lightgrep_callback._err) {
-				AnsiString				msg{ *err + " " + *lightgrep_callback._err };
+			if (lightgrep_callback._err) {
+				AnsiString msg{ *lightgrep_callback._err };
 				LOG(ERROR) << msg;
-				return Status(Error::lightgrep_callback, "LightgrepMem: " + msg);
+				return Status(Error::lightgrep_callback, "lightgrep error: " + msg);
 			}
 		}
 		else {

@@ -20,6 +20,8 @@ elseif (UNIX)
   list(APPEND extension_SOURCES ../../common/res_extract.cpp)
 endif()
 
+list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/ram_dump.cpp)
+
 if (UNIX AND NOT APPLE)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/lin/ram_dump.cpp)
 elseif (APPLE)
