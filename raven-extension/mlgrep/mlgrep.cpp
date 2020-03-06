@@ -97,8 +97,29 @@ bool DumpFileToCallback(FilePath const& fn, memcb_t const& cb)
     return true;
 }
 
+void cleanup()
+{
+#if defined(_WIN32) || defined(__APPLE__)
+	UninstallDriver();
+#endif
+	clean_extracted_libs();
+}
+
+#ifdef _WIN32
+namespace {
+	BOOL CtrlHandler(DWORD fdwCtrlType) {
+		cleanup();
+		return TRUE;
+	}
+}
+#endif
+
 int main(int argc, char* argv[])
 {
+#ifdef _WIN32
+	SetConsoleCtrlHandler((PHANDLER_ROUTINE)CtrlHandler, TRUE);
+#endif
+	atexit(&cleanup);
 	google::InitGoogleLogging(argv[0]);
 
 	if (argc < 2) {
