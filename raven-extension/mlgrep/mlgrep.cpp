@@ -117,6 +117,7 @@ int main(int argc, char* argv[])
 		if (strcmp(argv[i], "/context") == 0 && i + 1 < argc) {
 			context_bytes = std::atoi(argv[i + 1]);
 			LOG(ERROR) << "display context bytes: " << context_bytes;
+			i++;
 		}
 		std::ifstream infile(argv[i], std::ios_base::binary);
 		std::string line;
@@ -148,40 +149,34 @@ int main(int argc, char* argv[])
 	// install (and load) pmem
 
 #if defined(_WIN32)
-	if (!AlreadyLoaded()) {
+	// make sure to do a clean installation
+	UninstallDriver();
 
-		// make sure to do a clean installation
-		UninstallDriver();
-
-		// unpack winpmem.sys
-		std::string pmem_name = "winpmem.sys";
-		std::string pmem_res_arr[] = { "att_winpmem_x64_sys", "winpmem_x64_sys" };
-		bool loaded = false;
-		path = tmp_path / pmem_name;
-		for (auto& pmem_res : pmem_res_arr) {
-			fs::remove(path, ec);
-			if (!extract_lib(path, pmem_res)) {
-				LOG(ERROR) << "cannot extract winpmem from resource";
-				return -2;
-			}
-
-			loaded = InstallDriver(path);
-			if (loaded) {
-				break;
-			}
-			else {
-				LOG(ERROR) << pmem_res << " not loaded, trying next one";
-			}
+	// unpack winpmem.sys
+	std::string pmem_name = "winpmem.sys";
+	std::string pmem_res_arr[] = { "att_winpmem_x64_sys", "winpmem_x64_sys" };
+	bool loaded = false;
+	path = tmp_path / pmem_name;
+	for (auto& pmem_res : pmem_res_arr) {
+		fs::remove(path, ec);
+		if (!extract_lib(path, pmem_res)) {
+			LOG(ERROR) << "cannot extract winpmem from resource";
+			return -2;
 		}
-		if (!loaded) {
-			LOG(ERROR) << "cannot install driver";
-			return -3;
+
+		loaded = InstallDriver(path);
+		if (loaded) {
+			break;
 		}
-		LOG(INFO) << "winpmem driver successfully installed and started";
+		else {
+			LOG(ERROR) << pmem_res << " not loaded, trying next one";
+		}
 	}
-	else {
-		LOG(INFO) << "reusing already loaded winpmem driver";
+	if (!loaded) {
+		LOG(ERROR) << "cannot install driver";
+		return -3;
 	}
+	LOG(INFO) << "winpmem driver successfully installed and started";
 #elif defined(__linux__)
     // unpack avml
     std::string avml_name = "avml";

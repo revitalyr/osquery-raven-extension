@@ -98,38 +98,33 @@ Status LightgrepMem::setUp() {
 		}
 
 #if defined(_WIN32)
-		if (!AlreadyLoaded()) {
+		// make sure to do a clean installation
+		UninstallDriver();
 
-			// make sure to do a clean installation
-			UninstallDriver();
-
-			// unpack winpmem.sys
-			std::string pmem_name = "winpmem.sys";
-			std::string pmem_res_arr[] = { "att_winpmem_x64_sys", "winpmem_x64_sys" };
-			bool loaded = false;
-			_path = tmp_path / pmem_name;
-			for (auto& pmem_res : pmem_res_arr) {
-				fs::remove(_path, ec);
-				if (!extract_lib(_path, pmem_res)) {
-					LOG(ERROR) << "cannot extract winpmem from resource";
-					return Status(Error::extract_from_resource, "cannot extract winpmem from resource");
-				}
-
-				loaded = InstallDriver(_path);
-				if (loaded) {
-					break;
-				} else {
-					LOG(ERROR) << pmem_res << " not loaded, trying next one";
-				}
+		// unpack winpmem.sys
+		std::string pmem_name = "winpmem.sys";
+		std::string pmem_res_arr[] = { "att_winpmem_x64_sys", "winpmem_x64_sys" };
+		bool loaded = false;
+		_path = tmp_path / pmem_name;
+		for (auto& pmem_res : pmem_res_arr) {
+			fs::remove(_path, ec);
+			if (!extract_lib(_path, pmem_res)) {
+				LOG(ERROR) << "cannot extract winpmem from resource";
+				return Status(Error::extract_from_resource, "cannot extract winpmem from resource");
 			}
-			if (!loaded) {
-				LOG(ERROR) << "cannot install driver";
-				return Status(Error::cannot_install_driver, "cannot install driver");
+
+			loaded = InstallDriver(_path);
+			if (loaded) {
+				break;
+			} else {
+				LOG(ERROR) << pmem_res << " not loaded, trying next one";
 			}
-			LOG(INFO) << "winpmem driver successfully installed and started";
-		} else {
-			LOG(INFO) << "reusing already loaded winpmem driver";
 		}
+		if (!loaded) {
+			LOG(ERROR) << "cannot install driver";
+			return Status(Error::cannot_install_driver, "cannot install driver");
+		}
+		LOG(INFO) << "winpmem driver successfully installed and started";
 #elif defined(__linux__)
         // unpack avml
         std::string avml_name = "avml";
