@@ -1,5 +1,5 @@
 #include <boost/process.hpp>
-#include <boost/algorithm/string/trim.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 #include <iostream>
 #include <ostream>
 #include <iomanip>
@@ -110,6 +110,11 @@ int main(int argc, char* argv[])
 	finder::LightGrepPtr	lg(finder::create());
 	int						context_bytes = 0;
 
+    auto remove_cr{ [] (std::string &s) {
+        if(boost::algorithm::ends_with(s, "\r"))
+            s.resize(s.length() - 1);
+    }};
+
 	for (int i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "/context") == 0 && i + 1 < argc) {
 			context_bytes = std::atoi(argv[i + 1]);
@@ -118,7 +123,7 @@ int main(int argc, char* argv[])
 		std::ifstream infile(argv[i], std::ios_base::binary);
 		std::string line;
 		while (std::getline(infile, line)) {
-            boost::trim_right(line);
+            remove_cr(line);
 			patterns.emplace_back(finder::PatternDef{ line, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
             //std::cout << strdump(line.c_str(), line.length()) << std::endl;
 		}
