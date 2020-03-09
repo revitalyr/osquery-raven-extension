@@ -1,4 +1,7 @@
 #include <boost/process.hpp>
+#include <boost/algorithm/string/trim.hpp>
+#include <iostream>
+#include <ostream>
 #include <iomanip>
 
 #include <base_types.h>
@@ -34,7 +37,7 @@ RAVEN_INC_BIN_RES(MacPmem_kext_zip, "../../raven-extension/bins/MacPmem.kext.zip
 	}
 #endif
 
-AnsiString strdump(char const* p, size_t size, size_t bytes) {
+AnsiString strdump(char const* p, size_t size) {
 	using namespace		std;
 	std::ostringstream	result;
 
@@ -44,7 +47,7 @@ AnsiString strdump(char const* p, size_t size, size_t bytes) {
 		size_t	nread;
 		char	dot{ '.' };
 
-		vector<uint8_t> buf(bytes);
+		vector<uint8_t> buf(size);
 
 		for (nread = 0; nread < buf.size() && ((nread + address) < size); ++nread)
 			buf[nread] = p[nread + address];
@@ -96,8 +99,8 @@ int main(int argc, char* argv[])
 	google::InitGoogleLogging(argv[0]);
 
 	if (argc < 2) {
-		LOG(ERROR) << "Argument required: file with patterns";
-		LOG(ERROR) << "/context N - dump N bytes context around the hit";
+        std::cout << "Argument required: file with patterns";
+        std::cout << "/context N - dump N bytes context around the hit";
 		return 0;
 	}
 
@@ -110,19 +113,22 @@ int main(int argc, char* argv[])
 	for (int i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "/context") == 0 && i + 1 < argc) {
 			context_bytes = std::atoi(argv[i + 1]);
-			LOG(ERROR) << "display context bytes: " << context_bytes;
 			i++;
 		}
 		std::ifstream infile(argv[i], std::ios_base::binary);
 		std::string line;
 		while (std::getline(infile, line)) {
+            boost::trim_right(line);
 			patterns.emplace_back(finder::PatternDef{ line, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+            //std::cout << strdump(line.c_str(), line.length()) << std::endl;
 		}
 	}
 	if (patterns.size() == 0) {
 		LOG(ERROR) << "nothing to search, provide some patterns.";
 		return 1;
 	}
+    std::cout << patterns.size() << " pattern" << (patterns.size() > 1 ? 's' : '\0') << std::endl;
+    std::cout << "display context bytes: " << context_bytes << std::endl;
 	if (!lg) {
 		LOG(ERROR) << "could not create lightgrep instance";
 	}
@@ -223,14 +229,24 @@ int main(int argc, char* argv[])
 			using namespace finder;
 			PatternDef const& pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
 
-			printf("0x%llX %s %zu %s%s\n",
-				_start + start,
-				pat_def._encodings[keyword_index % _encodings_cnt].c_str(),
-				keyword_index / _encodings_cnt + 1,
-				pat_def._pattern.c_str(),
-				_context_bytes ?
-					strdump(reinterpret_cast<char const*>(region.begin()) + start - _context_bytes, end - start + _context_bytes*2, end - start + _context_bytes*2).c_str()
-					: "");
+            auto region_size = region.end() - region.begin();
+
+            auto ctxb = (start > _context_bytes) ? start - _context_bytes : 0;
+            auto ctxl = (end-ctxb) + _context_bytes;
+            if (ctxb + ctxl > region_size) ctxl = region_size - ctxb;
+
+            std::cout
+                << "0x" << std::setw(16) << std::hex << std::setfill('0') << _start + start
+                << " " << std::setfill(' ')
+                << std::setw(8) << pat_def._encodings[keyword_index % _encodings_cnt].c_str()
+                << " "
+                << std::setw(2) << std::dec << keyword_index / _encodings_cnt + 1
+                << " "
+                << pat_def._pattern.c_str()
+                << (_context_bytes
+                    ? strdump(reinterpret_cast<char const*>(region.begin()) + ctxb, ctxl).c_str()
+					: "")
+                << std::endl;
 		}
 	} lightgrep_callback{ patterns, encodings.size(), context_bytes };
 
@@ -290,10 +306,10 @@ int main(int argc, char* argv[])
 	}
     // TODO: remove dump?
 #else
-	if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
-		LOG(ERROR) << "can't dump memory process " DUMP_PROCESS;
-		return -4;
-	}
+    if (!DumpProcessToCallback(DUMP_PROCESS, ram_callback)) {
+        LOG(ERROR) << "can't dump memory process " DUMP_PROCESS;
+        return -4;
+    }
 #endif
 #endif
 
