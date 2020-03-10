@@ -234,24 +234,49 @@ int main(int argc, char* argv[])
 			using namespace finder;
 			PatternDef const& pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
 
-            auto region_size = region.end() - region.begin();
-
-            auto ctxb = (start > _context_bytes) ? start - _context_bytes : 0;
-            auto ctxl = (end-ctxb) + _context_bytes;
-            if (ctxb + ctxl > region_size) ctxl = region_size - ctxb;
-
             std::cout
                 << "0x" << std::setw(16) << std::hex << std::setfill('0') << _start + start
                 << " " << std::setfill(' ')
-                << std::setw(8) << pat_def._encodings[keyword_index % _encodings_cnt].c_str()
+                << std::setw(8) << pat_def._encodings[keyword_index % _encodings_cnt]
                 << " "
                 << std::setw(2) << std::dec << keyword_index / _encodings_cnt + 1
                 << " "
-                << pat_def._pattern.c_str()
-                << (_context_bytes
-                    ? strdump(reinterpret_cast<char const*>(region.begin()) + ctxb, ctxl).c_str()
-					: "")
-                << std::endl;
+                << pat_def._pattern;
+
+#if defined (__linux__)
+            auto set_color= [](bool reset) -> std::string {
+                if (reset) return "\033[0;m";
+                return "\033[1;32m";
+            };
+#else
+            auto set_color= [](bool reset) -> std::string {
+                return "";
+            };
+#endif
+
+            if (_context_bytes) {
+                auto region_size = region.end() - region.begin();
+                auto ctxb = (start > _context_bytes) ? start - _context_bytes : 0;
+                auto ctxl = (end-ctxb) + _context_bytes;
+                if (ctxb + ctxl > region_size)
+                    ctxl = region_size - ctxb;
+                std::cout << std::hex << std::setfill('0');
+                auto pb = reinterpret_cast<unsigned char const*>(region.begin());
+                for (auto i = ctxb; i < ctxb + ctxl; i++) {
+                    if ((i-ctxb) % 8 == 0)
+                        std::cout << ' ';
+                    std::cout
+                        << " "
+                        << ((i>=start && i<end) ? set_color(false) : "")
+                        << std::hex << std::uppercase << std::setw(2) << static_cast<unsigned>(pb[i])
+                        << set_color(true);
+                }
+                std::cout << "   " << std::dec;
+                for (auto i = ctxb; i < ctxb + ctxl; i++) {
+			        std::cout << ((i>=start && i<end) ? set_color(false) : "") <<  static_cast<char>(isgraph(pb[i]) ? pb[i] : '.') << set_color(true);
+                }
+            }
+            std::endl(std::cout);
 		}
 	} lightgrep_callback{ patterns, encodings.size(), context_bytes };
 
