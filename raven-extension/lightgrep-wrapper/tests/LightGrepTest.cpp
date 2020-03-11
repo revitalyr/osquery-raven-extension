@@ -4,7 +4,6 @@
 
 #include <exception>
 #include <random> 
-//#include <algorithm> 
 
 #include <boost/thread/once.hpp>
 
@@ -20,6 +19,7 @@
 
 namespace {
 	void initICUData() {
+#ifdef _WIN32
 		// init icu data
 		static boost::once_flag once = BOOST_ONCE_INIT;
 		boost::call_once(once, [&]() {
@@ -30,6 +30,7 @@ namespace {
 				return true;
 			});
 		});
+#endif
 	}
 }
 

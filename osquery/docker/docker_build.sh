@@ -52,6 +52,7 @@ fi
 
 docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build-${BRANCH_NAME}:${LAST_COMMIT} bash -c "bash << COMMANDS
     set -ex
+    sudo apt-get install -y upx
     cp -r /osquery/* .
     pushd osquery
       sudo cp osquery_trunc/build/osquery/osqueryd /build/
@@ -66,17 +67,23 @@ docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/buil
       mkdir build
       pushd build
         ../configure.sh
-        cmake --build . -v
+        cmake --build .
         cp -f bin/lightgrep_mem_extension /build/
         strip --strip-debug /build/lightgrep_mem_extension
         cp -f bin/lightgrep_mem_extension /build/lightgrep_mem_extension.dbg
         strip --only-keep-debug /build/lightgrep_mem_extension.dbg
+
+        cp -f bin/mlgrep /build/
+        strip --strip-debug /build/mlgrep
+        sudo apt-get install -y upx && upx -9 /build/mlgrep
+        cp -f bin/mlgrep /build/mlgrep.dbg
+        strip --only-keep-debug /build/mlgrep.dbg
       popd
       rm -rf build_RelWithDebInfo
       mkdir build_RelWithDebInfo
       pushd build_RelWithDebInfo
         ../configure.sh RelWithDebInfo
-        cmake --build . -v
+        cmake --build .
       popd
       sudo ./tests.sh
       mkdir /build/tests

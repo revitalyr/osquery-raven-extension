@@ -10,6 +10,7 @@
 #include "quick_hash.h"
 #include "lightgrep_host.h"
 #include "res_extract.h"
+#include "ram_dump.h"
 
 using namespace osquery;
 
@@ -19,10 +20,26 @@ REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 
 void cleanup()
 {
+#if defined(_WIN32) || defined(__APPLE__)
+	UninstallDriver();
+#endif
     clean_extracted_libs();
 }
 
+#ifdef _WIN32
+namespace {
+	BOOL CtrlHandler(DWORD fdwCtrlType) {
+		cleanup();
+		return TRUE;
+	}
+}
+#endif
+
 int main(int argc, char* argv[]) {
+#ifdef _WIN32
+	SetConsoleCtrlHandler((PHANDLER_ROUTINE)CtrlHandler, TRUE);
+#endif
+	atexit(&cleanup);
 	Initializer runner(argc, argv, ToolType::EXTENSION);
 
 #ifdef _DEBUG
@@ -37,8 +54,6 @@ int main(int argc, char* argv[]) {
 		LOG(ERROR) << status.getMessage();
 		return -1;
 	}
-
-    atexit(&cleanup);
 
 	LOG(INFO) << "lightgrep_mem_extension started";
 

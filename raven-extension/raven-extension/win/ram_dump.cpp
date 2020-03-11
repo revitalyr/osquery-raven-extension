@@ -1,8 +1,5 @@
 #include "stdafx.h"
 
-#include <osquery/sdk/sdk.h>
-#include <osquery/filesystem/filesystem.h>
-
 #include <Psapi.h>
 
 #include "winpmem.h"
@@ -59,18 +56,6 @@ bool InstallDriver(FilePath const& winpmem)
 	return true;
 }
 
-bool AlreadyLoaded()
-{
-	std::wstring device_urn = std::wstring(L"\\\\.\\") + PMEM_DEVICE_NAME;
-	HANDLE fd = CreateFileW(device_urn.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-		NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-	if (fd != INVALID_HANDLE_VALUE) {
-		CloseHandle(fd);
-		return true;
-	}
-	return false;
-}
-
 void UninstallDriver()
 {
 	SC_HANDLE scm = OpenSCManager(NULL, NULL, SC_MANAGER_CREATE_SERVICE);
@@ -105,7 +90,7 @@ static DWORD _GetSystemArch() {
 static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __int64 end, memcb_t const& cb)
 {
 	LARGE_INTEGER large_start;
-	size_t buffer_size_ = 1 * 1024 * 1024; // 1 Mb
+	size_t buffer_size_ = 32 * 1024 * 1024; // 32 Mb
 	std::vector<char> buffer_(buffer_size_);
 
 	while (start < end) {

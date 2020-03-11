@@ -1,5 +1,3 @@
-#include <osquery/sdk/sdk.h>
-#include <osquery/filesystem/filesystem.h>
 #include <iostream>
 #include <sys/sysctl.h>
 #include <mach/mach.h>
@@ -152,7 +150,7 @@ size_t PmemMetadata::get_meta_size() {
 
 static bool DumpMemoryToCallback(int mem_fd, unsigned long long start, unsigned long long end, memcb_t const& f)
 {
-    const size_t buffer_size = 10 * 1024 * 1024; // 10 Mb
+    const size_t buffer_size = 32 * 1024 * 1024; // 32 Mb
     std::vector<uint8_t> buffer(buffer_size);
     while (start < end) {
         off_t off = start;
