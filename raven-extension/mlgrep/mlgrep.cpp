@@ -243,15 +243,23 @@ int main(int argc, char* argv[])
                 << " "
                 << pat_def._pattern;
 
-#if defined (__linux__)
+#if defined (__linux__) || defined(__APPLE__)
             auto set_color= [](bool reset) -> std::string {
                 if (reset) return "\033[0;m";
                 return "\033[1;32m";
-            };
+			};
+#elif defined(_WIN32)
+			auto set_color = [](bool reset) -> std::string {
+				auto k = reset
+					? FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE
+					: FOREGROUND_GREEN | FOREGROUND_INTENSITY;
+				SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), k);
+				return "";
+			};
 #else
-            auto set_color= [](bool reset) -> std::string {
-                return "";
-            };
+			auto set_color = [](bool reset) -> std::string {
+				return "";
+			};
 #endif
 
             if (_context_bytes) {
@@ -265,15 +273,18 @@ int main(int argc, char* argv[])
                 for (auto i = ctxb; i < ctxb + ctxl; i++) {
                     if ((i-ctxb) % 8 == 0)
                         std::cout << ' ';
-                    std::cout
-                        << " "
-                        << ((i>=start && i<end) ? set_color(false) : "")
-                        << std::hex << std::uppercase << std::setw(2) << static_cast<unsigned>(pb[i])
-                        << set_color(true);
+					std::cout << " ";
+					bool color = (i >= start && i < end);
+					if (color) set_color(false);
+					std::cout << std::hex << std::uppercase << std::setw(2) << static_cast<unsigned>(pb[i]);
+					if (color) set_color(true);
                 }
                 std::cout << "   " << std::dec;
                 for (auto i = ctxb; i < ctxb + ctxl; i++) {
-			        std::cout << ((i>=start && i<end) ? set_color(false) : "") <<  static_cast<char>(isgraph(pb[i]) ? pb[i] : '.') << set_color(true);
+					bool color = (i >= start && i < end);
+					if (color) set_color(false);
+			        std::cout << static_cast<char>(isgraph(pb[i]) ? pb[i] : '.');
+					if (color) set_color(true);
                 }
             }
             std::endl(std::cout);
