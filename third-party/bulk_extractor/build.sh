@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ICU=icu4c-58_2-src.tgz
-ICU_URL=http://download.icu-project.org/files/icu4c/58.2/$ICU
+ICU_URL=https://netix.dl.sourceforge.net/project/icu/ICU4C/58.2/$ICU
 
 LIGHTGREP=liblightgrep-1.4
 LIGHTGREP_URL=https://github.com/jonstewart/liblightgrep/archive/v1.4.tar.gz
@@ -37,7 +37,6 @@ if [[ "$OS" == "Linux" ]]; then
     BE_LDFLAGS="-ldl"
     EXT="so"
 
-
     export CFLAGS="-fPIC"
     export CXXFLAGS="-fPIC -std=c++14"
     export LDFLAGS="-ldl -lunwind -lc++abi"
@@ -64,6 +63,8 @@ elif [[ "$OS" =~ "MINGW" ]]; then
     if [[ -x "PWD" ]]; then
         CWD=$(PWD)
     fi
+    export CC=""
+    export CXX=""
     ICU_CPPFLAGS="-DU_PLATFORM_USES_ONLY_WIN32_API=1 -D__MINGW_USE_VC2005_COMPAT"
     BE_CPPFLAGS="-D_UNICODE -DUNICODE -D__MINGW_USE_VC2005_COMPAT"
     BE_LDFLAGS="-static -lgdi32 -lws2_32 -lpsapi"
