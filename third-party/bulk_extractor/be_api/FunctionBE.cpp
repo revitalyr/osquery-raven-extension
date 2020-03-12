@@ -11,7 +11,9 @@
     #error "Environment not 32 or 64-bit."
 #endif
 
-library_loader CFunctionBE::m_sLib;
+#ifdef _WIN32
+HMEMORYMODULE CFunctionBE::m_mMod;
+#endif
 bulk_extractor_open_t        CFunctionBE::be_open = NULL;
 bulk_extractor_config_t      CFunctionBE::be_config = NULL;
 bulk_extractor_analyze_dev_t CFunctionBE::be_analyze_dev = NULL;
@@ -38,61 +40,44 @@ CFunctionBE::~CFunctionBE(void)
 
 bool CFunctionBE::LoadBulkExtractor(const std::vector<std::string>& vecPatterns, const SSearchParams& sp)
 {
-	if(!m_sLib) {
-#if !defined(RAVEN_STANDALONE) || defined(_MSC_VER)
-		std::string libname = "libbulkextractor";
-#ifdef ENVIRONMENT_32_BIT
-		libname += "32";
-#else
-		libname += "64";
-#endif
-
 #ifdef _WIN32
-		libname += ".DLL";
-#elif defined(__linux__)
-		libname.insert(0, "/tmp/");
-		libname += ".so";
-#elif defined(__APPLE__)
-		libname.insert(0, "/tmp/");
-		libname += ".dylib";
-#endif
+	if (!m_mMod) {
+		extern bool res_to_file(AnsiString const& res_name, std::function<bool(void* buf, size_t size)> store_func);
 
-#if defined(RAVEN_STANDALONE)
-		m_sLib = ExtractSharedLib(libname);
-		if (!m_sLib) {
+		bool fRes = res_to_file("libbulkextractor64", [](void* buf, size_t size) -> bool {
+			m_mMod = MemoryLoadLibrary(buf, size);
+			return m_mMod;
+
+		});
+		if (!fRes) {
 			return false;
 		}
-#else
-		if (!m_sLib.load_library(libname.c_str())) {
-			return false;
-		}
-#endif
 
-		be_open        = (bulk_extractor_open_t)m_sLib.get_proc_address(BULK_EXTRACTOR_OPEN);
-		be_config      = (bulk_extractor_config_t)m_sLib.get_proc_address(BULK_EXTRACTOR_CONFIG);
-		be_analyze_dev = (bulk_extractor_analyze_dev_t)m_sLib.get_proc_address(BULK_EXTRACTOR_ANALYZE_DEV);
-		be_analyze_buf = (bulk_extractor_analyze_buf_t)m_sLib.get_proc_address(BULK_EXTRACTOR_ANALYZE_BUF);
-		be_close       = (bulk_extractor_close_t)m_sLib.get_proc_address(BULK_EXTRACTOR_CLOSE);
-		be_FindOptsAddPattern = (FindOptsAddPattern_t)m_sLib.get_proc_address("FindOptsAddPattern");
-		be_GetHitPattern = (GetHitPattern_t)m_sLib.get_proc_address("GetHitPattern");
-#else // !defined(RAVEN_STANDALONE) || defined(_MSC_VER)
-		be_open = &bulk_extractor_open;
-		be_config = &bulk_extractor_config;
-		be_analyze_dev = &bulk_extractor_analyze_dev;
-		be_analyze_buf = &bulk_extractor_analyze_buf;
-		be_close = &bulk_extractor_close;
-		be_FindOptsAddPattern = &FindOptsAddPattern;
-		be_GetHitPattern = &GetHitPattern;
-#endif
+		be_open        = (bulk_extractor_open_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_OPEN);
+		be_config      = (bulk_extractor_config_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_CONFIG);
+		be_analyze_dev = (bulk_extractor_analyze_dev_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_ANALYZE_DEV);
+		be_analyze_buf = (bulk_extractor_analyze_buf_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_ANALYZE_BUF);
+		be_close       = (bulk_extractor_close_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_CLOSE);
+		be_FindOptsAddPattern = (FindOptsAddPattern_t)MemoryGetProcAddress(m_mMod, "FindOptsAddPattern");
+		be_GetHitPattern = (GetHitPattern_t)MemoryGetProcAddress(m_mMod, "GetHitPattern");
 
 		if(	!be_open || !be_config || !be_analyze_dev ||
 			!be_analyze_buf || !be_close || !be_FindOptsAddPattern ||
 			!be_GetHitPattern)
 		{
-			m_sLib.reset();
+			MemoryFreeLibrary(m_mMod);
 			return false;
 		}
 	}
+#else
+	be_open = &bulk_extractor_open;
+	be_config = &bulk_extractor_config;
+	be_analyze_dev = &bulk_extractor_analyze_dev;
+	be_analyze_buf = &bulk_extractor_analyze_buf;
+	be_close = &bulk_extractor_close;
+	be_FindOptsAddPattern = &FindOptsAddPattern;
+	be_GetHitPattern = &GetHitPattern;
+#endif
 
 	if (m_bef) {
 		return true;
@@ -152,18 +137,23 @@ void CFunctionBE::UnloadBulkExtractor()
 		m_bef = NULL;
 	}
 
-	if(m_sLib)
+#ifdef _WIN32
+	if(m_mMod)
 	{
-		m_sLib.reset();
+		// DO NOT UNLOAD LIBRARY
+		// or access violation
+		//MemoryFreeLibrary(m_mMod);
+		//m_mMod = NULL;
 	}
 
-	be_open = NULL;
-	be_config = NULL;
-	be_analyze_dev = NULL;
-	be_analyze_buf = NULL;
-	be_close = NULL;
-	be_FindOptsAddPattern = NULL;
-	be_GetHitPattern = NULL;
+// 	be_open = NULL;
+// 	be_config = NULL;
+// 	be_analyze_dev = NULL;
+// 	be_analyze_buf = NULL;
+// 	be_close = NULL;
+// 	be_FindOptsAddPattern = NULL;
+// 	be_GetHitPattern = NULL;
+#endif
 
 	s_listResults.clear();
 	s_mapThreadIdToOffset.clear();

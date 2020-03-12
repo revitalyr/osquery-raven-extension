@@ -10,6 +10,7 @@
 #include "bulk_extractor_api.h"
 #include "be_api.h"
 #include "library_loader.h"
+#include "MemoryModule.h"
 
 class CFunctionBE : public CFunctionBlock
 {
@@ -55,8 +56,9 @@ private:
                const char *name, const char *pos,
                const char *feature,size_t feature_len,
                const char *context,size_t context_len);
-
-	static library_loader m_sLib;
+#ifdef _WIN32
+	static HMEMORYMODULE m_mMod;
+#endif
     static bulk_extractor_open_t        be_open;
     static bulk_extractor_config_t      be_config;
     static bulk_extractor_analyze_dev_t be_analyze_dev;

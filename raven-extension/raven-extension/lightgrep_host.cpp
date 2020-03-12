@@ -251,9 +251,9 @@ osquery::Status LightgrepHost::setUp() {
 #elif defined(_WIN32)
 	FilePath lg_path = "libbulkextractor64.dll";
 #endif
-	if (!extract_lib(lg_path, "libbulkextractor64")) {
-        LOG(ERROR) << "cannot extract libbulkextractor64 from binary resources";
-    }
+// 	if (!extract_lib(lg_path, "libbulkextractor64")) {
+//         LOG(ERROR) << "cannot extract libbulkextractor64 from binary resources";
+//     }
     return Status();
 }
 
