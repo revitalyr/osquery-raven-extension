@@ -15,6 +15,7 @@ elseif (UNIX)
     ${3RDPARTY_DIR}/lightgrep/build
     ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
+    ${3RDPARTY_DIR}/bulk_extractor/${OSS}/x64
     ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest
   )
 endif()
@@ -194,6 +195,7 @@ elseif (UNIX)
     ${OSQUERY_OUTDIR}/libs/src/sqlite/src/libthirdparty_sqlite.a
     ${OSQUERY_OUTDIR}/libs/src/thrift/libthirdparty_thrift.a
     ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest/libgtest.a
+    bulkextractor
     lightgrep
     be_api
     dl

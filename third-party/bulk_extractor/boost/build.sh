@@ -45,7 +45,7 @@ if [[ "$OS" == "Linux" ]]; then
     BUILD_ARGS_GENERIC+=' define=BOOST_REGEX_RECURSIVE'
 
     CXX="$(whereis clang++)"
-    CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++ -lc++abi -lpthread -lunwind -ldl"
+    CXXFLAGS="-fPIC -std=c++14 -lc++abi -lpthread -lunwind -ldl"
 	BOOTSTRAP+=' --with-toolset=clang'
 
     OSQUERY_TOOLCHAIN_SYSROOT=${OSQUERY_TOOLCHAIN_SYSROOT-/usr/local/osquery-toolchain}

@@ -14,6 +14,7 @@ elseif (UNIX)
     ${3RDPARTY_DIR}/lightgrep/build
     ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
+    ${3RDPARTY_DIR}/bulk_extractor/${OSS}/x64
   )
   list(APPEND extension_SOURCES ../../common/ErrorInfo.cpp)
   list(APPEND extension_SOURCES ../../common/MemoryRegions.cpp)
@@ -103,6 +104,9 @@ elseif (UNIX)
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicui18n.a
     ${OSQUERY_OUTDIR}/libs/src/glog/submodule/libglog.a
     ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/libgflags.a
+    ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/libssl.a
+    ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/libcrypto.a
+    bulkextractor
     lightgrep
     be_api
     dl

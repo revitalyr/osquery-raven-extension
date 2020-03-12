@@ -10,7 +10,10 @@
 #include "bulk_extractor_api.h"
 #include "be_api.h"
 #include "library_loader.h"
+
+#ifdef _WIN32
 #include "MemoryModule.h"
+#endif
 
 class CFunctionBE : public CFunctionBlock
 {

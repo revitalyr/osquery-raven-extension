@@ -33,24 +33,20 @@ include_directories(
 file( GLOB srcs *.cpp )
 
 if (WIN32)
-
 list (APPEND srcs win/DriveQueueImpl.cpp)
 list (APPEND srcs win/FileQueueImpl.cpp)
 list (APPEND srcs win/UtilsImpl.cpp)
 list (APPEND srcs win/dllmain.cpp)
-
 elseif (UNIX)
-
+list (REMOVE_ITEM srcs ${PROJECT_SOURCE_DIR}/MemoryModule.cpp)
 list (APPEND srcs nix/DriveQueueImpl.cpp)
 list (APPEND srcs nix/FileQueueImpl.cpp)
 list (APPEND srcs nix/UtilsImpl_nix.cpp)
-
 if(UNIX AND NOT APPLE)
   list (APPEND srcs lin/UtilsImpl.cpp)
 elseif(APPLE)
   list (APPEND srcs mac/UtilsImpl.cpp)
 endif()
-
 endif()
 
 add_library( be_api ${srcs} )
