@@ -11,8 +11,8 @@
     #error "Environment not 32 or 64-bit."
 #endif
 
-#ifdef _WIN32
-HMEMORYMODULE CFunctionBE::m_mMod;
+#ifdef _WIN32_DISABLED
+LOAD_DLL_INFO CFunctionBE::m_mMod;
 #endif
 bulk_extractor_open_t        CFunctionBE::be_open = NULL;
 bulk_extractor_config_t      CFunctionBE::be_config = NULL;
@@ -40,32 +40,32 @@ CFunctionBE::~CFunctionBE(void)
 
 bool CFunctionBE::LoadBulkExtractor(const std::vector<std::string>& vecPatterns, const SSearchParams& sp)
 {
-#ifdef _WIN32
-	if (!m_mMod) {
+#ifdef _WIN32_DISABLED
+	if (!m_mMod.size) {
 		extern bool res_to_file(AnsiString const& res_name, std::function<bool(void* buf, size_t size)> store_func);
 
 		bool fRes = res_to_file("libbulkextractor64", [](void* buf, size_t size) -> bool {
-			m_mMod = MemoryLoadLibrary(buf, size);
-			return m_mMod;
+			auto res = LoadDLLFromMemory(buf, size, 0, &m_mMod);
+			return (res == ELoadDLLResult_OK);
 
 		});
 		if (!fRes) {
 			return false;
 		}
 
-		be_open        = (bulk_extractor_open_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_OPEN);
-		be_config      = (bulk_extractor_config_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_CONFIG);
-		be_analyze_dev = (bulk_extractor_analyze_dev_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_ANALYZE_DEV);
-		be_analyze_buf = (bulk_extractor_analyze_buf_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_ANALYZE_BUF);
-		be_close       = (bulk_extractor_close_t)MemoryGetProcAddress(m_mMod, BULK_EXTRACTOR_CLOSE);
-		be_FindOptsAddPattern = (FindOptsAddPattern_t)MemoryGetProcAddress(m_mMod, "FindOptsAddPattern");
-		be_GetHitPattern = (GetHitPattern_t)MemoryGetProcAddress(m_mMod, "GetHitPattern");
+		be_open        = (bulk_extractor_open_t)myGetProcAddress_LoadDLLInfo(&m_mMod, BULK_EXTRACTOR_OPEN);
+		be_config      = (bulk_extractor_config_t)myGetProcAddress_LoadDLLInfo(&m_mMod, BULK_EXTRACTOR_CONFIG);
+		be_analyze_dev = (bulk_extractor_analyze_dev_t)myGetProcAddress_LoadDLLInfo(&m_mMod, BULK_EXTRACTOR_ANALYZE_DEV);
+		be_analyze_buf = (bulk_extractor_analyze_buf_t)myGetProcAddress_LoadDLLInfo(&m_mMod, BULK_EXTRACTOR_ANALYZE_BUF);
+		be_close       = (bulk_extractor_close_t)myGetProcAddress_LoadDLLInfo(&m_mMod, BULK_EXTRACTOR_CLOSE);
+		be_FindOptsAddPattern = (FindOptsAddPattern_t)myGetProcAddress_LoadDLLInfo(&m_mMod, "FindOptsAddPattern");
+		be_GetHitPattern = (GetHitPattern_t)myGetProcAddress_LoadDLLInfo(&m_mMod, "GetHitPattern");
 
 		if(	!be_open || !be_config || !be_analyze_dev ||
 			!be_analyze_buf || !be_close || !be_FindOptsAddPattern ||
 			!be_GetHitPattern)
 		{
-			MemoryFreeLibrary(m_mMod);
+			UnloadDLL(&m_mMod);
 			return false;
 		}
 	}
@@ -137,13 +137,14 @@ void CFunctionBE::UnloadBulkExtractor()
 		m_bef = NULL;
 	}
 
-#ifdef _WIN32
-	if(m_mMod)
+#ifdef _WIN32_DISABLED
+	if(m_mMod.size)
 	{
 		// DO NOT UNLOAD LIBRARY
 		// or access violation
-		//MemoryFreeLibrary(m_mMod);
+		//UnloadDLL(&m_mMod);
 		//m_mMod = NULL;
+		//ZeroMemory(&m_mMod, sizeof(m_mMod));
 	}
 
 // 	be_open = NULL;

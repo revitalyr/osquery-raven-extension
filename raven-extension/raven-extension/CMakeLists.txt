@@ -103,6 +103,7 @@ if (WIN32)
     "${OSQUERY_OUTDIR}/.lib/libevents_registry.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libprocess.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libenv.${LIBEXT}"
+    "${OSQUERY_OUTDIR}/.lib/liberrno.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtime.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtables.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libnumeric_monitoring.${LIBEXT}"
@@ -116,10 +117,15 @@ if (WIN32)
     "${OSQUERY_OUTDIR}/.lib/libosquery_filesystem.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libplugins.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libsqlite.${LIBEXT}"
+    "${OSQUERY_OUTDIR}/.lib/libutils.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtsk.${LIBEXT}"
     lightgrep
     "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
     be_api
+    ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
+    ${3RDPARTY_DIR}/bulk_extractor/pthreads/VS/x64/Release/pthread.lib
+    ${3RDPARTY_DIR}/bulk_extractor/libtre/win32/bin/x64_MSVC2010.Release/libtre_lib.2010.lib
+    ${3RDPARTY_DIR}/bulk_extractor/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64

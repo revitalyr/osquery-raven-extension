@@ -1,6 +1,6 @@
 #!/bin/bash
 
-OPENSSL=openssl-1.0.2m
+OPENSSL=openssl-1.0.2u
 #URL=https://www.openssl.org/source/old/1.1.0/$OPENSSL.tar.gz
 URL=https://www.openssl.org/source/$OPENSSL.tar.gz
 

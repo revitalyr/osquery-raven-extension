@@ -15,7 +15,6 @@
     <ClCompile Include="be_api.cpp" />
     <ClCompile Include="DataProcessor.cpp" />
     <ClCompile Include="FunctionBE.cpp" />
-    <ClCompile Include="MemoryModule.cpp" />
     <ClCompile Include="stdafx.cpp" />
     <ClCompile Include="win\dllmain.cpp" />
     <ClCompile Include="win\DriveQueueImpl.cpp" />

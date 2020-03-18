@@ -57,8 +57,8 @@ int main(int argc, char* argv[]) {
 
 	LOG(INFO) << "lightgrep_mem_extension started";
 
-	// Finally wait for a signal / interrupt to shutdown.
-	Initializer::waitThenShutdown();
+	runner.waitForShutdown();
+	runner.shutdown(0);
 
 	return 0;
 }
