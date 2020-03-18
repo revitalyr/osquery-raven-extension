@@ -57,8 +57,13 @@ int main(int argc, char* argv[]) {
 
 	LOG(INFO) << "lightgrep_mem_extension started";
 
-	// Finally wait for a signal / interrupt to shutdown.
-	Initializer::waitThenShutdown();
+#ifdef _WIN32
+	osquery::Dispatcher::joinServices();
+	Initializer::requestShutdown(0);
+#else
+    runner.waitForShutdown();
+#endif
+	runner.shutdown(0);
 
 	return 0;
 }
