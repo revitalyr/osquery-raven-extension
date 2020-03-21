@@ -97,7 +97,7 @@ fi
 CMD=${1-build}
 
 if [ "$CMD" == "cleanup" ]; then
-    rm -rf icu liblightgrep libiconv libregex bulk_extractor boost/boost boost/stage openssl/include openssl/lib
+    rm -rf icu liblightgrep libiconv libregex bulk_extractor openssl/include openssl/lib
     rm -rf $OS/x64
     echo "All bulk_extractror dependencies successfully cleaned."
     exit 0
@@ -106,10 +106,6 @@ fi
 if [ "$CMD" != "build" ]; then
     usage
     exit -1
-fi
-
-if (! [[ -d boost/boost ]] ||! [[ -d boost/stage ]] ); then
-	pushd boost && OS=`uname` ./build.sh build x64 && popd
 fi
 
 if (! [[ -d openssl/include ]] || ! [[ -d openssl/lib ]] ); then

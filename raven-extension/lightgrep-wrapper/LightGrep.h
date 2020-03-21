@@ -10,6 +10,8 @@
 #include "base_types.h"
 #include "ErrorInfo.h"
 
+void initICUData();
+
 namespace finder {
 	enum class	PatternKind		{ GREP, FixedString };
 	enum class	CaseSensitive	{ Yes, No };

@@ -123,9 +123,9 @@ if (WIN32)
     "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
     be_api
     ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
-    ${3RDPARTY_DIR}/bulk_extractor/pthreads/VS/x64/Release/pthread.lib
-    ${3RDPARTY_DIR}/bulk_extractor/libtre/win32/bin/x64_MSVC2010.Release/libtre_lib.2010.lib
-    ${3RDPARTY_DIR}/bulk_extractor/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
+    ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
+    ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
+    ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64

@@ -12,9 +12,13 @@ goto %CMD%
 
 :build
 setlocal enableDelayedExpansion
-for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api) do (
+for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api bulk_extractor) do (
 	pushd %%x
-	cmd /c build.bat
+	if exist build_all.bat (
+		cmd /c build_all.bat
+	) else (
+		cmd /c build.bat
+	)
 	if !ERRORLEVEL! neq 0 (
 		echo Error occured while building "%%x"
 		exit 1
@@ -24,9 +28,13 @@ for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api) do (
 exit /b 0
 
 :cleanup
-for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api) do (
+for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api bulk_extractor) do (
 	pushd %%x
-	cmd /c build.bat cleanup
+	if exist build_all.bat (
+		cmd /c build_all.bat cleanup
+	) else (
+		cmd /c build.bat cleanup
+	)
 	popd
 )
 exit /b 0

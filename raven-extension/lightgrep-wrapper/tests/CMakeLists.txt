@@ -101,6 +101,7 @@ if (WIN32)
     "${OSQUERY_OUTDIR}/.lib/libevents_registry.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libprocess.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libenv.${LIBEXT}"
+    "${OSQUERY_OUTDIR}/.lib/liberrno.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtime.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtables.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libnumeric_monitoring.${LIBEXT}"
@@ -114,6 +115,7 @@ if (WIN32)
     "${OSQUERY_OUTDIR}/.lib/libosquery_filesystem.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libplugins.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libsqlite.${LIBEXT}"
+    "${OSQUERY_OUTDIR}/.lib/libutils.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtsk.${LIBEXT}"
     lightgrep
     "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
