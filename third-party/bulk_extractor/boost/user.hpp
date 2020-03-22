@@ -1,0 +1,3 @@
+#pragma once
+#define BOOST_USE_WINAPI_VERSION 0x0501
+#define BOOST_USE_WINDOWS_H

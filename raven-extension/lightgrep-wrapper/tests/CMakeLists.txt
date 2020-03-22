@@ -13,7 +13,6 @@ if (WIN32)
 elseif (UNIX)
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/build
-    ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
     ${3RDPARTY_DIR}/bulk_extractor/${OSS}/x64
     ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest
@@ -72,9 +71,6 @@ if (WIN32)
   add_compile_definitions(
       U_STATIC_IMPLEMENTATION
       $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
-  )
-  include_directories(
-    ${3RDPARTY_DIR}/icu/icu/include
   )
 
   ENABLE_LANGUAGE(RC)
@@ -143,9 +139,6 @@ if (WIN32)
 
   )
 elseif (UNIX)
-  include_directories(
-    ${3RDPARTY_DIR}/icu/icu/source/common
-  )
   target_link_libraries( lightgrep_wrapper_tests
     ${GROUP_START}
     "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_core.${LIBEXT}"
