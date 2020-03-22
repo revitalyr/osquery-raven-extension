@@ -198,7 +198,7 @@ if (! [[ -f $OS/x64/liblightgrep.a ]]); then
      ICU_LIBS="$CWD/$OS/x64/$ICUUC $CWD/$OS/x64/$ICUDATA" \
      CPPFLAGS+=" -fPIC -I$CWD/boost $CFLAGS64" \
     ./configure --enable-static --disable-shared $HOST64 \
-     --with-boost-libdir=$CWD/boost/stage/lib/lin/static_release/x64 && \
+     --with-boost-libdir=$CWD/boost/stage/lib/$OS/static_release/x64 && \
     make src/lib/liblightgrep.la
     mv src/lib/.libs/liblightgrepint.a ../$OS/x64/liblightgrep.a
     make clean
