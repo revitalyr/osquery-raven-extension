@@ -13,6 +13,7 @@ mkdir build
 pushd build
 cmake ..
 IF %ERRORLEVEL% neq 0 (exit 1)
+cmake --build . --config Debug
 cmake --build . --config Release
 cmake --build . --config RelWithDebInfo
 IF %ERRORLEVEL% neq 0 (exit 1)

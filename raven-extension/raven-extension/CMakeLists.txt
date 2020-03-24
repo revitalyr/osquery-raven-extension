@@ -5,8 +5,8 @@ if (WIN32)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump.cpp)
 
   link_directories(
-    ${3RDPARTY_DIR}/lightgrep/$(Platform)/$(Configuration)
-    ${3RDPARTY_DIR}/bulk_extractor/be_api/$(Platform)/Release
+    ${3RDPARTY_DIR}/lightgrep/x64/Release
+    ${3RDPARTY_DIR}/bulk_extractor/be_api/x64/Release
     ${3RDPARTY_DIR}/icu/icu/lib64
   )
 elseif (UNIX)
@@ -73,7 +73,7 @@ target_link_libraries( lightgrep_mem_extension
 
 if (WIN32)
   add_compile_definitions(
-      $<$<CONFIG:RelWithDebInfo>:DUMP_PROCESS="memkeeper.exe">
+      $<$<CONFIG:Debug>:DUMP_PROCESS="memkeeper.exe">
   )
   include_directories(
     ${3RDPARTY_DIR}/icu/icu/include
@@ -126,18 +126,18 @@ if (WIN32)
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
     ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
-    libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_thread-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_context-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_locale-mt-s$<$<CONFIG:Debug>:gd>-x64
-    icuuc$<$<CONFIG:Debug>:d>
-    icudt$<$<CONFIG:Debug>:d>
-    glog$<$<CONFIG:Debug>:_dbg>
-    thriftmt$<$<CONFIG:Debug>:d_dbg>
-    "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_windows-x86_64_lib/gflags_static.lib_static_lib_file/lib/gflags_static$<$<CONFIG:Debug>:_dbg>.lib"
+    libboost_system-mt-s-x64
+    libboost_filesystem-mt-s-x64
+    libboost_chrono-mt-s-x64
+    libboost_thread-mt-s-x64
+    libboost_context-mt-s-x64
+    libboost_iostreams-mt-s-x64
+    libboost_locale-mt-s-x64
+    icuuc
+    icudt
+    glog
+    thriftmt
+    "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_windows-x86_64_lib/gflags_static.lib_static_lib_file/lib/gflags_static.lib"
     "${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_windows-x86_64_lib/ssleay32.lib_static_lib_file/lib/ssleay32.lib"
     "${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_windows-x86_64_lib/libeay32.lib_static_lib_file/lib/libeay32.lib"
     Version
@@ -147,7 +147,7 @@ if (WIN32)
   )
 elseif (UNIX)
   add_compile_definitions(
-      $<$<CONFIG:RelWithDebInfo>:DUMP_PROCESS="memkeeper">
+      $<$<CONFIG:Debug>:DUMP_PROCESS="memkeeper">
   )
   include_directories(
     ${3RDPARTY_DIR}/icu/icu/source/common

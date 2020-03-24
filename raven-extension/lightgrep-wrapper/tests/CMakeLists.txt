@@ -5,9 +5,9 @@ set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} )
 
 if (WIN32)
   link_directories(
-    ${3RDPARTY_DIR}/gtest/googletest/googletest/msvc/2019/gtest/$(Platform)-$<$<CONFIG:Debug>:Debug>$<$<CONFIG:RelWithDebInfo>:Release>$<$<CONFIG:Release>:Release>$<$<CONFIG:MinSizeRel>:Release>
-    ${3RDPARTY_DIR}/lightgrep/$(Platform)/$(Configuration)
-    ${3RDPARTY_DIR}/bulk_extractor/be_api/$(Platform)/Release
+    ${3RDPARTY_DIR}/gtest/googletest/googletest/msvc/2019/gtest/x64-Release
+    ${3RDPARTY_DIR}/lightgrep/x64/Release
+    ${3RDPARTY_DIR}/bulk_extractor/be_api/x64/Release
     ${3RDPARTY_DIR}/icu/icu/lib64
   )
 elseif (UNIX)
@@ -117,19 +117,19 @@ if (WIN32)
     "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
     "${3RDPARTY_DIR}/gtest/googletest/googletest/msvc/2019/gtest/x64-Release/gtest.lib"
     be_api
-    libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_thread-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_context-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_locale-mt-s$<$<CONFIG:Debug>:gd>-x64
-    icuin$<$<CONFIG:Debug>:d>
-    icuuc$<$<CONFIG:Debug>:d>
-    icudt$<$<CONFIG:Debug>:d>
-    glog$<$<CONFIG:Debug>:_dbg>
-    thriftmt$<$<CONFIG:Debug>:d_dbg>
-    "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_windows-x86_64_lib/gflags_static.lib_static_lib_file/lib/gflags_static$<$<CONFIG:Debug>:_dbg>.lib"
+    libboost_system-mt-s-x64
+    libboost_filesystem-mt-s-x64
+    libboost_chrono-mt-s-x64
+    libboost_thread-mt-s-x64
+    libboost_context-mt-s-x64
+    libboost_iostreams-mt-s-x64
+    libboost_locale-mt-s-x64
+    icuin
+    icuuc
+    icudt
+    glog
+    thriftmt
+    "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_windows-x86_64_lib/gflags_static.lib_static_lib_file/lib/gflags_static.lib"
     "${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_windows-x86_64_lib/ssleay32.lib_static_lib_file/lib/ssleay32.lib"
     "${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_windows-x86_64_lib/libeay32.lib_static_lib_file/lib/libeay32.lib"
     Version

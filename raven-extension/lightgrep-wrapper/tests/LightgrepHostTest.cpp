@@ -363,9 +363,9 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//std::cout << to_string(result) << std::endl;
 
-	ASSERT_TRUE(result.size() == 7);
-	ASSERT_TRUE(result[6].at(FLD_CONTEXT) == "memkeep");
-	ASSERT_TRUE(result[5].at(FLD_FILENAME) == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
+	ASSERT_TRUE(result.size() == 9);
+	ASSERT_TRUE(result[8].at(FLD_CONTEXT) == "memkeep");
+	ASSERT_TRUE(result[7].at(FLD_FILENAME) == "memkeeper.exe") << to_string(result) << std::endl << "expected \"memkeeper.exe\"";
 }
 
 #elif defined(__linux__) || defined(__APPLE__)

@@ -45,10 +45,6 @@ if defined FETCH_ONLY (
   exit /b 0
 )
 
-rem msbuild /p:Configuration=Debug,Platform=x64 /m libtsk.vcxproj
-rem IF %ERRORLEVEL% neq 0 (exit 1)
-rem echo. && echo. && echo.
-
 msbuild /p:Configuration=Release,Platform=x64 /m libtsk.vcxproj
 IF %ERRORLEVEL% neq 0 (exit 1)
 echo. && echo. && echo.

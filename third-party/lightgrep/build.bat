@@ -38,13 +38,7 @@ IF %ERRORLEVEL% neq 0 (exit 1)
 popd
 popd
 
-msbuild /p:Configuration=Debug,Platform=x64 /m lightgrep.sln
-IF %ERRORLEVEL% neq 0 (exit 1)
 msbuild /p:Configuration=Release,Platform=x64 /m lightgrep.sln
-IF %ERRORLEVEL% neq 0 (exit 1)
-msbuild /p:Configuration=MinSizeRel,Platform=x64 /m lightgrep.sln
-IF %ERRORLEVEL% neq 0 (exit 1)
-msbuild /p:Configuration=RelWithDebInfo,Platform=x64 /m lightgrep.sln
 IF %ERRORLEVEL% neq 0 (exit 1)
 
 exit /b 0
