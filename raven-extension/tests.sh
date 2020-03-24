@@ -1,5 +1,5 @@
 #!/bin/bash
-pushd build_RelWithDebInfo/bin
+pushd build_Debug/bin
 OS=`uname -s`
 if [ "$OS" == "Linux" ]; then
     OS=${OS,,}
