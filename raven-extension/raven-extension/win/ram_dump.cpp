@@ -106,7 +106,7 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 		DWORD bytes_read = 0;
 
 		if (!ReadFile(fd, buffer_.data(), to_read, &bytes_read, NULL) || bytes_read != to_read) {
-			LOG(ERROR) << "Failed to Read memory";
+			LOG(ERROR) << "Failed to Read memory: " << GetLastError() << ", bytes_read: " << bytes_read << ", to_read: " << to_read;
 			return false;
 		};
 
