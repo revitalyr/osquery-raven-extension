@@ -139,7 +139,7 @@ bool DumpMemoryToCallback(memcb_t const& cb)
 	});
 
 	// Set the acquisition mode.
-	DWORD acquisition_mode = (_GetSystemArch() == PROCESSOR_ARCHITECTURE_AMD64) ? PMEM_MODE_PTE : PMEM_MODE_PHYSICAL;
+	DWORD acquisition_mode = (_GetSystemArch() == PROCESSOR_ARCHITECTURE_AMD64) ? PMEM_MODE_AUTO : PMEM_MODE_PHYSICAL;
 
 	// Set the acquisition mode.
 	if (!DeviceIoControl(fd, PMEM_CTRL_IOCTRL, &acquisition_mode,
