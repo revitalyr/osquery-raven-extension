@@ -59,10 +59,12 @@ bool InstallDriver(FilePath const& winpmem)
 void UninstallDriver()
 {
 	SC_HANDLE scm = OpenSCManager(NULL, NULL, SC_MANAGER_CREATE_SERVICE);
-
 	if (!scm) {
 		return;
 	}
+	destroy_guard scm_destroyer([&scm]() {
+		CloseServiceHandle(scm);
+	});
 
 	SC_HANDLE service = OpenServiceW(scm, PMEM_SERVICE_NAME, SERVICE_ALL_ACCESS);
 
