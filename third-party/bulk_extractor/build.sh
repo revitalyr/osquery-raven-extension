@@ -109,11 +109,15 @@ if [ "$CMD" != "build" ]; then
 fi
 
 if (! [[ -d boost/boost ]] ||! [[ -d boost/stage ]] ); then
-	pushd boost && OS=`uname` ./build.sh build x64 && popd
+    pushd boost
+    bash -c ./build.sh build x64
+    popd
 fi
 
 if (! [[ -d openssl/include ]] || ! [[ -d openssl/lib ]] ); then
-	pushd openssl && OS=`uname` ./build.sh build x64 && popd
+    pushd openssl
+    bash -c ./build.sh build x64
+    popd
 fi
 
 download() {

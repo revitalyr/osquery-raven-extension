@@ -22,8 +22,11 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
     exit -1
 fi
 
+set -e
+
 for d in gtest lightgrep bulk_extractor/be_api bulk_extractor; do
     pushd $d
     ./build.sh $CMD
     popd
 done
+
