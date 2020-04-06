@@ -63,7 +63,7 @@ LightGrepTest::TearDownGuard::~TearDownGuard() {
 AnsiString	LightGrepTest::rand_str(size_t len, unsigned int seed) {
 	using			UniformDistr = std::uniform_int_distribution<int>;
 	std::mt19937	gen{ seed };
-	UniformDistr	uid('0', 'z');
+	UniformDistr	uid('A', 'Z');
 	AnsiString		result(len, '\0');
 	
 	for (auto& ch : result)
