@@ -1,8 +1,7 @@
 #!/bin/bash
 
 OPENSSL=openssl-1.0.2m
-#URL=https://www.openssl.org/source/old/1.1.0/$OPENSSL.tar.gz
-URL=https://www.openssl.org/source/$OPENSSL.tar.gz
+URL=https://www.openssl.org/source/old/1.0.2/$OPENSSL.tar.gz
 
 build_linux() {
     local config=$1
