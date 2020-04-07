@@ -79,11 +79,6 @@ AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, Ansi
 	switch (expr) {
 		case Where::EQ:
 			field = "keyword";
-			[[fallthrough]];
-
-		case Where::REGEXP:
-			if (field.empty())
-				field = "regexp";
 
 			std::transform(	patterns.begin(), patterns.end(),
 							std::back_inserter(temp),
@@ -306,7 +301,7 @@ TEST_F(RavenMemLightgrepTest, RegExpSearch) {
 	Pointers		pointers;
 
 	start_memkeeper(patterns, encodings, PatternKind::GREP, CaseSensitive::Yes, search_area, Automaton::NFA, &pointers);
-	query(make_sql(patterns, encodings, Where::REGEXP), pointers, &res);
+	query(make_sql(patterns, encodings, Where::EQ), pointers, &res);
 }
 
 TEST_F(RavenMemLightgrepTest, SimpleSearch) {

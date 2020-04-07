@@ -70,24 +70,27 @@ docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/buil
         cmake --build .
         cp -f bin/lightgrep_mem_extension /build/
         strip --strip-debug /build/lightgrep_mem_extension
-        cp -f bin/lightgrep_mem_extension /build/lightgrep_mem_extension.dbg
-        strip --only-keep-debug /build/lightgrep_mem_extension.dbg
-
         cp -f bin/mlgrep /build/
         strip --strip-debug /build/mlgrep
         sudo apt-get install -y upx && upx -9 /build/mlgrep
-        cp -f bin/mlgrep /build/mlgrep.dbg
-        strip --only-keep-debug /build/mlgrep.dbg
       popd
       rm -rf build_RelWithDebInfo
       mkdir build_RelWithDebInfo
       pushd build_RelWithDebInfo
         ../configure.sh RelWithDebInfo
         cmake --build .
+        cp -f bin/lightgrep_mem_extension /build/lightgrep_mem_extension.wdbgs
+        cp -f bin/mlgrep /build/mlgrep.wdbgs
+      popd
+      rm -rf build_Debug
+      mkdir build_Debug
+      pushd build_Debug
+        ../configure.sh Debug
+        cmake --build .
       popd
       sudo ./tests.sh
       mkdir /build/tests
-      cp -f build_RelWithDebInfo/bin/*.xml /build/tests/
+      cp -f build_Debug/bin/*.xml /build/tests/
       sudo chown -R $(id -u):$(id -g) /build
     popd
 COMMANDS"

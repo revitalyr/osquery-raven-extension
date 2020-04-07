@@ -84,5 +84,5 @@ TEST_F(FileMemoryRegionTest, RegExpSearch) {
 
 	{	fs::ofstream { _work_file->path() }.write(test_params->_data_holder.data(), test_params->_data_holder.size());	}
 
-	query(make_sql(patterns, encodings, Where::REGEXP), pointers, &result);
+	query(make_sql(patterns, encodings, Where::EQ), pointers, &result);
 }

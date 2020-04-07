@@ -2,7 +2,7 @@ file( GLOB lightgrep_wrapper_SOURCES *.cpp )
 
 if (WIN32)
   link_directories(
-    ${3RDPARTY_DIR}/lightgrep/$(Platform)/$(Configuration)
+    ${3RDPARTY_DIR}/lightgrep/x64/Release
     ${3RDPARTY_DIR}/icu/icu/lib64
   )
 elseif (UNIX)

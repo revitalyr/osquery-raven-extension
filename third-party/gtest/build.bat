@@ -33,8 +33,6 @@ mkdir googletest\googletest\msvc\2019
 pushd googletest\googletest\msvc\2019
 copy ..\2010\* .
 copy /Y ..\..\..\..\gtest.vcxproj .
-msbuild /p:Configuration=Debug,Platform=x64 /m /target:gtest gtest.sln
-IF %ERRORLEVEL% neq 0 (exit 1)
 msbuild /p:Configuration=Release,Platform=x64 /m /target:gtest gtest.sln
 IF %ERRORLEVEL% neq 0 (exit 1)
 popd

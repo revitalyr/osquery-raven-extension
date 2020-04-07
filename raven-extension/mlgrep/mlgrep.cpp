@@ -104,7 +104,6 @@ int main(int argc, char* argv[])
 		return 0;
 	}
 
-	finder::Automaton		automaton = finder::Automaton::NFA;
 	finder::Patterns		patterns;
 	AnsiStringArray			encodings{ "UTF-8", "UTF-16LE" };
 	finder::LightGrepPtr	lg(finder::create());
@@ -137,7 +136,7 @@ int main(int argc, char* argv[])
 	if (!lg) {
 		LOG(ERROR) << "could not create lightgrep instance";
 	}
-	if (auto err = lg->setup(patterns, automaton)) {
+	if (auto err = lg->setup(patterns, finder::Automaton::DFA)) {
 		LOG(ERROR) << *err;
 		return 2;
 	}

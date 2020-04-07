@@ -5,8 +5,8 @@ if (WIN32)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/win/ram_dump.cpp)
 
   link_directories(
-    ${3RDPARTY_DIR}/lightgrep/$(Platform)/$(Configuration)
-    ${3RDPARTY_DIR}/bulk_extractor/be_api/$(Platform)/Release
+    ${3RDPARTY_DIR}/lightgrep/x64/Release
+    ${3RDPARTY_DIR}/bulk_extractor/be_api/x64/Release
     ${3RDPARTY_DIR}/icu/icu/lib64
   )
 elseif (UNIX)
@@ -54,7 +54,7 @@ target_link_libraries( mlgrep
 
 if (WIN32)
   add_compile_definitions(
-      $<$<CONFIG:RelWithDebInfo>:DUMP_PROCESS="mlgrep.exe">
+      $<$<CONFIG:Debug>:DUMP_PROCESS="mlgrep.exe">
   )
   include_directories(
     ${3RDPARTY_DIR}/icu/icu/include
@@ -68,17 +68,17 @@ if (WIN32)
     lightgrep
     "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
     be_api
-    libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_thread-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_context-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_iostreams-mt-s$<$<CONFIG:Debug>:gd>-x64
-    libboost_locale-mt-s$<$<CONFIG:Debug>:gd>-x64
-    icuuc$<$<CONFIG:Debug>:d>
-    icudt$<$<CONFIG:Debug>:d>
-    glog$<$<CONFIG:Debug>:_dbg>
-    "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_windows-x86_64_lib/gflags_static.lib_static_lib_file/lib/gflags_static$<$<CONFIG:Debug>:_dbg>.lib"
+    libboost_system-mt-s-x64
+    libboost_filesystem-mt-s-x64
+    libboost_chrono-mt-s-x64
+    libboost_thread-mt-s-x64
+    libboost_context-mt-s-x64
+    libboost_iostreams-mt-s-x64
+    libboost_locale-mt-s-x64
+    icuuc
+    icudt
+    glog
+    "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_windows-x86_64_lib/gflags_static.lib_static_lib_file/lib/gflags_static.lib"
     Version
     Netapi32
     wbemuuid
@@ -86,7 +86,7 @@ if (WIN32)
   )
 elseif (UNIX)
   add_compile_definitions(
-      $<$<CONFIG:RelWithDebInfo>:DUMP_PROCESS="memkeeper">
+      $<$<CONFIG:Debug>:DUMP_PROCESS="memkeeper">
   )
   include_directories(
     ${3RDPARTY_DIR}/icu/icu/source/common

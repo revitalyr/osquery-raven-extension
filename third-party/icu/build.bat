@@ -31,7 +31,6 @@ patch -p0 < static.patch
 
 pushd icu\source\allinone
 msbuild /p:Configuration=Release,Platform=x64 /m /target:common,i18n allinone.sln
-msbuild /p:Configuration=Debug,Platform=x64 /m /target:common,i18n allinone.sln
 IF %ERRORLEVEL% neq 0 (exit 1)
 popd
 

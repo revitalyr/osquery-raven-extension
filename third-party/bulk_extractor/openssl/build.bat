@@ -10,7 +10,7 @@ if "%CMD%"=="cleanup" (goto cleanup)
 
 :build
 set OPENSSL=openssl-1.0.2u
-set URL=https://www.openssl.org/source/%OPENSSL%.tar.gz
+set URL=https://www.openssl.org/source/old/1.0.2/%OPENSSL%.tar.gz
 
 @set path=..\..\..\bin-utils;C:\Perl64\bin;%path%
 
