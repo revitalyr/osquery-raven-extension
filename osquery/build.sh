@@ -1,8 +1,8 @@
 #!/bin/bash
 
 URL=https://github.com/osquery/osquery.git
-# 4.1.2
-REV=551d548b478f416bbfadaa0a0450c05873d2a9f6
+# 4.2.0
+REV=4743cb94207023f76e2b4c3cd702f550d496d585
 
 WGET=
 CWD=$(pwd)

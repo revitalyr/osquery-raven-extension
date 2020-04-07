@@ -16,7 +16,6 @@ add_library( lightgrep_wrapper ${lightgrep_wrapper_SOURCES} )
 
 include_directories(
   ../common/include
-  ${3RDPARTY_DIR}/icu/icu/include
   ${3RDPARTY_DIR}/lightgrep/lightgrep/include
   ${OSQUERY_DIR}/third-party/boost
 )
@@ -24,5 +23,12 @@ include_directories(
 if (WIN32)
   add_compile_definitions(
     $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
+  )
+  include_directories(
+    ${3RDPARTY_DIR}/icu/icu/include
+  )
+elseif (UNIX)
+  include_directories(
+    ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/include
   )
 endif()

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="bulk_extractor\src\base64_forensic.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\beregex.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\feature_recorder.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\feature_recorder_set.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\feature_recorder_sql.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\histogram.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\pcap_fake.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\plugin.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\sbuf.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\sbuf_stream.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\unicode_escape.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\utils.cpp" />
+    <ClCompile Include="bulk_extractor\src\be13_api\word_and_context_list.cpp" />
+    <ClCompile Include="bulk_extractor\src\bulk_extractor_api.cpp" />
+    <ClCompile Include="bulk_extractor\src\bulk_extractor_scanners.cpp" />
+    <ClCompile Include="bulk_extractor\src\dfxml\src\dfxml_writer.cpp" />
+    <ClCompile Include="bulk_extractor\src\dig.cpp" />
+    <ClCompile Include="bulk_extractor\src\exif_entry.cpp" />
+    <ClCompile Include="bulk_extractor\src\exif_reader.cpp" />
+    <ClCompile Include="bulk_extractor\src\findopts.cpp" />
+    <ClCompile Include="bulk_extractor\src\image_process.cpp" />
+    <ClCompile Include="bulk_extractor\src\pattern_scanner.cpp" />
+    <ClCompile Include="bulk_extractor\src\pattern_scanner_utils.cpp" />
+    <ClCompile Include="bulk_extractor\src\phase1.cpp" />
+    <ClCompile Include="bulk_extractor\src\pyxpress.c" />
+    <ClCompile Include="bulk_extractor\src\rar\arccmt.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\archive.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\arcread.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\cmddata.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\coder.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\crc.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\encname.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\errhnd.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\extinfo.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\extract.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\file.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\filefn.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\filestr.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\getbits.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\global.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\match.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\model.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\options.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\pathfn.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\rar.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\rarpch.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\rarvmtbl.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\rawread.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\rdwrfn.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\resource.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\rs.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\savepos.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\smallfn.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\strfn.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\strlist.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\suballoc.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\system.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\timefn.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\unicode.cpp" />
+    <ClCompile Include="bulk_extractor\src\rar\unpack.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_accts.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_accts_lg.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_aes.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_base16.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_base16_lg.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_base64.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_ccns2.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_elf.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_email.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_email_lg.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_exif.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_exiv2.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_facebook.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_find.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_gps.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_gps_lg.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_gzip.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_hashdb.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_hiberfile.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_httplogs.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_json.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_kml.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_lightgrep.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_msxml.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_net.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_ntfs_resident.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_outlook.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_pdf.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_rar.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_sceadan.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_sqlite.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_vcard.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_windirs.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_winlnk.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_winpe.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_winprefetch.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_wordlist.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_xor.cpp" />
+    <ClCompile Include="bulk_extractor\src\scan_zip.cpp" />
+    <ClCompile Include="bulk_extractor\src\threadpool.cpp" />
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <ProjectGuid>{C437344C-4174-4EEE-80AF-FF0BE7A49E34}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>bulkextractor</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v142</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_LIB;_CRT_NONSTDC_NO_WARNINGS;_CRT_SECURE_NO_WARNINGS;HAVE_STRUCT_TIMESPEC;WIN32;NOMINMAX;PTW32_STATIC_LIB;HAVE_PTW32_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)pthreads\include;$(ProjectDir)bulk_extractor;$(ProjectDir)bulk_extractor\src;$(ProjectDir)bulk_extractor\src\be13_api;$(ProjectDir)..\lightgrep\lightgrep\include;$(ProjectDir)libtre\include;$(ProjectDir)libtre\libtre\win32;$(ProjectDir)openssl\include;$(ProjectDir)zlib\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <Optimization>Full</Optimization>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

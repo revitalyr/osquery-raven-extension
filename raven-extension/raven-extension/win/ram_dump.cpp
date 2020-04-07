@@ -6,6 +6,22 @@
 #include "guards.h"
 #include "ram_dump.h"
 
+std::string GetLastErrorMessage()
+{
+	DWORD errCode = GetLastError();
+	char buffer[MAX_PATH + 1];
+	TCHAR* err = NULL;
+	if (!FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM,
+		NULL, errCode, MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US),
+		(LPTSTR)&err, 0, NULL))
+	{
+		return "";
+	}
+	strncpy(buffer, err, MAX_PATH);
+	LocalFree(err);
+	return "(" + std::to_string(errCode) + ") " + std::string(buffer);
+}
+
 bool InstallDriver(FilePath const& winpmem)
 {
 	SC_HANDLE scm = OpenSCManager(NULL, NULL, SC_MANAGER_CREATE_SERVICE);
@@ -39,7 +55,7 @@ bool InstallDriver(FilePath const& winpmem)
 			SERVICE_ALL_ACCESS);
 	}
 	if (!service) {
-		LOG(ERROR) << "CreateService() failed with error " << GetLastError();
+		LOG(ERROR) << "CreateService() failed with error " << GetLastErrorMessage();
 		return false;
 	}
 	destroy_guard service_destroyer([&service]() {
@@ -48,7 +64,7 @@ bool InstallDriver(FilePath const& winpmem)
 
 	if (!StartService(service, 0, NULL)) {
 		if (GetLastError() != ERROR_SERVICE_ALREADY_RUNNING) {
-			LOG(ERROR) << "StartService() failed with error " << GetLastError();
+			LOG(ERROR) << "StartService() failed with error " << GetLastErrorMessage();
 			return false;
 		}
 	}
@@ -69,11 +85,11 @@ void UninstallDriver()
 	if (service) {
 		SERVICE_STATUS ServiceStatus;
 		if (!ControlService(service, SERVICE_CONTROL_STOP, &ServiceStatus)) {
-			LOG(ERROR) << "ControlService() failed with error " << GetLastError();
+			LOG(ERROR) << "ControlService() failed with error " << GetLastErrorMessage();
 		}
 
 		if (!DeleteService(service)) {
-			LOG(ERROR) << "DeleteService() failed with error " << GetLastError();
+			LOG(ERROR) << "DeleteService() failed with error " << GetLastErrorMessage();
 		}
 
 		CloseServiceHandle(service);
@@ -106,7 +122,7 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 		DWORD bytes_read = 0;
 
 		if (!ReadFile(fd, buffer_.data(), to_read, &bytes_read, NULL) || bytes_read != to_read) {
-			LOG(ERROR) << "Failed to Read memory";
+			LOG(ERROR) << "Failed to Read memory: " << GetLastError() << ", bytes_read: " << bytes_read << ", to_read: " << to_read;
 			return false;
 		};
 
@@ -131,7 +147,7 @@ bool DumpMemoryToCallback(memcb_t const& cb)
 	HANDLE fd = CreateFileW(device_urn.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
 		NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 	if (fd == INVALID_HANDLE_VALUE) {
-		LOG(ERROR) << "Can not open device: " << GetLastError();
+		LOG(ERROR) << "Can not open device: " << GetLastErrorMessage();
 		return false;
 	}
 	destroy_guard fd_dest([&fd]() {
@@ -145,13 +161,13 @@ bool DumpMemoryToCallback(memcb_t const& cb)
 	if (!DeviceIoControl(fd, PMEM_CTRL_IOCTRL, &acquisition_mode,
 		sizeof(acquisition_mode), NULL, 0, &size, NULL))
 	{
-		LOG(ERROR) << "Failed to set acquisition mode: " << GetLastError();
+		LOG(ERROR) << "Failed to set acquisition mode: " << GetLastErrorMessage();
 		return false;
 	}
 
 	// Get the memory ranges.
 	if (!DeviceIoControl(fd, PMEM_INFO_IOCTRL, NULL, 0, &info, sizeof(info), &size, NULL)) {
-		LOG(ERROR) << "Failed to get memory geometry: " << GetLastError();
+		LOG(ERROR) << "Failed to get memory geometry: " << GetLastErrorMessage();
 		return false;
 	}
 
@@ -217,13 +233,13 @@ void DumpProcessMemory(DWORD processID, memcb_t const& f)
 					}
 				}
 				else {
-					LOG(ERROR) << "ReadProcessMemory has failed. Error: " << GetLastError();
+					LOG(ERROR) << "ReadProcessMemory has failed. Error: " << GetLastErrorMessage();
 				}
 			}
 		}
 	}
 	else {
-		LOG(ERROR) << "OpenProcess has failed (processID=" << processID << "). Error: " << GetLastError();
+		LOG(ERROR) << "OpenProcess has failed (processID=" << processID << "). Error: " << GetLastErrorMessage();
 	}
 }
 

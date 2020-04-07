@@ -5,36 +5,14 @@
 #include <exception>
 #include <random> 
 
-#include <boost/thread/once.hpp>
-
 #include <unicode/regex.h>
-#include <unicode/udata.h>
 
 #include "LightGrepTest.h"
 #include "TestEnv.h"
 
-#include "bin_obj.h"
 #include "UniConv.h"
 #include "lg_tests_utils.h"
-
-namespace {
-	void initICUData() {
-#ifdef _WIN32
-		// init icu data
-		static boost::once_flag once = BOOST_ONCE_INIT;
-		boost::call_once(once, [&]() {
-			return res_to_file("icudata", [](void* buf, size_t size) -> bool {
-				UErrorCode  status = U_ZERO_ERROR;
-				udata_setCommonData(buf, &status);
-				assert(status == U_ZERO_ERROR);
-				return true;
-			});
-		});
-#endif
-	}
-}
-
-//----------------------------------------------------------------------------------------------
+#include "LightGrep.h"
 
 inline std::ostream& operator<<(std::ostream& ostr, LG_SearchHit const& hit) {
 	return ostr << boost::format("Start=0x%|1$x| (%|1$d|), End=0x%|2$x| (%|2$d|), KeywordIndex=%|3$d|") % hit.KeywordIndex % hit.Start % hit.End;

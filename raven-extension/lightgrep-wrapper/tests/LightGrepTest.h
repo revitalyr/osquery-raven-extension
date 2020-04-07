@@ -5,7 +5,6 @@
 
 #include <gtest/gtest.h>
 
-#include <unicode/unistr.h>
 #include "LightGrep.h"
 
 using namespace	finder;

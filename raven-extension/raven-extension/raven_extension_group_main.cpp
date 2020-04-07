@@ -11,6 +11,7 @@
 #include "lightgrep_host.h"
 #include "res_extract.h"
 #include "ram_dump.h"
+#include "LightGrep.h"
 
 using namespace osquery;
 
@@ -39,6 +40,7 @@ int main(int argc, char* argv[]) {
 #ifdef _WIN32
 	SetConsoleCtrlHandler((PHANDLER_ROUTINE)CtrlHandler, TRUE);
 #endif
+	initICUData();
 	atexit(&cleanup);
 	Initializer runner(argc, argv, ToolType::EXTENSION);
 
@@ -57,8 +59,8 @@ int main(int argc, char* argv[]) {
 
 	LOG(INFO) << "lightgrep_mem_extension started";
 
-	// Finally wait for a signal / interrupt to shutdown.
-	Initializer::waitThenShutdown();
+	runner.waitForShutdown();
+	runner.shutdown(0);
 
 	return 0;
 }

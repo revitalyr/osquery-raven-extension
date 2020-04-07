@@ -13,8 +13,8 @@ if (WIN32)
 elseif (UNIX)
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/build
-    ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
+    ${3RDPARTY_DIR}/bulk_extractor/${OSS}/x64
     ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest
   )
 endif()
@@ -72,9 +72,6 @@ if (WIN32)
       U_STATIC_IMPLEMENTATION
       $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
   )
-  include_directories(
-    ${3RDPARTY_DIR}/icu/icu/include
-  )
 
   ENABLE_LANGUAGE(RC)
   target_link_options(lightgrep_wrapper_tests PRIVATE /ignore:4099)
@@ -100,6 +97,7 @@ if (WIN32)
     "${OSQUERY_OUTDIR}/.lib/libevents_registry.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libprocess.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libenv.${LIBEXT}"
+    "${OSQUERY_OUTDIR}/.lib/liberrno.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtime.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtables.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libnumeric_monitoring.${LIBEXT}"
@@ -113,6 +111,7 @@ if (WIN32)
     "${OSQUERY_OUTDIR}/.lib/libosquery_filesystem.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libplugins.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libsqlite.${LIBEXT}"
+    "${OSQUERY_OUTDIR}/.lib/libutils.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtsk.${LIBEXT}"
     lightgrep
     "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
@@ -140,9 +139,6 @@ if (WIN32)
 
   )
 elseif (UNIX)
-  include_directories(
-    ${3RDPARTY_DIR}/icu/icu/source/common
-  )
   target_link_libraries( lightgrep_wrapper_tests
     ${GROUP_START}
     "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_core.${LIBEXT}"
@@ -194,6 +190,7 @@ elseif (UNIX)
     ${OSQUERY_OUTDIR}/libs/src/sqlite/src/libthirdparty_sqlite.a
     ${OSQUERY_OUTDIR}/libs/src/thrift/libthirdparty_thrift.a
     ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest/libgtest.a
+    bulkextractor
     lightgrep
     be_api
     dl

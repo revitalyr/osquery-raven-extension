@@ -1,12 +1,12 @@
 #!/bin/bash
 
-BOOST=boost_1_72_0
-URL=https://nchc.dl.sourceforge.net/project/boost/boost/1.72.0/$BOOST.tar.bz2
+BOOST=boost_1_66_0
+URL=https://nchc.dl.sourceforge.net/project/boost/boost/1.66.0/$BOOST.tar.bz2
 
 BUILD_ARGS_GENERIC='architecture=x86'
 WGET=
 
-LIBRARIES='--with-system --with-filesystem --with-thread --with-date_time --with-regex --with-serialization --with-locale --with-chrono --with-log --with-program_options'
+LIBRARIES='--with-system --with-thread --with-chrono --with-program_options'
 BUILD_ARGS_STATIC='link=static'
 
 if [[ -z $OS ]] || [[ "$OS" =~ "Windows" ]]; then
@@ -42,10 +42,9 @@ fi
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
     WGET='wget'
-    BUILD_ARGS_GENERIC+=' define=BOOST_REGEX_RECURSIVE'
 
     CXX="$(whereis clang++)"
-    CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++ -lc++abi -lpthread -lunwind -ldl"
+    CXXFLAGS="-fPIC -std=c++14 -lc++abi -lpthread -lunwind -ldl"
 	BOOTSTRAP+=' --with-toolset=clang'
 
     OSQUERY_TOOLCHAIN_SYSROOT=${OSQUERY_TOOLCHAIN_SYSROOT-/usr/local/osquery-toolchain}
@@ -56,7 +55,6 @@ if [[ "$OS" == "Linux" ]]; then
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
     WGET='curl -s -k -L -O'
-    BUILD_ARGS_GENERIC+=' boost.locale.icu=off cxxstd=14'
 elif [[ "$OS" =~ "MINGW" ]]; then
     OS="mingw"
     WGET='wget -q'
@@ -115,6 +113,10 @@ build_boost() {
 BUILD_ARGS="$BUILD_ARGS_STATIC $BUILD_ARGS_GENERIC"
 echo Building static boost: $BUILD_ARGS
 
+if [[ "$OS" == "lin" ]]; then
+    cp asio_config.hpp $BOOST/boost/asio/detail/config.hpp
+fi
+
 if [[ "$ARCH" == "all" || "$ARCH" == "x64" ]]; then
     build_boost release 64 static_release
 fi
@@ -123,10 +125,6 @@ cp -r $BOOST/boost .
 
 if [[ "$OS" == "mingw" ]]; then
     cp user.hpp boost/config/user.hpp
-fi
-
-if [[ "$OS" == "lin" ]]; then
-    echo "#define BOOST_REGEX_RECURSIVE" > boost/regex/user.hpp
 fi
 
 rm -rf $BOOST $BOOST.tar.bz2*

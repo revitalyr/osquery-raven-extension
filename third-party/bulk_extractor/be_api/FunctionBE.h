@@ -11,6 +11,10 @@
 #include "be_api.h"
 #include "library_loader.h"
 
+#ifdef _WIN32_DISABLED
+#include "LoadDll.h"
+#endif
+
 class CFunctionBE : public CFunctionBlock
 {
 public:
@@ -55,8 +59,9 @@ private:
                const char *name, const char *pos,
                const char *feature,size_t feature_len,
                const char *context,size_t context_len);
-
-	static library_loader m_sLib;
+#ifdef _WIN32_DISABLED
+	static LOAD_DLL_INFO m_mMod;
+#endif
     static bulk_extractor_open_t        be_open;
     static bulk_extractor_config_t      be_config;
     static bulk_extractor_analyze_dev_t be_analyze_dev;

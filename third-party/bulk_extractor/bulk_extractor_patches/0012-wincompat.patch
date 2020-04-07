@@ -1,0 +1,1163 @@
+diff -urw a/src/base64_forensic.cpp b/src/base64_forensic.cpp
+--- ./bulk_extractor/src/base64_forensic.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/base64_forensic.cpp	2020-03-14 15:29:37.593210300 +0200
+@@ -51,7 +51,9 @@
+ #include <cctype>
+ #include <cstring>
+ #include <sys/types.h>
++#ifndef _MSC_VER
+ #include <sys/param.h>
++#endif
+ 
+ 
+ #define Assert(Cond) if (!(Cond)) abort()
+diff -urw a/src/be13_api/beregex.cpp b/src/be13_api/beregex.cpp
+--- a/src/be13_api/beregex.cpp	2014-09-16 21:34:01.000000000 +0300
++++ b/src/be13_api/beregex.cpp	2020-03-14 15:28:12.425122800 +0200
+@@ -6,7 +6,9 @@
+ #include <sys/types.h>
+ #include <inttypes.h>
+ #include <stdlib.h>
++#ifndef _MSC_VER
+ #include <unistd.h>
++#endif
+ 
+ 
+ #if defined(HAVE_LIBTRE) && defined(HAVE_TRE_REGCOMP)
+diff -urw a/src/be13_api/feature_recorder.cpp b/src/be13_api/feature_recorder.cpp
+--- a/src/be13_api/feature_recorder.cpp	2014-09-16 21:34:01.000000000 +0300
++++ b/src/be13_api/feature_recorder.cpp	2020-03-14 17:18:33.235522500 +0200
+@@ -5,7 +5,9 @@
+ #include "unicode_escape.h"
+ #include "histogram.h"
+ 
++#ifndef _MSC_VER
+ #include <unistd.h>
++#endif
+ #include <fcntl.h>
+ #include <sys/stat.h>
+ 
+diff -urw a/src/be13_api/feature_recorder_sql.cpp b/src/be13_api/feature_recorder_sql.cpp
+--- a/src/be13_api/feature_recorder_sql.cpp	2014-09-16 21:34:01.000000000 +0300
++++ b/src/be13_api/feature_recorder_sql.cpp	2020-03-14 15:28:58.803306700 +0200
+@@ -9,8 +9,10 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+-#include <unistd.h>
+ #include <sbuf.h>
++#ifndef _MSC_VER
++#include <unistd.h>
++#endif
+ 
+ #include "bulk_extractor_i.h"
+ #include "histogram.h"
+diff -urw a/src/be13_api/pcap_fake.cpp b/src/be13_api/pcap_fake.cpp
+--- a/src/be13_api/pcap_fake.cpp	2014-09-16 21:34:01.000000000 +0300
++++ b/src/be13_api/pcap_fake.cpp	2020-03-14 19:51:01.712527300 +0200
+@@ -12,6 +12,7 @@
+ #include <iostream>
+ 
+ #ifdef WIN32
++#include <io.h>
+ #define SET_BINMODE(f) _setmode(_fileno(f), _O_BINARY)
+ #else
+ #define SET_BINMODE(f) /* ignore */
+diff -urw a/src/be13_api/pcap_fake.h b/src/be13_api/pcap_fake.h
+--- a/src/be13_api/pcap_fake.h	2014-09-16 21:34:01.000000000 +0300
++++ b/src/be13_api/pcap_fake.h	2020-03-14 19:50:38.613868700 +0200
+@@ -4,10 +4,16 @@
+  * A fake libpcap implementation that can only read files without a filter.
+  */
+ 
++#ifndef _MSC_VER
+ #include <sys/cdefs.h>
+-#include <stdint.h>
+ #include <sys/time.h>
++#else
++#include <time.h>
++#include <WinSock2.h>
++#endif
++#include <stdint.h>
+ #include <stdio.h>
++#include "utils.h"
+ 
+ __BEGIN_DECLS
+ 
+diff -urw a/src/be13_api/plugin.cpp b/src/be13_api/plugin.cpp
+--- a/src/be13_api/plugin.cpp	2020-03-16 16:07:43.728172300 +0200
++++ b/src/be13_api/plugin.cpp	2020-03-14 19:35:21.691740900 +0200
+@@ -7,7 +7,9 @@
+ #include "config.h"
+ #include <sys/types.h>
+ #include <sys/stat.h>
++#ifndef _MSC_VER
+ #include <dirent.h>
++#endif
+ #include <algorithm>
+ 
+ #ifdef HAVE_ERR_H
+@@ -244,6 +246,7 @@
+ 
+ void be13::plugin::load_scanner_directory(const std::string &dirname,const scanner_info::scanner_config &sc )
+ {
++#ifndef _MSC_VER
+     DIR *dirp = opendir(dirname.c_str());
+     if(dirp==0){
+         fprintf(stderr,"Cannot open directory %s:",dirname.c_str());
+@@ -264,6 +267,7 @@
+             load_scanner_file(dirname+"/"+fname,sc );
+         }
+     }
++#endif
+ }
+ 
+ void be13::plugin::load_scanner_directories(const std::vector<std::string> &dirnames,
+diff -urw a/src/be13_api/sbuf.h b/src/be13_api/sbuf.h
+--- a/src/be13_api/sbuf.h	2014-09-16 21:34:01.000000000 +0300
++++ b/src/be13_api/sbuf.h	2020-03-14 15:27:13.112230900 +0200
+@@ -36,6 +36,10 @@
+ #include <sstream>
+ #include <iostream>
+ 
++#if defined(_MSC_VER)
++#include <BaseTsd.h>
++typedef SSIZE_T ssize_t;
++#endif
+ 
+ /****************************************************************
+  *** pos0_t
+diff -urw a/src/be13_api/sbuf_private.h b/src/be13_api/sbuf_private.h
+--- a/src/be13_api/sbuf_private.h	2014-09-16 21:34:01.000000000 +0300
++++ b/src/be13_api/sbuf_private.h	2020-03-14 15:43:51.845036700 +0200
+@@ -2,7 +2,12 @@
+ #ifndef SBUF_PRIVATE_H
+ #define SBUF_PRIVATE_H
+ 
++#ifndef _MSC_VER
+ #include <unistd.h>
++#else
++#include <io.h>
++#define close _close
++#endif
+ 
+ #ifdef HAVE_MMAP
+ #include <sys/mman.h>
+@@ -140,7 +145,7 @@
+     }
+ #endif
+     if(should_close && fd>0){
+-        ::close(fd);
++        close(fd);
+         should_close = false;
+         fd=0;
+     }
+diff -urw a/src/be13_api/utils.h b/src/be13_api/utils.h
+--- a/src/be13_api/utils.h	2014-09-16 21:34:01.000000000 +0300
++++ b/src/be13_api/utils.h	2020-03-14 18:07:45.484900100 +0200
+@@ -13,7 +13,11 @@
+ 
+ #include <sys/types.h>
+ #include <stdint.h>
++#ifndef _MSC_VER
+ #include <sys/time.h>
++#else
++#include <time.h>
++#endif
+ 
+ #if defined(__cplusplus)
+ #include <string>
+diff -urw a/src/bulk_extractor.h b/src/bulk_extractor.h
+--- a/src/bulk_extractor.h	2020-03-16 16:07:43.563612500 +0200
++++ b/src/bulk_extractor.h	2020-03-14 15:04:23.618077800 +0200
+@@ -16,6 +16,7 @@
+ #  include <winsock2.h>
+ #  include <windows.h>
+ #  include <windowsx.h>
++typedef long long ssize_t;
+ #endif
+ 
+ /* required per C++ standard */
+diff -urw a/src/bulk_extractor_api.cpp b/src/bulk_extractor_api.cpp
+--- a/src/bulk_extractor_api.cpp	2020-03-16 16:07:43.775048200 +0200
++++ b/src/bulk_extractor_api.cpp	2020-03-17 17:56:50.914020000 +0200
+@@ -17,14 +17,16 @@
+ 
+ #include "phase1.h"
+ 
++#ifndef _MSC_VER
+ #include <dirent.h>
++#include <unistd.h>
++#endif
+ #include <ctype.h>
+ #include <fcntl.h>
+ #include <set>
+ #include <setjmp.h>
+ #include <vector>
+ #include <queue>
+-#include <unistd.h>
+ #include <ctype.h>
+ #include <sys/stat.h>
+ 
+diff -urw a/src/bulk_extractor_scanners.cpp b/src/bulk_extractor_scanners.cpp
+--- a/src/bulk_extractor_scanners.cpp	2020-03-16 16:07:43.568600400 +0200
++++ b/src/bulk_extractor_scanners.cpp	2020-03-15 10:04:59.897512100 +0200
+@@ -14,15 +14,17 @@
+ #include "dfxml/src/hash_t.h"
+ 
+ #include "phase1.h"
+-
++#ifndef _MSC_VER
+ #include <dirent.h>
++#include <unistd.h>
++#endif
++
+ #include <ctype.h>
+ #include <fcntl.h>
+ #include <set>
+ #include <setjmp.h>
+ #include <vector>
+ #include <queue>
+-#include <unistd.h>
+ #include <ctype.h>
+ 
+ /************************
+diff -urw a/src/dfxml/src/dfxml_writer.cpp b/src/dfxml/src/dfxml_writer.cpp
+--- a/src/dfxml/src/dfxml_writer.cpp	2014-09-16 21:34:02.000000000 +0300
++++ b/src/dfxml/src/dfxml_writer.cpp	2020-03-15 09:33:17.402744600 +0200
+@@ -25,7 +25,9 @@
+ #endif
+ 
+ #include <errno.h>
++#ifndef _MSC_VER
+ #include <unistd.h>
++#endif
+ 
+ #ifdef HAVE_SQLITE3_H
+ #include <sqlite3.h>
+@@ -53,7 +55,6 @@
+ #include <stdarg.h>
+ #include <string.h>
+ #include <stdlib.h>
+-#include <sys/param.h>
+ #include <assert.h>
+ #include <fcntl.h>
+ #include <stack>
+@@ -63,7 +64,9 @@
+ 
+ #ifdef _MSC_VER
+ # include <io.h>
++#define gettimeofday(a, b) ((a)->tv_sec = 0, (a)->tv_usec = 0)
+ #else
++#include <sys/param.h>
+ # include <unistd.h>
+ #endif
+ 
+@@ -315,7 +318,7 @@
+ }
+ 
+ #if (!defined(HAVE_VASPRINTF)) || defined(_WIN32)
+-#ifndef _WIN32
++#if defined(_WIN32) || defined(_MSC_VER)
+ #define ms_printf __print
+ #define __MINGW_ATTRIB_NONNULL(x) 
+ #endif
+diff -urw a/src/dfxml/src/dfxml_writer.h b/src/dfxml/src/dfxml_writer.h
+--- a/src/dfxml/src/dfxml_writer.h	2014-09-16 21:34:02.000000000 +0300
++++ b/src/dfxml/src/dfxml_writer.h	2020-03-14 16:40:06.950562300 +0200
+@@ -16,7 +16,12 @@
+ #include <string.h>
+ #include <time.h>
+ #include <sys/types.h>
++#ifndef _MSC_VER
+ #include <sys/time.h>
++#else
++#include <WinSock2.h>
++#include <time.h>
++#endif
+ #include <inttypes.h>
+ 
+ /* c++ */
+diff -urw a/src/dfxml/src/hash_t.h b/src/dfxml/src/hash_t.h
+--- a/src/dfxml/src/hash_t.h	2014-09-16 21:34:02.000000000 +0300
++++ b/src/dfxml/src/hash_t.h	2020-03-14 16:54:46.099088500 +0200
+@@ -51,7 +51,9 @@
+ #include <sys/types.h>
+ #include <sys/stat.h>
+ #include <iostream>
++#ifndef _MSC_VER
+ #include <unistd.h>
++#endif
+ 
+ #if defined(HAVE_OPENSSL_HMAC_H) && defined(HAVE_OPENSSL_EVP_H)
+ #include <openssl/hmac.h>
+diff -urw a/src/dig.h b/src/dig.h
+--- a/src/dig.h	2014-09-16 21:34:00.000000000 +0300
++++ b/src/dig.h	2020-03-14 19:59:47.867468100 +0200
+@@ -8,7 +8,9 @@
+ 
+ #include <string>
+ #include <stack>
++#ifndef _MSC_VER
+ #include <dirent.h>
++#endif
+ #include <iostream>
+ #include <set>
+ #include <sys/stat.h>
+diff -urw a/src/image_process.cpp b/src/image_process.cpp
+--- a/src/image_process.cpp	2020-03-16 16:07:43.909687400 +0200
++++ b/src/image_process.cpp	2020-03-16 17:38:35.400051800 +0200
+@@ -890,6 +890,7 @@
+ int process_dir::pread(unsigned char *buf,size_t bytes,int64_t offset) const
+ {
+     err(1,"process_dir does not support pread");
++    return 0;
+ }
+ 
+ int64_t process_dir::image_size() const
+@@ -980,6 +981,7 @@
+     if(stat(fn.c_str(),&st) && !is_windows_unc){
+ 	return 0;			// no file?
+     }
++#ifndef _MSC_VER
+     if(S_ISDIR(st.st_mode)){
+ 	/* If this is a directory, process specially */
+ 	if(opt_recurse==0){
+@@ -1038,8 +1040,11 @@
+ 	    exit(1);
+ #endif
+ 	}
++#endif
+ 	if(!ip) ip = new process_raw(fn,pagesize_,margin_);
++#ifndef _MSC_VER
+     }
++#endif
+     /* Try to open it */
+     if(ip->open()){
+ 	fprintf(stderr,"Cannot open %s",fn.c_str());
+diff -urw a/src/pattern_scanner.cpp b/src/pattern_scanner.cpp
+--- a/src/pattern_scanner.cpp	2020-03-16 16:07:43.968553700 +0200
++++ b/src/pattern_scanner.cpp	2020-03-15 12:55:30.424850100 +0200
+@@ -279,7 +279,16 @@
+ 
+ namespace {
+   static cppmutex mtx;
++#ifdef _MSC_VER
++  struct PthreadCmp {
++	  bool operator()(pthread_t const& p1, pthread_t const& p2) const {
++		  return ((ptw32_handle_t*)&p1)->p < ((ptw32_handle_t*)&p2)->p;
++	  }
++  };
++  static std::map<pthread_t, const char*, PthreadCmp> matched;
++#else
+   static std::map<pthread_t, const char*> matched;
++#endif
+ }
+ 
+ // should be called only from user callback
+diff -urw a/src/rar/os.hpp b/src/rar/os.hpp
+--- a/src/rar/os.hpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/rar/os.hpp	2020-03-15 10:18:04.216679000 +0200
+@@ -31,6 +31,10 @@
+   #define WINVER 0x0500
+   #define _WIN32_WINNT 0x0500
+ 
++#ifdef _MSC_VER
++#define __attribute__(a)
++#endif
++
+ 
+ #define WIN32_LEAN_AND_MEAN
+ 
+@@ -241,7 +245,7 @@
+ 
+ #define safebuf static
+ 
+-#if defined(__MINGW64__) || defined(__MINGW32__)
++#if defined(__MINGW64__) || defined(__MINGW32__) || defined(_MSC_VER)
+ #define LITTLE_ENDIAN
+ #else
+ #if !defined(LITTLE_ENDIAN) && !defined(BIG_ENDIAN)
+diff -urw a/src/rar/rartypes.hpp b/src/rar/rartypes.hpp
+--- a/src/rar/rartypes.hpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/rar/rartypes.hpp	2020-03-15 10:43:49.542452000 +0200
+@@ -22,7 +22,7 @@
+ #endif
+ 
+ 
+-#if defined(_WIN_ALL) || defined(__GNUC__) || defined(__sgi) || defined(_AIX) || defined(__sun) || defined(__hpux) || defined(_OSF_SOURCE)
++#if defined(_WIN_ALL) || defined(_MSC_VER) || defined(__GNUC__) || defined(__sgi) || defined(_AIX) || defined(__sun) || defined(__hpux) || defined(_OSF_SOURCE)
+ typedef wchar_t wchar;
+ #else
+ typedef ushort wchar;
+diff -urw a/src/scan_kml.cpp b/src/scan_kml.cpp
+--- a/src/scan_kml.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/scan_kml.cpp	2020-03-15 10:51:26.724197300 +0200
+@@ -14,7 +14,9 @@
+ #include <fstream>
+ #include <string>
+ #include <stdlib.h>
++#ifndef _MSC_VER
+ #include <strings.h>
++#endif
+ #include <errno.h>
+ #include <sstream>
+ 
+diff -urw a/src/scan_sqlite.cpp b/src/scan_sqlite.cpp
+--- a/src/scan_sqlite.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/scan_sqlite.cpp	2020-03-15 11:26:47.819243200 +0200
+@@ -9,7 +9,9 @@
+ #include <fstream>
+ #include <string>
+ #include <stdlib.h>
++#ifndef _MSC_VER
+ #include <strings.h>
++#endif
+ #include <errno.h>
+ #include <sstream>
+ 
+diff -urw a/src/scan_vcard.cpp b/src/scan_vcard.cpp
+--- a/src/scan_vcard.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/scan_vcard.cpp	2020-03-15 11:27:13.492546600 +0200
+@@ -27,7 +27,9 @@
+ #include <fstream>
+ #include <string>
+ #include <stdlib.h>
++#ifndef _MSC_VER
+ #include <strings.h>
++#endif
+ #include <errno.h>
+ #include <sstream>
+ 
+diff -urw a/src/scan_windirs.cpp b/src/scan_windirs.cpp
+--- a/src/scan_windirs.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/scan_windirs.cpp	2020-03-15 11:27:28.148549600 +0200
+@@ -10,10 +10,17 @@
+ #include <fstream>
+ #include <string>
+ #include <stdlib.h>
++#ifndef _MSC_VER
+ #include <strings.h>
++#endif
+ #include <errno.h>
+ #include <sstream>
++
++#ifndef _MSC_VER
+ #include <sys/time.h>
++#else
++#include <time.h>
++#endif
+ 
+ #include "utf8.h"
+ #include "dfxml/src/dfxml_writer.h"
+diff -urw a/src/scan_winlnk.cpp b/src/scan_winlnk.cpp
+--- a/src/scan_winlnk.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/scan_winlnk.cpp	2020-03-15 11:27:44.392225500 +0200
+@@ -30,7 +30,9 @@
+ #include <fstream>
+ #include <string>
+ #include <stdlib.h>
++#ifndef _MSC_VER
+ #include <strings.h>
++#endif
+ #include <string.h>
+ #include <stdint.h>
+ #include <errno.h>
+diff -urw a/src/scan_winpe.cpp b/src/scan_winpe.cpp
+--- a/src/scan_winpe.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/scan_winpe.cpp	2020-03-15 11:28:33.572856600 +0200
+@@ -446,7 +446,9 @@
+ struct flagnames_t pe_fileheader_machine[] = {
+     FLAGNAME(IMAGE_FILE_MACHINE_AMD64),
+     FLAGNAME(IMAGE_FILE_MACHINE_ARM),
++#ifndef _MSC_VER
+     FLAGNAME(IMAGE_FILE_MACHINE_ARMV7),
++#endif
+     FLAGNAME(IMAGE_FILE_MACHINE_I386),
+     FLAGNAME(IMAGE_FILE_MACHINE_IA64),
+     {0,0}
+diff -urw a/src/scan_winprefetch.cpp b/src/scan_winprefetch.cpp
+--- a/src/scan_winprefetch.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/scan_winprefetch.cpp	2020-03-15 11:54:23.677441300 +0200
+@@ -27,7 +27,9 @@
+ #include <fstream>
+ #include <string>
+ #include <stdlib.h>
++#ifndef _MSC_VER
+ #include <strings.h>
++#endif
+ #include <string.h>
+ #include <stdint.h>
+ #include <errno.h>
+diff -urw a/src/scan_wordlist.cpp b/src/scan_wordlist.cpp
+--- a/src/scan_wordlist.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/scan_wordlist.cpp	2020-03-15 12:59:36.667057700 +0200
+@@ -13,7 +13,7 @@
+ /* Wordlist support for flat files */
+ class WordlistSorter {
+ public:
+-    bool operator()(const std::string &a,const std::string &b) {
++    bool operator()(const std::string &a,const std::string &b) const {
+ 	if(a.size() < b.size()) return true;
+ 	if(a.size() > b.size()) return false;
+ 	return a<b;
+diff -uw a/src/scan_facebook.cpp b/src/scan_facebook.cpp
+--- a/src/scan_facebook.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/scan_facebook.cpp	2020-03-15 10:51:01.589409500 +0200
+@@ -4,7 +4,9 @@
+ #include <fstream>
+ #include <string>
+ #include <stdlib.h>
++#ifndef _MSC_VER
+ #include <strings.h>
++#endif
+ #include <errno.h>
+ #include <sstream>
+ 
+diff -urw a/src/threadpool.cpp b/src/threadpool.cpp
+--- a/src/threadpool.cpp	2014-09-16 21:34:00.000000000 +0300
++++ b/src/threadpool.cpp	2020-03-15 11:54:54.271546700 +0200
+@@ -4,14 +4,16 @@
+ #include "threadpool.h"
+ #include "be13_api/aftimer.h"
+ 
++#ifndef _MSC_VER
+ #include <dirent.h>
++#include <unistd.h>
++#endif
+ #include <ctype.h>
+ #include <fcntl.h>
+ #include <set>
+ #include <setjmp.h>
+ #include <vector>
+ #include <queue>
+-#include <unistd.h>
+ 
+ 
+ /* Return the number of CPUs we have on various architectures.
+diff -urw a/src/tsk3/base/tsk_os.h b/src/tsk3/base/tsk_os.h
+--- a/src/tsk3/base/tsk_os.h	2014-09-16 21:34:00.000000000 +0300
++++ b/src/tsk3/base/tsk_os.h	2020-03-15 11:49:40.177137300 +0200
+@@ -78,6 +78,7 @@
+ #include <io.h>
+ #include "intrin.h"
+ 
++/*
+ // define the sized int types
+ typedef unsigned __int8 uint8_t;
+ typedef __int8 int8_t;
+@@ -91,7 +92,7 @@
+ // define the typical unix types
+ typedef int mode_t;
+ typedef int ssize_t;
+-
++*/
+ // remap some of the POSIX functions
+ #define snprintf   _snprintf
+ #define strcasecmp(string1, string2)	_stricmp(string1, string2)
+diff -crB --new-file old_file/config.h new_file/config.h
+*** a/config.h	1970-01-01 02:00:00.000000000 +0200
+--- b/config.h	2020-03-14 19:54:10.628170600 +0200
+***************
+*** 0 ****
+--- 1,599 ----
++ /* config.h.  Generated from config.h.in by configure.  */
++ /* config.h.in.  Generated from configure.ac by autoheader.  */
++ 
++ /* Define if building universal (internal helper macro) */
++ /* #undef AC_APPLE_UNIVERSAL_BUILD */
++ 
++ /* We are compiling bulk_extractor */
++ #define BULK_EXTRACTOR 1
++ 
++ /* GCC supports #pragma GCC diagnostic */
++ #define DFXML_GNUC_HAS_DIAGNOSTIC_PRAGMA 1
++ 
++ /* Use FLEX-based scanners */
++ #define FLEXSCANNERS_ENABLED 1
++ 
++ /* enable AddressSanitizer */
++ /* #undef HAVE_ADDRESS_SANITIZER */
++ 
++ /* Do we have afflib/afflib.h? */
++ /* #undef HAVE_AFFLIB_AFFLIB_H */
++ 
++ /* Define to 1 if you have the <alloca.h> header file. */
++ /* #undef HAVE_ALLOCA_H */
++ 
++ /* Define to 1 if you have the <arpa/inet.h> header file. */
++ /* #undef HAVE_ARPA_INET_H */
++ 
++ /* define to 1 if __asm__ CPUID is available */
++ #define HAVE_ASM_CPUID 1
++ 
++ /* define if the Boost library is available */
++ /* #undef HAVE_BOOST */
++ 
++ /* define if the Boost::Filesystem library is available */
++ /* #undef HAVE_BOOST_FILESYSTEM */
++ 
++ /* define if the Boost::IOStreams library is available */
++ /* #undef HAVE_BOOST_IOSTREAMS */
++ 
++ /* define if the Boost::System library is available */
++ /* #undef HAVE_BOOST_SYSTEM */
++ 
++ /* define to 1 if strchr takes const char* */
++ /* #define HAVE_CONFORMING_STRCHR 1 */
++ 
++ /* Define to 1 if you have the <CoreServices/CoreServices.h> header file. */
++ /* #undef HAVE_CORESERVICES_CORESERVICES_H */
++ 
++ /* Define to 1 if you have the `CreateProcess' function. */
++ /* #undef HAVE_CREATEPROCESS */
++ 
++ /* define if the compiler supports basic C++11 syntax */
++ #define HAVE_CXX11 1
++ 
++ /* define 1 if GCC supports -Wcast-align */
++ /* #define HAVE_DIAGNOSTIC_CAST_ALIGN 1 */
++ 
++ /* define 1 if GCC supports -Wcast-qual */
++ #define HAVE_DIAGNOSTIC_CAST_QUAL 1
++ 
++ /* define 1 if GCC supports -Wdeprecated-register */
++ #define HAVE_DIAGNOSTIC_DEPRECATED_REGISTER 1
++ 
++ /* define 1 if GCC supports -Weffc++ */
++ #define HAVE_DIAGNOSTIC_EFFCPP 1
++ 
++ /* define 1 if GCC supports -Wredundant-decls */
++ #define HAVE_DIAGNOSTIC_REDUNDANT_DECLS 1
++ 
++ /* define 1 if GCC supports -Wshadow */
++ #define HAVE_DIAGNOSTIC_SHADOW 1
++ 
++ /* define 1 if GCC supports -Wsuggest-attribute=noreturn */
++ #define HAVE_DIAGNOSTIC_SUGGEST_ATTRIBUTE 1
++ 
++ /* define 1 if GCC supports -Wundef */
++ #define HAVE_DIAGNOSTIC_UNDEF 1
++ 
++ /* Define to 1 if you have the <dirent.h> header file. */
++ /*#define HAVE_DIRENT_H 1*/
++ 
++ /* Define to 1 if you have the <dlfcn.h> header file. */
++ /* #undef HAVE_DLFCN_H */
++ 
++ /* Define to 1 if you have the `dlopen' function. */
++ /* #undef HAVE_DLOPEN */
++ 
++ /* Define to 1 if you have the `dlopen_preflight' function. */
++ /* #undef HAVE_DLOPEN_PREFLIGHT */
++ 
++ /* Define to 1 if you have the `err' function. */
++ /* #undef HAVE_ERR */
++ 
++ /* Define to 1 if you have the <errno.h> header file. */
++ #define HAVE_ERRNO_H 1
++ 
++ /* Define to 1 if you have the `errx' function. */
++ /* #undef HAVE_ERRX */
++ 
++ /* Define to 1 if you have the <err.h> header file. */
++ /* #undef HAVE_ERR_H */
++ 
++ /* Define to 1 if you have the `EVP_get_digestbyname' function. */
++ #define HAVE_EVP_GET_DIGESTBYNAME 1
++ 
++ /* define 1 if EXIV2 exists and works */
++ /* #undef HAVE_EXIV2 */
++ 
++ /* Define to 1 if you have the <exiv2/error.hpp> header file. */
++ /* #undef HAVE_EXIV2_ERROR_HPP */
++ 
++ /* Define to 1 if you have the <exiv2/exif.hpp> header file. */
++ /* #undef HAVE_EXIV2_EXIF_HPP */
++ 
++ /* Define to 1 if you have the <exiv2/image.hpp> header file. */
++ /* #undef HAVE_EXIV2_IMAGE_HPP */
++ 
++ /* define 1 if EXIV2 exists and works */
++ /* #undef HAVE_EXIV2__LOGMSG__SETLEVEL */
++ 
++ /* Define to 1 if you have the <expat.h> header file. */
++ #define HAVE_EXPAT_H 1
++ 
++ /* Define to 1 if you have the <fcntl.h> header file. */
++ #define HAVE_FCNTL_H 1
++ 
++ /* Define to 1 if you have the `fork' function. */
++ /* #undef HAVE_FORK */
++ 
++ /* Define to 1 if you have the `gethostname' function. */
++ #define HAVE_GETHOSTNAME 1
++ 
++ /* Define to 1 if you have the `getpwuid' function. */
++ /* #undef HAVE_GETPWUID */
++ 
++ /* Define to 1 if you have the `getrusage' function. */
++ /* #undef HAVE_GETRUSAGE */
++ 
++ /* Define to 1 if you have the `getuid' function. */
++ /* #undef HAVE_GETUID */
++ 
++ /* Define to 1 if you have the `getwpuid' function. */
++ /* #undef HAVE_GETWPUID */
++ 
++ /* Define to 1 if you have the `gmtime_r' function. */
++ /* #undef HAVE_GMTIME_R */
++ 
++ /* define 1 to build the hashdb scanner */
++ /* #undef HAVE_HASHDB */
++ 
++ /* Define to 1 if you have the `IncrementAtomic' function. */
++ /* #undef HAVE_INCREMENTATOMIC */
++ 
++ /* Define to 1 if you have the `inet_ntop' function. */
++ #define HAVE_INET_NTOP 1
++ 
++ /* Define to 1 if you have the `InterlockedIncrement' function. */
++ /* #undef HAVE_INTERLOCKEDINCREMENT */
++ 
++ /* Define to 1 if you have the <inttypes.h> header file. */
++ #define HAVE_INTTYPES_H 1
++ 
++ /* Define to 1 if you have the `ishexnumber' function. */
++ /* #undef HAVE_ISHEXNUMBER */
++ 
++ /* Define to 1 if you have the `isxdigit' function. */
++ #define HAVE_ISXDIGIT 1
++ 
++ /* Define to 1 if you have the `le64toh' function. */
++ /* #undef HAVE_LE64TOH */
++ 
++ /* Define to 1 if you have the `afflib' library (-lafflib). */
++ /* #undef HAVE_LIBAFFLIB */
++ 
++ /* Define to 1 if you have the `crypto' library (-lcrypto). */
++ /* #undef HAVE_LIBCRYPTO */
++ 
++ /* Define to 1 if you have the `dl' library (-ldl). */
++ /* #undef HAVE_LIBDL */
++ 
++ /* Define to 1 if you have the `ewf' library (-lewf). */
++ /* #undef HAVE_LIBEWF */
++ 
++ /* Define to 1 if you have the `libewf_error_backtrace_fprint' function. */
++ /* #undef HAVE_LIBEWF_ERROR_BACKTRACE_FPRINT */
++ 
++ /* Do we have libewf.h? */
++ /* #undef HAVE_LIBEWF_H */
++ 
++ /* Define to 1 if you have the `libewf_handle_get_utf8_header_value_notes'
++    function. */
++ /* #undef HAVE_LIBEWF_HANDLE_GET_UTF8_HEADER_VALUE_NOTES */
++ 
++ /* Define to 1 if you have the `expat' library (-lexpat). */
++ #define HAVE_LIBEXPAT 1
++ 
++ /* Define to 1 if you have the <libgen.h> header file. */
++ /* #define HAVE_LIBGEN_H 1 */
++ 
++ /* Define to 1 if you have the `hashdb' library (-lhashdb). */
++ /* #undef HAVE_LIBHASHDB */
++ 
++ /* Define to 1 if you have the `iconv' library (-liconv). */
++ /* #undef HAVE_LIBICONV */
++ 
++ /* Define to 1 if you have liblightgrep. */
++ #define HAVE_LIBLIGHTGREP 1
++ 
++ /* Define to 1 if you have the `m' library (-lm). */
++ /* #undef HAVE_LIBM */
++ 
++ /* Define to 1 if you have the `pthreadGC2' library (-lpthreadGC2). */
++ /* #undef HAVE_LIBPTHREADGC2 */
++ 
++ /* Define to 1 if you have the `regex' library (-lregex). */
++ /* #undef HAVE_LIBREGEX */
++ 
++ /* Define to 1 if you have the `sceadan' library (-lsceadan). */
++ /* #undef HAVE_LIBSCEADAN */
++ 
++ /* Define to 1 if you have the `sqlite3' library (-lsqlite3). */
++ /* #undef HAVE_LIBSQLITE3 */
++ 
++ /* Define to 1 if you have the `ssl' library (-lssl). */
++ /* #undef HAVE_LIBSSL */
++ 
++ /* Define to 1 if you have the `stdc++' library (-lstdc++). */
++ #define HAVE_LIBSTDC__ 1
++ 
++ /* Define to 1 if you have the `tre' library (-ltre). */
++ #define HAVE_LIBTRE 1
++ 
++ /* Define to 1 if you have the `z' library (-lz). */
++ #define HAVE_LIBZ 1
++ 
++ /* Define to 1 if you have the <limits.h> header file. */
++ #define HAVE_LIMITS_H 1
++ 
++ /* Define to 1 if you have the `LoadLibrary' function. */
++ /* #undef HAVE_LOADLIBRARY */
++ 
++ /* Define to 1 if you have the `localtime_r' function. */
++ /* #undef HAVE_LOCALTIME_R */
++ 
++ /* Define to 1 if you have the <malloc.h> header file. */
++ #define HAVE_MALLOC_H 1
++ 
++ /* define the output file using global variable MALLOC_TRACE, for example
++    "MALLOC_TRACE=./mcheck.out; export MALLOC_TRACE". Then post-process
++    unreadable file mcheck.out using the mtrace command line tool, for example
++    "mtrace /usr/local/bin/bulk_extractor mcheck.out". Unfortunately, only
++    addresses with written code are looked up, in otherwords, use of malloc is
++    looked up, but use of new is not. */
++ /* #undef HAVE_MCHECK */
++ 
++ /* Define to 1 if you have the `MD5' function. */
++ #define HAVE_MD5 1
++ 
++ /* Define to 1 if you have the <memory.h> header file. */
++ #define HAVE_MEMORY_H 1
++ 
++ /* Indicates that we have the -Wmissing-format-attribute G++ warning */
++ /* #undef HAVE_MISSING_FORMAT_ATTRIBUTE_WARNING */
++ 
++ /* Define to 1 if you have the `mkstemp' function. */
++ #define HAVE_MKSTEMP 1
++ 
++ /* Define to 1 if you have the `mktemp' function. */
++ #define HAVE_MKTEMP 1
++ 
++ /* Define to 1 if you have the `mmap' function. */
++ /* #undef HAVE_MMAP */
++ 
++ /* Define to 1 if you have the <mmap.h> header file. */
++ /* #undef HAVE_MMAP_H */
++ 
++ /* Define to 1 if you have the `munmap' function. */
++ /* #undef HAVE_MUNMAP */
++ 
++ /* Define to 1 if you have the <netinet/in.h> header file. */
++ /* #undef HAVE_NETINET_IN_H */
++ 
++ /* Define to 1 if you have the <netinet/ip.h> header file. */
++ /* #undef HAVE_NETINET_IP_H */
++ 
++ /* Define to 1 if you have the <openssl/aes.h> header file. */
++ #define HAVE_OPENSSL_AES_H 1
++ 
++ /* Define to 1 if you have the <openssl/bio.h> header file. */
++ #define HAVE_OPENSSL_BIO_H 1
++ 
++ /* Define to 1 if you have the <openssl/evp.h> header file. */
++ #define HAVE_OPENSSL_EVP_H 1
++ 
++ /* Define to 1 if you have the <openssl/hmac.h> header file. */
++ #define HAVE_OPENSSL_HMAC_H 1
++ 
++ /* Define to 1 if you have the <openssl/md5.h> header file. */
++ #define HAVE_OPENSSL_MD5_H 1
++ 
++ /* Define to 1 if you have the <openssl/pem.h> header file. */
++ #define HAVE_OPENSSL_PEM_H 1
++ 
++ /* Define to 1 if you have the <openssl/rand.h> header file. */
++ #define HAVE_OPENSSL_RAND_H 1
++ 
++ /* Define to 1 if you have the <openssl/rsa.h> header file. */
++ #define HAVE_OPENSSL_RSA_H 1
++ 
++ /* Define to 1 if you have the <openssl/sha.h> header file. */
++ #define HAVE_OPENSSL_SHA_H 1
++ 
++ /* Define to 1 if you have the <openssl/x509.h> header file. */
++ #define HAVE_OPENSSL_X509_H 1
++ 
++ /* Define to 1 if you have the `pread' function. */
++ /* #undef HAVE_PREAD */
++ 
++ /* Define to 1 if you have the `pread64' function. */
++ /* #undef HAVE_PREAD64 */
++ 
++ /* Define to 1 if you have the `printf' function. */
++ #define HAVE_PRINTF 1
++ 
++ /* Define if you have POSIX threads libraries and header files. */
++ #define HAVE_PTHREAD 1
++ 
++ /* Define to 1 if you have the <pthread.h> header file. */
++ #define HAVE_PTHREAD_H 1
++ 
++ /* Have PTHREAD_PRIO_INHERIT. */
++ #define HAVE_PTHREAD_PRIO_INHERIT 1
++ 
++ /* Define to 1 if you have the `pthread_win32_process_attach_np' function. */
++ /* #undef HAVE_PTHREAD_WIN32_PROCESS_ATTACH_NP */
++ 
++ /* Define to 1 if you have the `pthread_win32_process_detach_np' function. */
++ /* #undef HAVE_PTHREAD_WIN32_PROCESS_DETACH_NP */
++ 
++ /* Define to 1 if you have the `pthread_win32_thread_attach_np' function. */
++ /* #undef HAVE_PTHREAD_WIN32_THREAD_ATTACH_NP */
++ 
++ /* Define to 1 if you have the `pthread_win32_thread_detach_np' function. */
++ /* #undef HAVE_PTHREAD_WIN32_THREAD_DETACH_NP */
++ 
++ /* Define to 1 if you have the <pwd.h> header file. */
++ /* #undef HAVE_PWD_H */
++ 
++ /* Define to 1 if you have the `random' function. */
++ /* #undef HAVE_RANDOM */
++ 
++ /* Define to 1 if you have the `regcomp' function. */
++ #define HAVE_REGCOMP 1
++ 
++ /* Define to 1 if you have the <regex.h> header file. */
++ /* #undef HAVE_REGEX_H */
++ 
++ /* Define to 1 if you have the <signal.h> header file. */
++ #define HAVE_SIGNAL_H 1
++ 
++ /* Define to 1 if you have the `sleep' function. */
++ #define HAVE_SLEEP 1
++ 
++ /* Define to 1 if you have the `SleepEx' function. */
++ #define HAVE_SLEEPEX 1
++ 
++ /* Do we have sockaddr.sin_len? */
++ /* #undef HAVE_SOCKADDR_IN_SIN_LEN */
++ 
++ /* Define to 1 if you have the `sqlite3_create_function_v2' function. */
++ /* #undef HAVE_SQLITE3_CREATE_FUNCTION_V2 */
++ 
++ /* Define to 1 if you have the <sqlite3.h> header file. */
++ /* #undef HAVE_SQLITE3_H */
++ 
++ /* Define to 1 if you have the `srandom' function. */
++ /* #undef HAVE_SRANDOM */
++ 
++ /* Define to 1 if you have the `srandomdev' function. */
++ /* #undef HAVE_SRANDOMDEV */
++ 
++ /* Define to 1 if you have the <stdarg.h> header file. */
++ #define HAVE_STDARG_H 1
++ 
++ /* Define to 1 if you have the <stdint.h> header file. */
++ #define HAVE_STDINT_H 1
++ 
++ /* Define to 1 if you have the <stdio.h> header file. */
++ #define HAVE_STDIO_H 1
++ 
++ /* Define to 1 if you have the <stdlib.h> header file. */
++ #define HAVE_STDLIB_H 1
++ 
++ /* We have the Standard Template Library */
++ #define HAVE_STL 1
++ 
++ /* Define to 1 if you have the <string> header file. */
++ #define HAVE_STRING 1
++ 
++ /* Define to 1 if you have the <strings.h> header file. */
++ #define HAVE_STRINGS_H 1
++ 
++ /* Define to 1 if you have the <string.h> header file. */
++ #define HAVE_STRING_H 1
++ 
++ /* Define to 1 if you have the `strptime' function. */
++ /* #undef HAVE_STRPTIME */
++ 
++ /* Define to 1 if you have the <sys/cdefs.h> header file. */
++ /* #define HAVE_SYS_CDEFS_H 1 */
++ 
++ /* Define to 1 if you have the <sys/disk.h> header file. */
++ /* #undef HAVE_SYS_DISK_H */
++ 
++ /* Define to 1 if you have the <sys/fcntl.h> header file. */
++ /* #define HAVE_SYS_FCNTL_H 1 */
++ 
++ /* Define to 1 if you have the <sys/ioctl.h> header file. */
++ /* #undef HAVE_SYS_IOCTL_H */
++ 
++ /* Define to 1 if you have the <sys/mman.h> header file. */
++ /* #undef HAVE_SYS_MMAN_H */
++ 
++ /* Define to 1 if you have the <sys/mmap.h> header file. */
++ /* #undef HAVE_SYS_MMAP_H */
++ 
++ /* Define to 1 if you have the <sys/mount.h> header file. */
++ /* #undef HAVE_SYS_MOUNT_H */
++ 
++ /* Define to 1 if you have the <sys/param.h> header file. */
++ /* #define HAVE_SYS_PARAM_H 1 */
++ 
++ /* Define to 1 if you have the <sys/resource.h> header file. */
++ /* #undef HAVE_SYS_RESOURCE_H */
++ 
++ /* Define to 1 if you have the <sys/socket.h> header file. */
++ /* #undef HAVE_SYS_SOCKET_H */
++ 
++ /* Define to 1 if you have the <sys/stat.h> header file. */
++ #define HAVE_SYS_STAT_H 1
++ 
++ /* Define to 1 if you have the <sys/sysctl.h> header file. */
++ /* #undef HAVE_SYS_SYSCTL_H */
++ 
++ /* Define to 1 if you have the <sys/time.h> header file. */
++ /*#define HAVE_SYS_TIME_H 1 */
++ 
++ /* Define to 1 if you have the <sys/types.h> header file. */
++ #define HAVE_SYS_TYPES_H 1
++ 
++ /* Define to 1 if you have the <sys/utsname.h> header file. */
++ /* #undef HAVE_SYS_UTSNAME_H */
++ 
++ /* Define to 1 if you have the <time.h> header file. */
++ #define HAVE_TIME_H 1
++ 
++ /* Define to 1 if you have the <tr1/unordered_map> header file. */
++ /* #undef HAVE_TR1_UNORDERED_MAP */
++ 
++ /* Define to 1 if you have the <tr1/unordered_set> header file. */
++ /* #undef HAVE_TR1_UNORDERED_SET */
++ 
++ /* Define to 1 if you have the `tre_regcomp' function. */
++ #define HAVE_TRE_REGCOMP 1
++ 
++ /* Define to 1 if you have the <tre/tre.h> header file. */
++ #define HAVE_TRE_TRE_H 1
++ 
++ /* Define to 1 if you have the `tre_version' function. */
++ #define HAVE_TRE_VERSION 1
++ 
++ /* Define to 1 if you have the <unistd.h> header file. */
++ /* #define HAVE_UNISTD_H 1 */
++ 
++ /* Define to 1 if you have the <unordered_map> header file. */
++ #define HAVE_UNORDERED_MAP 1
++ 
++ /* Define to 1 if you have the <unordered_set> header file. */
++ #define HAVE_UNORDERED_SET 1
++ 
++ /* Define to 1 if you have the `usleep' function. */
++ #define HAVE_USLEEP 1
++ 
++ /* Define to 1 if you have the `utimes' function. */
++ /* #undef HAVE_UTIMES */
++ 
++ /* Define to 1 if you have the `vasprintf' function. */
++ #define HAVE_VASPRINTF 1
++ 
++ /* Define to 1 if you have the `warn' function. */
++ /* #undef HAVE_WARN */
++ 
++ /* Define to 1 if you have the `warnx' function. */
++ /* #undef HAVE_WARNX */
++ 
++ /* Define to 1 if you have the <windows.h> header file. */
++ #define HAVE_WINDOWS_H 1
++ 
++ /* Define to 1 if you have the <winsock2.h> header file. */
++ #define HAVE_WINSOCK2_H 1
++ 
++ /* Define to 1 if you have the <wsipx.h> header file. */
++ #define HAVE_WSIPX_H 1
++ 
++ /* Define to 1 if you have the `_lseeki64' function. */
++ #define HAVE__LSEEKI64 1
++ 
++ /* define 1 if __sync_add_and_fetch works on 64-bit numbers */
++ /* #define HAVE___SYNC_ADD_AND_FETCH 1 */
++ 
++ /* Define to 1 if your C compiler doesn't accept -c and -o together. */
++ /* #undef NO_MINUS_C_MINUS_O */
++ 
++ /* Name of package */
++ #define PACKAGE "bulk_extractor"
++ 
++ /* Define to the address where bug reports for this package should be sent. */
++ #define PACKAGE_BUGREPORT "bugs@digitalcorpora.org"
++ 
++ /* Define to the full name of this package. */
++ #define PACKAGE_NAME "BULK_EXTRACTOR"
++ 
++ /* Define to the full name and version of this package. */
++ #define PACKAGE_STRING "BULK_EXTRACTOR 1.5.5"
++ 
++ /* Define to the one symbol short name of this package. */
++ #define PACKAGE_TARNAME "bulk_extractor"
++ 
++ /* Define to the home page for this package. */
++ #define PACKAGE_URL ""
++ 
++ /* Define to the version of this package. */
++ #define PACKAGE_VERSION "1.5.5"
++ 
++ /* Define to necessary symbol if this constant uses a non-standard name on
++    your system. */
++ /* #undef PTHREAD_CREATE_JOINABLE */
++ 
++ /* Define to 1 if you have the ANSI C header files. */
++ #define STDC_HEADERS 1
++ 
++ /* Use LIGHTGREP */
++ #define USE_LIGHTGREP 1
++ 
++ /* Use RAR decompression */
++ #define USE_RAR 1
++ 
++ /* Use SCEADAN FILE TYPE CLASSIFIER */
++ /* #undef USE_SCEADAN */
++ 
++ /* Version number of package */
++ #define VERSION "1.5.5"
++ 
++ /* Define WORDS_BIGENDIAN to 1 if your processor stores words with the most
++    significant byte first (like Motorola and SPARC, unlike Intel). */
++ #if defined AC_APPLE_UNIVERSAL_BUILD
++ # if defined __BIG_ENDIAN__
++ #  define WORDS_BIGENDIAN 1
++ # endif
++ #else
++ # ifndef WORDS_BIGENDIAN
++ /* #  undef WORDS_BIGENDIAN */
++ # endif
++ #endif
++ 
++ /* Define to 1 if `lex' declares `yytext' as a `char *' by default, not a
++    `char[]'. */
++ /* #undef YYTEXT_POINTER */
++ 
++ /* Enable large inode numbers on Mac OS X 10.5.  */
++ #ifndef _DARWIN_USE_64_BIT_INODE
++ # define _DARWIN_USE_64_BIT_INODE 1
++ #endif
++ 
++ /* Number of bits in a file offset, on hosts where this is settable. */
++ #define _FILE_OFFSET_BITS 64
++ 
++ /* Define for large files, on AIX-style hosts. */
++ /* #undef _LARGE_FILES */
++ 
++ /* Linux operating system functions */
++ /* #undef __LINUX__ */
++ 
++ /* Define to the type of a signed integer type of width exactly 64 bits if
++    such a type exists and the standard includes do not define it. */
++ /* #undef int64_t */
++ #define CPPFLAGS " -I/c/Projects/osquery/third-party/bulk_extractor/openssl/include -fPIC -D_UNICODE -DUNICODE -D__MINGW_USE_VC2005_COMPAT -DUTC_OFFSET=+0200 -I/c/Projects/osquery/third-party/bulk_extractor/liblightgrep/include"
++ #define CFLAGS   "-g      -g -O3 -MD -Wpointer-arith -Wmissing-declarations -Wmissing-prototypes -Wshadow -Wwrite-strings -Wcast-align -Waggregate-return -Wbad-function-cast -Wcast-qual -Wundef -Wredundant-decls -Wdisabled-optimization -Wfloat-equal -Wmultichar -Wc++-compat -Wmissing-noreturn -Wall -Wstrict-prototypes -fPIC   -D_FORTIFY_SOURCE=2 "
++ #define CXXFLAGS "-g  -g -O3 -Wall -MD -D_FORTIFY_SOURCE=2 -Wpointer-arith -Wshadow -Wwrite-strings -Wcast-align -Wredundant-decls -Wdisabled-optimization -Wfloat-equal -Wmultichar -Wmissing-noreturn -Woverloaded-virtual -Wsign-promo -funit-at-a-time -Weffc++  -fPIC -D_FORTIFY_SOURCE=2 "
++ #define LIBS     "-ltre -lstdc++ -lexpat -lz  /c/Projects/osquery/third-party/bulk_extractor/openssl/lib/mingw/release/x64/libssl.a            /c/Projects/osquery/third-party/bulk_extractor/openssl/lib/mingw/release/x64/libcrypto.a            /c/Projects/osquery/third-party/bulk_extractor/mingw/x64/liblightgrep.a            /c/Projects/osquery/third-party/bulk_extractor/mingw/x64/libiconv.a            /c/Projects/osquery/third-party/bulk_extractor/mingw/x64/libicuuc.a            /c/Projects/osquery/third-party/bulk_extractor/mingw/x64/libicudata.a            /c/Projects/osquery/third-party/bulk_extractor/mingw/x64/libregex.a            -static -lgdi32 -lws2_32 -lpsapi "
++ #define LDFLAGS  " "
++ #define GIT_COMMIT  "aa71071-dirty"
++ 
++ #ifdef _MSC_VER
++ #include <direct.h>
++ #define	W_OK		0x02
++ #define	R_OK		0x04
++ #define __attribute__(a)
++ #endif
+\ No newline at end of file

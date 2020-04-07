@@ -2,8 +2,8 @@
 setlocal EnableDelayedExpansion
 
 set URL=https://github.com/osquery/osquery.git
-rem 4.1.2
-set REV=551d548b478f416bbfadaa0a0450c05873d2a9f6
+rem 4.2.0
+set REV=4743cb94207023f76e2b4c3cd702f550d496d585
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
@@ -24,6 +24,7 @@ git checkout %REV%
 dos2unix ..\*.patch
 patch -p1 < ..\issue6107.patch
 patch -p1 < ..\tables.patch
+patch -p1 < ..\rem_lexical_cast.patch
 
 xcopy /Y /S ..\tools       tools
 xcopy /Y /S ..\mode        mode

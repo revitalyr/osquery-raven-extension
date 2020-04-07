@@ -3,6 +3,10 @@
 
 #include "LightGrep.h"
 #include "RavenUtils.h"
+#include "bin_obj.h"
+
+#include <unicode/udata.h>
+#include <boost/thread/once.hpp>
 
 //#define	DEBUGGING_LightGrep
 
@@ -12,6 +16,20 @@
 #	include "glog/logging.h"
 #endif // DEBUGGING_LightGrep
 
+void initICUData() {
+#ifdef _WIN32
+	// init icu data
+	static boost::once_flag once = BOOST_ONCE_INIT;
+	boost::call_once(once, [&]() {
+		return res_to_file("icudata", [](void* buf, size_t size) -> bool {
+			UErrorCode  status = U_ZERO_ERROR;
+			udata_setCommonData(buf, &status);
+			assert(status == U_ZERO_ERROR);
+			return true;
+		});
+	});
+#endif
+}
 
 using	ArrCharPtrPtr = std::unique_ptr<const char* []>;
 

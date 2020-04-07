@@ -14,6 +14,7 @@ elseif (UNIX)
     ${3RDPARTY_DIR}/lightgrep/build
     ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
+    ${3RDPARTY_DIR}/bulk_extractor/${OSS}/x64
     ${OSQUERY_OUTDIR}/osquery/.lib
   )
 endif()
@@ -102,6 +103,7 @@ if (WIN32)
     "${OSQUERY_OUTDIR}/.lib/libevents_registry.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libprocess.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libenv.${LIBEXT}"
+    "${OSQUERY_OUTDIR}/.lib/liberrno.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtime.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtables.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libnumeric_monitoring.${LIBEXT}"
@@ -115,10 +117,15 @@ if (WIN32)
     "${OSQUERY_OUTDIR}/.lib/libosquery_filesystem.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libplugins.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libsqlite.${LIBEXT}"
+    "${OSQUERY_OUTDIR}/.lib/libutils.${LIBEXT}"
     "${OSQUERY_OUTDIR}/.lib/libtsk.${LIBEXT}"
     lightgrep
     "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
     be_api
+    ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
+    ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
+    ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
+    ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     libboost_system-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_filesystem-mt-s$<$<CONFIG:Debug>:gd>-x64
     libboost_chrono-mt-s$<$<CONFIG:Debug>:gd>-x64
@@ -195,6 +202,7 @@ elseif (UNIX)
     ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/libgflags.a
     ${OSQUERY_OUTDIR}/libs/src/sqlite/src/libthirdparty_sqlite.a
     ${OSQUERY_OUTDIR}/libs/src/thrift/libthirdparty_thrift.a
+    bulkextractor
     lightgrep
     be_api
     dl

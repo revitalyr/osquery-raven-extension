@@ -89,6 +89,10 @@ importSourceSubmodule(
     "src/libs/iostreams"
     "src/libs/scope_exit"
     "src/libs/typeof"
+    "src/libs/endian"
     "src/libs/interprocess"
     "src/libs/dll"
+
+  PATCH
+    "src/libs/process"
 )
