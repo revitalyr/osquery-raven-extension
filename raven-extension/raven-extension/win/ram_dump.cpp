@@ -98,40 +98,61 @@ void UninstallDriver()
 	}
 }
 
+DWORD g_dwPageSize = 0;
+
 static DWORD _GetSystemArch() {
 	SYSTEM_INFO sys_info;
 	ZeroMemory(&sys_info, sizeof(sys_info));
 	GetNativeSystemInfo(&sys_info);
+	g_dwPageSize = sys_info.dwPageSize;
 	return sys_info.wProcessorArchitecture;
 }
 
 static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __int64 end, memcb_t const& cb)
 {
 	LARGE_INTEGER large_start;
-	size_t buffer_size_ = 32 * 1024 * 1024; // 32 Mb
-	std::vector<char> buffer_(buffer_size_);
+	const auto buffer_size_orig{ 32 * 1024 * 1024 }; // 32 Mb
+	size_t buffer_size = buffer_size_orig;
+	size_t bytes_read_wo_errors = 0;
+	std::vector<char> buf(buffer_size, '\0');
 
 	while (start < end) {
-		
+
 		large_start.QuadPart = start;
 
-		if (SetFilePointerEx(fd, large_start, NULL, FILE_BEGIN) == 0xFFFFFFFF) {
-			LOG(ERROR) << "Failed to seek in the pmem device";
+		if (!SetFilePointerEx(fd, large_start, NULL, FILE_BEGIN)) {
+			LOG(ERROR) << L"Failed to seek in the pmem device: " << GetLastError() << std::endl;;
 			return false;
-		};
+		}
 
-		DWORD to_read = (DWORD) std::min(buffer_size_, (size_t)(end - start));
+		DWORD to_read = (DWORD)std::min(buffer_size, (size_t)(end - start));
 		DWORD bytes_read = 0;
 
-		if (!ReadFile(fd, buffer_.data(), to_read, &bytes_read, NULL) || bytes_read != to_read) {
-			LOG(ERROR) << "Failed to Read memory: " << GetLastError() << ", bytes_read: " << bytes_read << ", to_read: " << to_read;
-			return false;
-		};
+		if (!ReadFile(fd, buf.data(), to_read, &bytes_read, NULL) || bytes_read != to_read) {
+			LOG(ERROR) << L"ReadFile(" << to_read << L", " << bytes_read << L"), start 0x" << std::hex << start << ", end 0x" << end << " failed: "
+				<< GetLastError() << std::dec << std::endl;
+			bytes_read_wo_errors = 0;
+			// if large buffer failed, switch to smallest possible
+			if (buffer_size != g_dwPageSize) {
+				buffer_size = g_dwPageSize;
+				continue; // reread
+			}
+		}
+		else {
+			if (!cb(start, buf.data(), bytes_read)) {
+				LOG(ERROR) << L"Memory dump aborted." << std::endl;;
+				return false;
+			}
+			bytes_read_wo_errors += bytes_read;
+		}
 
-		if (!cb(start, buffer_.data(), bytes_read)) {
-			LOG(ERROR) << "Memory dump aborted";
-			return false;
-		};
+		// if we read a lot of data without errors
+		if (buffer_size != buffer_size_orig &&
+			bytes_read_wo_errors >= buffer_size_orig)
+		{
+			// restore large buffer
+			buffer_size = buffer_size_orig;
+		}
 
 		start += to_read;
 	}
