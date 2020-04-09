@@ -42,6 +42,6 @@ osquery_cxx_library(
         osquery_target("osquery/utils:utils"),
         osquery_tp_target("boost"),
         osquery_tp_target("gflags"),
-        osquery_tp_target("tsk"),
+        osquery_tp_target("sleuthkit"),
     ],
 )

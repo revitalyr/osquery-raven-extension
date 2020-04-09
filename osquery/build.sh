@@ -41,7 +41,7 @@ build_osquery() {
     patch -p1 < ../tables.patch
 #    cp -rf ../tools/*       tools
 #    cp -rf ../mode/*        mode
-#    cp -rf ../osquery/*     osquery
+    cp -rf ../osquery/*     osquery
 #    cp -rf ../specs/*       specs
 #    cp -rf ../third-party/* third-party
     cp -rf ../libraries/* libraries
