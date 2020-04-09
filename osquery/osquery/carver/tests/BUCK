@@ -6,6 +6,7 @@
 
 load("//tools/build_defs/oss/osquery:cxx.bzl", "osquery_cxx_test")
 load("//tools/build_defs/oss/osquery:native.bzl", "osquery_target")
+load("//tools/build_defs/oss/osquery:third_party.bzl", "osquery_tp_target")
 
 osquery_cxx_test(
     name = "carver_tests",
@@ -27,5 +28,6 @@ osquery_cxx_test(
         osquery_target("plugins/config:tls_config"),
         osquery_target("plugins/database:ephemeral"),
         osquery_target("specs:tables"),
+        osquery_tp_target("tsk"),
     ],
 )
