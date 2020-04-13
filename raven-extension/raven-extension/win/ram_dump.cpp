@@ -121,7 +121,7 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 		large_start.QuadPart = start;
 
 		if (!SetFilePointerEx(fd, large_start, NULL, FILE_BEGIN)) {
-			LOG(ERROR) << L"Failed to seek in the pmem device: " << GetLastError() << std::endl;;
+			LOG(ERROR) << "Failed to seek in the pmem device: " << GetLastError() << std::endl;
 			return false;
 		}
 
@@ -129,7 +129,7 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 		DWORD bytes_read = 0;
 
 		if (!ReadFile(fd, buf.data(), to_read, &bytes_read, NULL) || bytes_read != to_read) {
-			LOG(INFO) << L"ReadFile(" << to_read << L", " << bytes_read << L"), start 0x" << std::hex << start << ", end 0x" << end << " failed: "
+			LOG(INFO) << "ReadFile(" << to_read << L", " << bytes_read << L"), start 0x" << std::hex << start << ", end 0x" << end << " failed: "
 				<< GetLastError() << std::dec << std::endl;
 			bytes_read_wo_errors = 0;
 			// if large buffer failed, switch to smallest possible
@@ -140,7 +140,7 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 		}
 		else {
 			if (!cb(start, buf.data(), bytes_read)) {
-				LOG(ERROR) << L"Memory dump aborted." << std::endl;;
+				LOG(ERROR) << "Memory dump aborted." << std::endl;
 				return false;
 			}
 			bytes_read_wo_errors += bytes_read;
