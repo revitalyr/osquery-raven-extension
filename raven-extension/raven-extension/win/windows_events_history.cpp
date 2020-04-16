@@ -286,7 +286,7 @@ osquery::Status WindowsEventsHistory::call(const osquery::PluginRequest & reques
 						: _res(res)
 					{}
 					void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
-						LOG(INFO) << keyword_index << " matched at " << start;
+						//LOG(INFO) << keyword_index << " matched at " << start;
 						_res = true;
 					}
 				} lg_cb(res);
