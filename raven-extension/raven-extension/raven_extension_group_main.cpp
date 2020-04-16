@@ -19,6 +19,11 @@ REGISTER_EXTERNAL(LightgrepMem, "table", "lightgrep_mem");
 REGISTER_EXTERNAL(LightgrepHost, "table", "lightgrep_host");
 REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 
+#ifdef _WIN32
+#include "windows_events_history.h"
+REGISTER_EXTERNAL(WindowsEventsHistory, "table", "windows_events_history");
+#endif
+
 void cleanup()
 {
 #if defined(_WIN32) || defined(__APPLE__)

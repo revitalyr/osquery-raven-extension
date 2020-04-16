@@ -2,7 +2,8 @@ file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
 if (WIN32)
-  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump.cpp)
+  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/windows_events_history.cpp)
 
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/x64/Release
@@ -42,6 +43,7 @@ include_directories(
 
 if (WIN32)
   include_directories(
+    win
     ${OSQUERY_OUTDIR}/.include
     ${3RDPARTY_DIR}/tsk/src
     ${3RDPARTY_DIR}/icu/icu/include
@@ -144,6 +146,7 @@ if (WIN32)
     Netapi32
     wbemuuid
     bcrypt
+    Wevtapi
   )
 elseif (UNIX)
   add_compile_definitions(
