@@ -129,7 +129,7 @@ static bool DumpMemoryToCallback(HANDLE fd, unsigned __int64 start, unsigned __i
 		DWORD bytes_read = 0;
 
 		if (!ReadFile(fd, buf.data(), to_read, &bytes_read, NULL) || bytes_read != to_read) {
-			LOG(INFO) << "ReadFile(" << to_read << L", " << bytes_read << L"), start 0x" << std::hex << start << ", end 0x" << end << " failed: "
+			LOG(INFO) << "ReadFile(" << to_read << ", " << bytes_read << "), start 0x" << std::hex << start << ", end 0x" << end << " failed: "
 				<< GetLastError() << std::dec << std::endl;
 			bytes_read_wo_errors = 0;
 			// if large buffer failed, switch to smallest possible
