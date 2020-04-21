@@ -1,6 +1,10 @@
 file( GLOB lightgrep_wrapper_tests_SOURCES *.cpp )
 file( GLOB lightgrep_wrapper_tests_RES *.rc )
 
+if (WIN32)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/WindowsEventsHistoryTest.cpp)
+endif()
+
 set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} )
 
 if (WIN32)
@@ -36,6 +40,7 @@ include_directories(
 
 if (WIN32)
   include_directories(
+    ${CMAKE_CURRENT_SOURCE_DIR}
     ${OSQUERY_OUTDIR}/.include
     ${3RDPARTY_DIR}/tsk/src
     ${3RDPARTY_DIR}/icu/icu/include
