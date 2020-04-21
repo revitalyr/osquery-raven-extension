@@ -52,6 +52,7 @@ fi
 
 docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build-${BRANCH_NAME}:${LAST_COMMIT} bash -c "bash << COMMANDS
     set -ex
+    sudo apt-get update
     sudo apt-get install -y upx
     cp -r /osquery/* .
     pushd osquery
