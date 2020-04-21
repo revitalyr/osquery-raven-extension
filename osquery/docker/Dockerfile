@@ -5,6 +5,7 @@ RUN apt-get update && apt-get install -y \
     locales \
     git \
     wget \
+    curl \
     autoconf \
     libtool \
     pkg-config \

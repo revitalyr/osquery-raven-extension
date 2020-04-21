@@ -52,7 +52,7 @@ fi
 
 docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build-${BRANCH_NAME}:${LAST_COMMIT} bash -c "bash << COMMANDS
     set -ex
-    wget -O - https://github.com/upx/upx/releases/download/v3.96/upx-3.96-amd64_linux.tar.xz | unxz -d -c | tar xvf - upx-3.96-amd64_linux/upx && sudo mv upx-3.96-amd64_linux/upx /usr/local/bin/ && rmdir upx-3.96-amd64_linux
+    curl -o - -J -L https://github.com/upx/upx/releases/download/v3.96/upx-3.96-amd64_linux.tar.xz | unxz -d -c | tar xvf - upx-3.96-amd64_linux/upx && sudo mv upx-3.96-amd64_linux/upx /usr/local/bin/ && rm -rf upx-3.96-amd64_linux*
     cp -r /osquery/* .
     pushd osquery
       sudo cp osquery_trunc/build/osquery/osqueryd /build/
