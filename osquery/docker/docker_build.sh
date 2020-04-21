@@ -52,8 +52,7 @@ fi
 
 docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/build osquery-build-${BRANCH_NAME}:${LAST_COMMIT} bash -c "bash << COMMANDS
     set -ex
-    sudo apt-get update
-    sudo apt-get install -y upx
+    wget -O - https://github.com/upx/upx/releases/download/v3.96/upx-3.96-amd64_linux.tar.xz | unxz -d -c | tar xvf - upx-3.96-amd64_linux/upx && sudo mv upx-3.96-amd64_linux/upx /usr/local/bin/ && rmdir upx-3.96-amd64_linux
     cp -r /osquery/* .
     pushd osquery
       sudo cp osquery_trunc/build/osquery/osqueryd /build/
@@ -73,7 +72,7 @@ docker run --privileged --rm=true -v ${PWD}/../..:/osquery -v ${PWD}/build:/buil
         strip --strip-debug /build/lightgrep_mem_extension
         cp -f bin/mlgrep /build/
         strip --strip-debug /build/mlgrep
-        sudo apt-get install -y upx && upx -9 /build/mlgrep
+        upx -9 /build/mlgrep
       popd
       rm -rf build_RelWithDebInfo
       mkdir build_RelWithDebInfo
