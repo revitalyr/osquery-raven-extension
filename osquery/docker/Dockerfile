@@ -1,10 +1,11 @@
-FROM ubuntu:19.04
+FROM ubuntu:19.10
 ENV DEBIAN_FRONTEND noninteractive
 RUN apt-get update && apt-get install -y \
     sudo \
     locales \
     git \
     wget \
+    curl \
     autoconf \
     libtool \
     pkg-config \

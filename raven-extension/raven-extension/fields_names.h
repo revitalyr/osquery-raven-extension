@@ -11,3 +11,14 @@ constexpr char const	FLD_HITS[]		{ "hits" };
 constexpr char const	FLD_FILE[]		{ "file" };
 constexpr char const	FLD_FILENAME[]	{ "fn" };
 
+// windows_events_history table
+constexpr char const	FLD_DATETIME[]		{ "datetime" };
+constexpr char const	FLD_SOURCE[]		{ "source" };
+constexpr char const	FLD_PROVIDER_NAME[]	{ "provider_name" };
+constexpr char const	FLD_PROVIDER_GUID[]	{ "provider_guid" };
+constexpr char const	FLD_EVENTID[]		{ "eventid" };
+constexpr char const	FLD_TASK[]			{ "task" };
+constexpr char const	FLD_LEVEL[]			{ "level" };
+constexpr char const	FLD_KEYWORDS[]		{ "keywords" };
+constexpr char const	FLD_DATA[]			{ "data" };
+constexpr char const	FLD_EID[]			{ "eid" };
