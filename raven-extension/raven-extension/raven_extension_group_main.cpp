@@ -6,6 +6,8 @@
 #include <osquery/sql/sqlite_util.h>
 #include <osquery/system.h>
 
+#include <cstdlib>
+
 #include "memlightgrep.h"
 #include "quick_hash.h"
 #include "lightgrep_host.h"
@@ -47,7 +49,13 @@ int main(int argc, char* argv[]) {
 #endif
 	initICUData();
 	atexit(&cleanup);
+
 	Initializer runner(argc, argv, ToolType::EXTENSION);
+
+	char* p = std::getenv("GLOG_minloglevel");
+	if (p) {
+		FLAGS_minloglevel = std::atoi(p);
+	}
 
 #ifdef _DEBUG
 	if (FLAGS_logtostderr) {
