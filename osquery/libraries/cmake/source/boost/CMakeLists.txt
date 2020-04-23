@@ -51,9 +51,8 @@ function(boostMain)
     thirdparty_boost_endian
   )
 
-  find_package(icu REQUIRED)
   target_link_libraries(thirdparty_boost INTERFACE
-    thirdparty_icu
+    thirdparty_sleuthkit
   )
 endfunction()
 
