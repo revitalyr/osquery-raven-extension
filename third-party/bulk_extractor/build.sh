@@ -34,7 +34,7 @@ fi
 
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
-    BE_LDFLAGS="-ldl"
+    BE_LDFLAGS="-ldl -lpthread"
     EXT="so"
 
     export CFLAGS="-fPIC"
@@ -266,6 +266,7 @@ if (! [[ -f "$OS/x64/libbulkextractor.a" ]]); then
     for f in ../bulk_extractor_patches/*; do
         patch -p1 < $f
     done
+    cp src/dfxml/src/hash_t.h plugins/dfxml/src/hash_t.h
     if [[ "$OS" == "mac" ]]; then
         # remove expat dependencies (restarting will be disabled)
         $SED -e '289,291d' ./configure.ac
