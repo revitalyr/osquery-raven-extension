@@ -26,7 +26,7 @@ patch -p1 < %mypath%\patches\build-sleuthkit-tsk-under-Windows-too.patch
 patch -p1 < %mypath%\patches\tables.patch
 patch -p1 < %mypath%\patches\rem_lexical_cast.patch
 
-rem mkdir build
+mkdir build
 pushd build
 cmake -G "Visual Studio 16 2019" -A x64 ..
 
