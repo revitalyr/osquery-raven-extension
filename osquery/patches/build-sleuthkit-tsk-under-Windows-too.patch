@@ -1,0 +1,748 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 8c6c69fb..93df2240 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -117,7 +117,7 @@ function(importLibraries)
+     "Linux,Darwin:popt"
+     "Linux,Darwin,Windows:rapidjson"
+     "Linux,Darwin,Windows:rocksdb"
+-    "Linux,Darwin:sleuthkit"
++    "Linux,Darwin,Windows:sleuthkit"
+     "Linux,Darwin:smartmontools"
+     "Linux,Darwin,Windows:sqlite"
+     "Linux,Darwin:ssdeep-cpp"
+diff --git a/libraries/cmake/facebook/sleuthkit/CMakeLists.txt b/libraries/cmake/facebook/sleuthkit/CMakeLists.txt
+deleted file mode 100644
+index 95ea175e..00000000
+--- a/libraries/cmake/facebook/sleuthkit/CMakeLists.txt
++++ /dev/null
+@@ -1,24 +0,0 @@
+-# Copyright (c) 2014-present, Facebook, Inc.
+-# All rights reserved.
+-#
+-# This source code is licensed in accordance with the terms specified in
+-# the LICENSE file found in the root directory of this source tree.
+-
+-function(sleuthkitMain)
+-  set(name "sleuthkit")
+-  set(version "4.6.1")
+-
+-  if(DEFINED PLATFORM_LINUX)
+-    set(hash "e9d63528b0b0e868453e1d9a26e29137b222e6b682e53415fccaa41783ea2e24")
+-  elseif(DEFINED PLATFORM_MACOS)
+-    set(hash "a841486e4972f262baf195d1e5ec91e9800d6f3934689407b270efc8ba465e51")
+-  else()
+-    return()
+-  endif()
+-
+-  set(anchor_file "lib/libtsk.a")
+-
+-  importThirdPartyBinaryLibrary("${name}" "${version}" "${hash}" "${anchor_file}")
+-endfunction()
+-
+-sleuthkitMain()
+diff --git a/libraries/cmake/source/boost/CMakeLists.txt b/libraries/cmake/source/boost/CMakeLists.txt
+index 886fcb53..e6c02597 100644
+--- a/libraries/cmake/source/boost/CMakeLists.txt
++++ b/libraries/cmake/source/boost/CMakeLists.txt
+@@ -50,6 +50,10 @@ function(boostMain)
+     thirdparty_boost_circularbuffer
+     thirdparty_boost_endian
+   )
++
++#  target_link_libraries(thirdparty_boost INTERFACE
++#    thirdparty_sleuthkit
++#  )
+ endfunction()
+ 
+ function(generateBoostSerialization)
+@@ -328,7 +332,7 @@ function(generateBoostLocale)
+   set(library_root "${BOOST_ROOT}/libs/locale")
+ 
+   add_library(thirdparty_boost_locale STATIC
+-    #"${library_root}/src/encoding/codepage.cpp"
++    "${library_root}/src/encoding/codepage.cpp"
+     "${library_root}/src/icu/boundary.cpp"
+     "${library_root}/src/icu/codecvt.cpp"
+     "${library_root}/src/icu/collator.cpp"
+@@ -358,6 +362,19 @@ function(generateBoostLocale)
+     "${library_root}/src/util/locale_data.cpp"
+   )
+ 
++  if(DEFINED PLATFORM_WINDOWS)
++    target_compile_definitions(thirdparty_boost_locale PRIVATE
++      BOOST_LOCALE_NO_POSIX_BACKEND
++    )
++  endif()
++
++  if(DEFINED PLATFORM_LINUX OR DEFINED PLATFORM_MACOS)
++    target_compile_definitions(thirdparty_boost_locale PRIVATE
++      BOOST_LOCALE_WITH_ICU
++      BOOST_LOCALE_NO_WINAPI_BACKEND
++    )
++  endif()
++
+   if(DEFINED PLATFORM_POSIX)
+     target_sources(thirdparty_boost_locale PRIVATE
+       "${library_root}/src/posix/codecvt.cpp"
+@@ -947,6 +964,8 @@ function(generateBoostIostreams)
+   set(library_root "${BOOST_ROOT}/libs/iostreams")
+ 
+   add_library(thirdparty_boost_iostreams STATIC
++    "${library_root}/src/mapped_file.cpp"
++    "${library_root}/src/file_descriptor.cpp"
+     "${library_root}/src/zlib.cpp"
+     "${library_root}/src/gzip.cpp"
+     "${library_root}/src/zstd.cpp"
+@@ -964,6 +983,7 @@ function(generateBoostIostreams)
+   )
+ 
+   target_link_libraries(thirdparty_boost_iostreams PUBLIC
++    thirdparty_boost_numericconversion
+     thirdparty_boost_assert
+     thirdparty_boost_throwexception
+     thirdparty_boost_smartptr
+diff --git a/libraries/cmake/source/icu/CMakeLists.txt b/libraries/cmake/source/icu/CMakeLists.txt
+index ef5afee0..e08de933 100644
+--- a/libraries/cmake/source/icu/CMakeLists.txt
++++ b/libraries/cmake/source/icu/CMakeLists.txt
+@@ -7,9 +7,35 @@
+ function(icuMain)
+   set(library_root "${CMAKE_CURRENT_SOURCE_DIR}/src/icu4c/source")
+ 
+-  add_library(thirdparty_icu INTERFACE)
++  file( GLOB common_sources ${library_root}/common/*.cpp )
++  file( GLOB i18n_sources ${library_root}/i18n/*.cpp )
+ 
+-  target_include_directories(thirdparty_icu SYSTEM INTERFACE
++  if(DEFINED PLATFORM_WINDOWS)
++    list(APPEND common_sources ${library_root}/stubdata/stubdata.cpp)
++  endif()
++
++  add_library(thirdparty_icu
++    ${common_sources}
++    ${i18n_sources}
++  )
++
++  target_compile_definitions(thirdparty_icu PRIVATE
++    U_STATIC_IMPLEMENTATION
++    U_ATTRIBUTE_DEPRECATED=
++    U_COMMON_IMPLEMENTATION
++    U_PLATFORM_USES_ONLY_WIN32_API=1
++    U_I18N_IMPLEMENTATION
++  )
++
++  target_compile_options(thirdparty_icu PRIVATE
++    "/utf-8"
++  )
++
++  target_link_libraries(thirdparty_icu PRIVATE
++    thirdparty_cxx_settings
++  )
++
++  target_include_directories(thirdparty_icu PUBLIC
+     "${library_root}/i18n"
+     "${library_root}/common"
+   )
+diff --git a/libraries/cmake/source/modules/Findboost.cmake b/libraries/cmake/source/modules/Findboost.cmake
+index 3135b22c..a909cd04 100644
+--- a/libraries/cmake/source/modules/Findboost.cmake
++++ b/libraries/cmake/source/modules/Findboost.cmake
+@@ -90,6 +90,8 @@ importSourceSubmodule(
+     "src/libs/scope_exit"
+     "src/libs/typeof"
+     "src/libs/endian"
++    "src/libs/interprocess"
++    "src/libs/dll"
+ 
+   PATCH
+     "src/libs/process"
+diff --git a/libraries/cmake/source/sleuthkit/CMakeLists.txt b/libraries/cmake/source/sleuthkit/CMakeLists.txt
+index d30b7082..836408df 100644
+--- a/libraries/cmake/source/sleuthkit/CMakeLists.txt
++++ b/libraries/cmake/source/sleuthkit/CMakeLists.txt
+@@ -5,11 +5,6 @@
+ # the LICENSE file found in the root directory of this source tree.
+ 
+ function(sleuthkitMain)
+-  if(NOT DEFINED PLATFORM_LINUX AND NOT DEFINED PLATFORM_MACOS)
+-    add_osquery_library(thirdparty_sleuthkit INTERFACE)
+-    return()
+-  endif()
+-
+   set(library_root "${CMAKE_CURRENT_SOURCE_DIR}/src")
+ 
+   add_library(thirdparty_sleuthkit
+@@ -119,13 +114,9 @@ function(sleuthkitMain)
+     "${library_root}/tsk/vs/sun.c"
+   )
+ 
+-  target_compile_options(thirdparty_sleuthkit PRIVATE
+-    -include tsk_config.h
+-  )
+-
+-  target_compile_definitions(thirdparty_sleuthkit PRIVATE
+-    HAVE_CONFIG_H
+-  )
++#  target_compile_definitions(thirdparty_sleuthkit PRIVATE
++#    HAVE_CONFIG_H
++#  )
+ 
+   target_link_libraries(thirdparty_sleuthkit PUBLIC
+     thirdparty_zlib
+diff --git a/libraries/cmake/facebook/modules/Findsleuthkit.cmake b/libraries/cmake/source_migration/modules/Findsleuthkit.cmake
+similarity index 55%
+rename from libraries/cmake/facebook/modules/Findsleuthkit.cmake
+rename to libraries/cmake/source_migration/modules/Findsleuthkit.cmake
+index 6fc7d010..d41e116e 100644
+--- a/libraries/cmake/facebook/modules/Findsleuthkit.cmake
++++ b/libraries/cmake/source_migration/modules/Findsleuthkit.cmake
+@@ -4,8 +4,4 @@
+ # This source code is licensed in accordance with the terms specified in
+ # the LICENSE file found in the root directory of this source tree.
+ 
+-cmake_minimum_required(VERSION 3.14.6)
+-include("${CMAKE_CURRENT_LIST_DIR}/api.cmake")
+-
+-message(STATUS "Importing: facebook/sleuthkit")
+-importFacebookLibrary("sleuthkit")
++include("${CMAKE_SOURCE_DIR}/libraries/cmake/source/modules/Findsleuthkit.cmake")
+diff --git a/osquery/carver/CMakeLists.txt b/osquery/carver/CMakeLists.txt
+index a160c334..befcc2ce 100644
+--- a/osquery/carver/CMakeLists.txt
++++ b/osquery/carver/CMakeLists.txt
+@@ -31,6 +31,7 @@ function(generateOsqueryCarver)
+     osquery_utils
+     thirdparty_boost
+     thirdparty_gflags
++    thirdparty_sleuthkit
+   )
+ 
+   set(public_header_files
+diff --git a/osquery/carver/carver.cpp b/osquery/carver/carver.cpp
+index edf4689b..5c31778b 100644
+--- a/osquery/carver/carver.cpp
++++ b/osquery/carver/carver.cpp
+@@ -13,6 +13,8 @@
+ // clang-format on
+ 
+ #include <boost/algorithm/string.hpp>
++#include <boost/thread.hpp>
++#include <boost/locale.hpp>
+ 
+ #include <osquery/carver/carver.h>
+ #include <osquery/database.h>
+@@ -31,6 +33,30 @@
+ 
+ namespace fs = boost::filesystem;
+ 
++#include <tsk/libtsk.h>
++
++#if defined(__linux__) || defined(__APPLE__)
++#include <langinfo.h>
++#include <sys/types.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#include <dirent.h>
++
++#if defined(__linux__)
++#include <mntent.h>
++#else
++#include <sys/param.h>
++#include <sys/ucred.h>
++#include <sys/mount.h>
++#endif
++
++#else
++
++#define _CRT_NONSTDC_NO_WARNINGS
++#define CODESET 0
++#define nl_langinfo(x) " ## x ## "
++#endif
++
+ namespace osquery {
+ 
+ DECLARE_string(tls_hostname);
+@@ -59,6 +85,12 @@ CLI_FLAG(bool,
+          true,
+          "Disable the osquery file carver (default true)");
+ 
++CLI_FLAG(bool,
++         carver_using_libtsk,
++         false,
++         "Use sleuthkit library libtsk to do a low-level files access (default "
++         "false)");
++
+ CLI_FLAG(bool,
+          carver_disable_function,
+          FLAGS_disable_carver,
+@@ -71,6 +103,8 @@ CLI_FLAG(bool,
+ 
+ DECLARE_uint64(read_max);
+ 
++DECLARE_bool(carver_using_libtsk);
++
+ /// Helper function to update values related to a carve
+ void updateCarveValue(const std::string& guid,
+                       const std::string& key,
+@@ -106,7 +140,7 @@ void updateCarveValue(const std::string& guid,
+ Carver::Carver(const std::set<std::string>& paths,
+                const std::string& guid,
+                const std::string& requestId)
+-    : InternalRunnable("Carver") {
++    : InternalRunnable("Carver"), tskImgInfo_(NULL), tskFsInfo_(NULL) {
+   status_ = Status(0, "Ok");
+   for (const auto& p : paths) {
+     carvePaths_.insert(fs::path(p));
+@@ -142,6 +176,14 @@ Carver::Carver(const std::set<std::string>& paths,
+ 
+ Carver::~Carver() {
+   fs::remove_all(carveDir_);
++  if (tskFsInfo_) {
++    tsk_fs_close((TSK_FS_INFO*) tskFsInfo_);
++    tskFsInfo_ = NULL;
++  }
++  if (tskImgInfo_) {
++    tsk_img_close((TSK_IMG_INFO*) tskImgInfo_);
++    tskImgInfo_ = NULL;
++  }
+ }
+ 
+ void Carver::start() {
+@@ -150,7 +192,37 @@ void Carver::start() {
+     LOG(WARNING) << "Carver has not been properly constructed";
+     return;
+   }
+-  const auto carvedFiles = carveAll();
++  for (const auto& p : carvePaths_) {
++    // Ensure the file is a flat file on disk before carving
++    PlatformFile pFile(p, PF_OPEN_EXISTING | PF_READ);
++    if (isDirectory(p)) {
++      VLOG(1) << "Skipping subdirectory: " << p;
++      continue;
++    }
++    if (!FLAGS_carver_using_libtsk) {
++      // Ensure the file is a flat file on disk before carving
++      PlatformFile pFile(p, PF_OPEN_EXISTING | PF_READ);
++      if (!pFile.isValid()) {
++        VLOG(1) << "File does not exist on disk: " << p;
++        continue;
++      }
++      Status s = carve(p);
++      if (!s.ok()) {
++        VLOG(1) << "Failed to carve file " << p << " " << s.getMessage();
++      }
++    } else {
++      Status s = tsk_carve(p);
++      if (!s.ok()) {
++        VLOG(1) << "Failed to carve file " << p << " " << s.getMessage();
++      }
++    }
++  }
++
++  std::set<fs::path> carvedFiles;
++  for (const auto& p : platformGlob((carveDir_ / "*").string())) {
++    carvedFiles.insert(fs::path(p));
++  }
++
+   auto s = archive(carvedFiles, archivePath_, FLAGS_carver_block_size);
+   if (!s.ok()) {
+     VLOG(1) << "Failed to create carve archive: " << s.getMessage();
+@@ -190,35 +262,18 @@ void Carver::start() {
+     updateCarveValue(carveGuid_, "status", "DATA POST FAILED");
+     return;
+   }
+-};
++}
+ 
+-std::set<fs::path> Carver::carveAll() {
+-  std::set<fs::path> carvedFiles;
+-  for (const auto& srcPath : carvePaths_) {
+-    // Ensure the file is a flat file on disk before carving
+-    PlatformFile src(srcPath, PF_OPEN_EXISTING | PF_READ);
+-    if (!src.isValid() || isDirectory(srcPath)) {
+-      VLOG(1) << "File does not exist on disk or is subdirectory: " << srcPath;
+-      continue;
+-    }
+-    const auto dstPath = carveDir_ / srcPath.leaf();
+-    PlatformFile dst(dstPath, PF_CREATE_NEW | PF_WRITE);
+-    if (!dst.isValid()) {
+-      VLOG(1) << "Destination temporary file is invalid: " << dstPath;
+-      continue;
+-    }
+-    Status s = blockwiseCopy(src, dst);
+-    if (s.ok()) {
+-      carvedFiles.insert(dstPath);
+-    } else {
+-      VLOG(1) << "Failed to copy file from " << srcPath << " to " << dstPath
+-              << " " << s.getMessage();
+-    }
++Status Carver::carve(const boost::filesystem::path& path) {
++  PlatformFile src(path, PF_OPEN_EXISTING | PF_READ);
++  if (!src.isValid()) {
++    return Status(1, "Can not open file: " + path.string());
++  }
++  PlatformFile dst(carveDir_ / path.leaf(), PF_CREATE_NEW | PF_WRITE);
++  if (!dst.isValid()) {
++    return Status(1, "Destination tmp FS is not valid.");
+   }
+-  return carvedFiles;
+-}
+ 
+-Status Carver::blockwiseCopy(PlatformFile& src, PlatformFile& dst) {
+   auto blkCount = ceil(static_cast<double>(src.size()) /
+                        static_cast<double>(FLAGS_carver_block_size));
+ 
+@@ -234,7 +289,200 @@ Status Carver::blockwiseCopy(PlatformFile& src, PlatformFile& dst) {
+   }
+ 
+   return Status::success();
+-};
++}
++
++std::locale get_system_locale() {
++  static boost::locale::generator g;
++  static std::locale loc;
++  static boost::once_flag once = BOOST_ONCE_INIT;
++  boost::call_once(once, [&]() {
++    g.locale_cache_enabled(true);
++
++    if (!boost::iequals(nl_langinfo(CODESET),
++                        "US-ASCII")) // ASCII-7 is subset of UTF-8
++      loc = g(boost::locale::util::get_system_locale());
++  });
++  return loc;
++}
++
++std::string loc_to_utf8(const std::string& localeStr) {
++  std::locale loc = get_system_locale();
++  return (std::has_facet<boost::locale::info>(loc)
++              ? boost::locale::conv::to_utf<char>(localeStr, loc)
++              : localeStr);
++}
++
++inline std::string to_tsk_path(const boost::filesystem::path& path) {
++  std::string p = path.string();
++  std::replace(p.begin(), p.end(), '\\', '/');
++  return p;
++}
++
++#if defined(__linux__)
++std::string find_mntpnt(std::string const& dev) {
++  std::string mnt_dir;
++  FILE* mountTable = setmntent("/proc/mounts", "r");
++  if (mountTable) {
++    std::vector<char> getmntent_buf(4096);
++    struct mntent ent;
++    while (getmntent_r(
++        mountTable, &ent, getmntent_buf.data(), getmntent_buf.size())) {
++      if (dev == ent.mnt_fsname) {
++        mnt_dir = std::string(ent.mnt_dir);
++        break;
++      }
++    }
++    endmntent(mountTable);
++  }
++  return mnt_dir;
++}
++#elif defined(__APPLE__)
++std::string find_mntpnt(std::string const& dev) {
++  int mntsize;
++  struct statfs* mntbuf = NULL;
++  if ((mntsize = getmntinfo(&mntbuf, MNT_NOWAIT)) == 0) {
++    return "";
++  }
++  for (int i = 0; i < mntsize; i++) {
++    if (dev == mntbuf[i].f_mntfromname) {
++      return std::string(mntbuf[i].f_mntonname);
++    }
++  }
++  return "";
++}
++#endif
++
++#if defined(__linux__) || defined(__APPLE__)
++std::string get_dev_from_file(const boost::filesystem::path& f,
++                              std::string* fs_related_path) {
++  std::string dev_f;
++
++  struct stat st;
++  if (stat(f.string().c_str(), &st) == -1) {
++    VLOG(1) << "stat failed with error " << errno;
++    return "";
++  }
++
++  DIR* dir = opendir("/dev");
++  struct dirent* de = NULL;
++  struct stat st_dev;
++  while ((de = readdir(dir)) != NULL) {
++    std::string d_name = de->d_name;
++#ifdef __APPLE__
++    // look only for device
++    if (d_name.length() <= 4 || d_name.compare(0, 4, "disk"))
++      continue;
++#endif
++    std::string d = "/dev/" + d_name;
++    if (stat(d.c_str(), &st_dev) != -1 && st_dev.st_rdev == st.st_dev) {
++      dev_f = d;
++      // VLOG(1) << "Found. file " << f << " (" << st.st_ino << ") "
++      //        << " located on device " << d << " (" << st_dev.st_rdev << ")";
++      break;
++    }
++  }
++  closedir(dir);
++
++  if (dev_f.empty()) {
++    VLOG(1) << "can't find device " << st.st_dev << " (in /dev) for file "
++            << f.string();
++    return "";
++  }
++
++  std::string mnt_pnt = find_mntpnt(dev_f);
++  if (!mnt_pnt.length()) {
++    VLOG(1) << "find_mntpnt() failed with " << errno;
++    return "";
++  }
++
++  if (fs_related_path) {
++    *fs_related_path = f.string().substr(mnt_pnt.length());
++  }
++
++#ifdef __APPLE__
++  // open raw device
++  dev_f.insert(5, "r");
++#endif
++
++  return dev_f;
++}
++#elif defined(WIN32)
++std::string get_dev_from_file(const boost::filesystem::path& f,
++                              std::string* fs_related_path) {
++  if (fs_related_path) {
++    *fs_related_path = f.string().substr(3, f.string().length());
++  }
++  return std::string(1, f.string()[0]);
++}
++#endif
++
++Status Carver::tsk_carve(const boost::filesystem::path& path) {
++  std::string p = to_tsk_path(path);
++  std::string dev = loc_to_utf8(get_dev_from_file(p, &p));
++#ifdef WIN32
++  if (dev.length() == 1) {
++    dev = std::string("\\\\.\\") + dev + ":";
++  }
++#endif
++  if (dev != tskImgPath_) {
++    if (tskFsInfo_) {
++      tsk_fs_close((TSK_FS_INFO*) tskFsInfo_);
++      tskFsInfo_ = NULL;
++    }
++    if (tskImgInfo_) {
++      tsk_img_close((TSK_IMG_INFO*) tskImgInfo_);
++      tskImgInfo_ = NULL;
++    }
++    tskImgInfo_ = tsk_img_open_utf8_sing(dev.c_str(), TSK_IMG_TYPE_DETECT, 0);
++    if (tskImgInfo_) {
++      tskFsInfo_ =
++          tsk_fs_open_img((TSK_IMG_INFO*) tskImgInfo_, 0, TSK_FS_TYPE_DETECT);
++    }
++    if (tskFsInfo_) {
++      tskImgPath_ = dev;
++    } else if (tskImgInfo_) {
++      tsk_img_close((TSK_IMG_INFO*) tskImgInfo_);
++      tskImgInfo_ = NULL;
++    }
++  }
++  if (tskImgInfo_ && tskFsInfo_) {
++    TSK_FS_FILE* f =
++        tsk_fs_file_open((TSK_FS_INFO*)tskFsInfo_, NULL, p.c_str());
++    if (!f) {
++      return Status(1, "Can not open file: " + path.string());
++    }
++
++    PlatformFile dst(carveDir_ / path.leaf(), PF_CREATE_NEW | PF_WRITE);
++    if (!dst.isValid()) {
++      tsk_fs_file_close(f);
++      return Status(1, "Destination tmp FS is not valid.");
++    }
++
++    auto blkCount = ceil(static_cast<double>(f->meta->size) /
++                         static_cast<double>(FLAGS_carver_block_size));
++
++    TSK_OFF_T offset = 0;
++    std::vector<char> inBuff(FLAGS_carver_block_size, 0);
++    for (size_t i = 0; i < blkCount; i++) {
++      auto bytesRead = tsk_fs_file_read(f,
++                                        offset,
++                                        (char*)inBuff.data(),
++                                        (size_t)FLAGS_carver_block_size,
++                                        TSK_FS_FILE_READ_FLAG_NONE);
++      if (bytesRead > 0) {
++        offset += bytesRead;
++        auto bytesWritten = dst.write(inBuff.data(), bytesRead);
++        if (bytesWritten < 0) {
++          tsk_fs_file_close(f);
++          return Status(1, "Error writing bytes to tmp fs");
++        }
++      }
++    }
++
++    tsk_fs_file_close(f);
++  }
++  return Status(0, "Ok");
++}
+ 
+ Status Carver::postCarve(const boost::filesystem::path& path) {
+   Request<TLSTransport, JSONSerializer> startRequest(startUri_);
+diff --git a/osquery/carver/carver.h b/osquery/carver/carver.h
+index 2d86efd1..7a62bbf8 100644
+--- a/osquery/carver/carver.h
++++ b/osquery/carver/carver.h
+@@ -48,20 +48,14 @@ class Carver : public InternalRunnable {
+ 
+  private:
+   /*
+-   * @brief A helper function that 'carves' all files from disk
++   * @brief A helper function to 'carve' files from disk
+    *
+-   * This function copies all source files to a temporary directory and returns
+-   * a list of all destination files.
++   * This function performs a "forensic carve" of a specified path to the
++   * users tmp directory
+    */
+-  std::set<boost::filesystem::path> carveAll();
++  Status carve(const boost::filesystem::path& path);
+ 
+-  /*
+-   * @brief A helper function that does a blockwise copy from src to dst
+-   *
+-   * This function copies the source file to the destination file, doing so
+-   * by blocks specified with FLAGS_carver_block_size (defaults to 8K)
+-   */
+-  Status blockwiseCopy(PlatformFile& src, PlatformFile& dst);
++  Status tsk_carve(const boost::filesystem::path& path);
+ 
+   /*
+    * @brief Helper function to POST a carve to the graph endpoint.
+@@ -146,10 +140,15 @@ class Carver : public InternalRunnable {
+   // Running status of the carver
+   Status status_;
+ 
++  // close types
++  void* tskImgInfo_;
++  void* tskFsInfo_;
++  std::string tskImgPath_;
++
+  private:
+   friend class CarverTests;
+   FRIEND_TEST(CarverTests, test_carve_files_locally);
+-  FRIEND_TEST(CarverTests, test_carve_files_not_exists);
++  FRIEND_TEST(CarverTests, test_tsk_carve_files_locally);
+ };
+ 
+ /**
+diff --git a/osquery/carver/tests/CMakeLists.txt b/osquery/carver/tests/CMakeLists.txt
+index 74b8cc09..8137358b 100644
+--- a/osquery/carver/tests/CMakeLists.txt
++++ b/osquery/carver/tests/CMakeLists.txt
+@@ -27,6 +27,7 @@ function(generateOsqueryCarverTestsTest)
+     plugins_database_ephemeral
+     specs_tables
+     thirdparty_googletest
++    thirdparty_sleuthkit
+   )
+ endfunction()
+ 
+diff --git a/osquery/carver/tests/carver_tests.cpp b/osquery/carver/tests/carver_tests.cpp
+index da50314b..81a43448 100644
+--- a/osquery/carver/tests/carver_tests.cpp
++++ b/osquery/carver/tests/carver_tests.cpp
+@@ -103,29 +103,73 @@ TEST_F(CarverTests, test_carve_files_locally) {
+   std::string requestId = "";
+   Carver carve(getCarvePaths(), guid_, requestId);
+ 
+-  const auto carves = carve.carveAll();
+-  EXPECT_EQ(carves.size(), 3U);
++  Status s;
++  for (const auto& p : paths_) {
++    s = carve.carve(fs::path(p));
++    EXPECT_TRUE(s.ok());
++  }
++
++  std::string carveFSPath = carve.getCarveDir().string();
++  auto paths = platformGlob(carveFSPath + "/*");
++  std::set<fs::path> carves;
++  for (const auto& p : paths) {
++    carves.insert(fs::path(p));
++  }
+ 
+-  const auto carveFSPath = carve.getCarveDir();
+-  const auto tarPath = carveFSPath / (kTestCarveNamePrefix + guid_ + ".tar");
+-  const auto s = archive(carves, tarPath);
++  EXPECT_EQ(carves.size(), 2U);
++  s = archive(carves,
++              carveFSPath + "/" + kTestCarveNamePrefix + guid_ + ".tar");
+   EXPECT_TRUE(s.ok());
+ 
++  auto tarPath = carveFSPath + "/" + kTestCarveNamePrefix + guid_ + ".tar";
+   PlatformFile tar(tarPath, PF_OPEN_EXISTING | PF_READ);
+   EXPECT_TRUE(tar.isValid());
+   EXPECT_GT(tar.size(), 0U);
+ }
+ 
+-TEST_F(CarverTests, test_carve_files_not_exists) {
++#ifdef _WIN32
++TEST_F(CarverTests, test_tsk_carve_files_locally) {
+   auto guid_ = genGuid();
++  auto paths_ = getCarvePaths();
+   std::string requestId = "";
+-  const std::set<std::string> notExistsCarvePaths = {
+-      (getFilesToCarveDir() / "not_exists").string()};
+-  Carver carve(notExistsCarvePaths, guid_, requestId);
+ 
+-  const auto carves = carve.carveAll();
+-  EXPECT_TRUE(carves.empty());
++  // lock evil.exe
++  HANDLE hFile = INVALID_HANDLE_VALUE;
++  for (const auto& p : paths_) {
++    if (fs::path(p).filename().string() == "evil.exe") {
++      hFile = CreateFileA(p.c_str(), GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
++      break;
++    }
++  }
++
++  Carver carve(getCarvePaths(), guid_, requestId);
++
++  Status s;
++  for (const auto& p : paths_) {
++    s = carve.tsk_carve(fs::path(p));
++    EXPECT_TRUE(s.ok());
++  }
++
++  CloseHandle(hFile);
++
++  std::string carveFSPath = carve.getCarveDir().string();
++  auto paths = platformGlob(carveFSPath + "/*");
++  std::set<fs::path> carves;
++  for (const auto& p : paths) {
++    carves.insert(fs::path(p));
++  }
++
++  EXPECT_EQ(carves.size(), 2U);
++  s = archive(carves,
++              carveFSPath + "/" + kTestCarveNamePrefix + guid_ + ".tar");
++  EXPECT_TRUE(s.ok());
++
++  auto tarPath = carveFSPath + "/" + kTestCarveNamePrefix + guid_ + ".tar";
++  PlatformFile tar(tarPath, PF_OPEN_EXISTING | PF_READ);
++  EXPECT_TRUE(tar.isValid());
++  EXPECT_GT(tar.size(), 0U);
+ }
++#endif
+ 
+ TEST_F(CarverTests, test_compression_decompression) {
+   auto const test_data_file = getWorkingDir() / "test.data";
+-- 
+2.21.0.windows.1
+

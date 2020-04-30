@@ -1,6 +1,18 @@
 file( GLOB lightgrep_wrapper_tests_SOURCES *.cpp )
 file( GLOB lightgrep_wrapper_tests_RES *.rc )
 
+link_directories(
+  ${OSQUERY_OUTDIR}/osquery/.lib
+  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/sqlite/src/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/thrift/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
+)
+
 if (WIN32)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/WindowsEventsHistoryTest.cpp)
 endif()
@@ -9,14 +21,15 @@ set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} )
 
 if (WIN32)
   link_directories(
-    ${3RDPARTY_DIR}/gtest/googletest/googletest/msvc/2019/gtest/x64-Release
     ${3RDPARTY_DIR}/lightgrep/x64/Release
     ${3RDPARTY_DIR}/bulk_extractor/be_api/x64/Release
-    ${3RDPARTY_DIR}/icu/icu/lib64
+    ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
+    ${3RDPARTY_DIR}/gtest/googletest/googletest/msvc/2019/gtest/x64-Release
   )
 elseif (UNIX)
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/build
+    ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
     ${3RDPARTY_DIR}/bulk_extractor/${OSS}/x64
     ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest
@@ -36,33 +49,26 @@ include_directories(
 
   ${3RDPARTY_DIR}/lightgrep/lightgrep/include
   ${3RDPARTY_DIR}/bulk_extractor/be_api
+
+  ${OSQUERY_OUTDIR}/ns_osquery_core_plugins
+  ${OSQUERY_OUTDIR}/ns_osquery_utils_system_systemutils
+  ${OSQUERY_OUTDIR}/ns_osquery_logger
+  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/include
+  ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/include
+  ${OSQUERY_DIR}/libraries/cmake/source/sqlite/src/src
+  ${OSQUERY_OUTDIR}/libs/src/patched-source/googletest/src/googletest/include
+  ${OSQUERY_DIR}/libraries/cmake/source/rapidjson/src/include
+  ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/common
+  ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/i18n
 )
 
 if (WIN32)
   include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${OSQUERY_OUTDIR}/.include
-    ${3RDPARTY_DIR}/tsk/src
-    ${3RDPARTY_DIR}/icu/icu/include
-    ${OSQUERY_DIR}/third-party/boost
-    ${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_${OS}-x86_64_header_dir/include
-    ${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_${OS}-x86_64_header_dir/include
-    ${OSQUERY_OUTDIR}/third-party/sqlite/sqlite_include_dir/include
-    ${OSQUERY_OUTDIR}/third-party/googletest/gtest_include_dir/include
-    ${OSQUERY_OUTDIR}/third-party/rapidjson/rapidjson_1.1.0-1a825d24_windows-x86_64_header_dir/include
   )
 elseif (UNIX)
   include_directories(
-    ${OSQUERY_OUTDIR}/ns_osquery_core_plugins
-    ${OSQUERY_OUTDIR}/ns_osquery_utils_system_systemutils
-    ${OSQUERY_OUTDIR}/ns_osquery_logger
-    ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/include
-    ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/include
-    ${OSQUERY_DIR}/libraries/cmake/source/sqlite/src/src
-    ${OSQUERY_OUTDIR}/libs/src/patched-source/googletest/src/googletest/include
-    ${OSQUERY_DIR}/libraries/cmake/source/rapidjson/src/include
-    ${OSQUERY_OUTDIR}/libs/src/patched-source/googletest/src/googletest/include
-    ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/include
   )
 endif()
 
@@ -70,6 +76,54 @@ target_link_libraries( lightgrep_wrapper_tests
   lightgrep_wrapper
   common
   common_gen_cpp
+  thirdparty_boost_chrono
+  thirdparty_boost_context
+  thirdparty_boost_filesystem
+  thirdparty_boost_locale
+  thirdparty_boost_regex
+  thirdparty_boost_exception
+  thirdparty_boost_thread
+  thirdparty_boost_iostreams
+  thirdparty_sleuthkit
+  thirdparty_icu
+  glog
+  gtest
+  thirdparty_sqlite
+  thirdparty_thrift
+  ${GROUP_START}
+  osquery_core
+  osquery_distributed
+  osquery_utils
+  osquery_devtools
+  osquery_logger_datalogger
+  osquery_core_sql
+  osquery_extensions
+  osquery_sql
+  osquery_registry
+  osquery_database
+  osquery_config
+  osquery_dispatcher
+  osquery_events
+  osquery_events_eventsregistry
+  osquery_process
+  osquery_numericmonitoring
+  osquery_extensions_extensionsinterface
+  osquery_hashing
+  osquery_tables_system_systemtable
+  osquery_filesystem
+  osquery_core_plugins
+  osquery_utils_system_time
+  osquery_utils_info
+  osquery_utils_json
+  osquery_extensions_thrift_osquerycpp2
+  osquery_extensions_implthrift
+  osquery_utils_system_env
+  osquery_utils_conversions
+  osquery_utils_status
+  plugins_config_parsers
+  ${GROUP_END}
+  libssl.${LIBEXT}
+  libcrypto.${LIBEXT}
 )
 
 if (WIN32)
@@ -82,122 +136,33 @@ if (WIN32)
   target_link_options(lightgrep_wrapper_tests PRIVATE /ignore:4099)
 
   target_link_libraries( lightgrep_wrapper_tests
-    "${OSQUERY_OUTDIR}/.lib/libcore.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libdistributed.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libutility_table.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libdevtools.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libdata_logger.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libcore_sql.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libjson.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libextensions.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libimpl_thrift.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libsql.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libparsers.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libregistry.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libdatabase.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libinfo.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libconfig.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libdispatcher.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libevents.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libevents_registry.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libprocess.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libenv.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/liberrno.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libtime.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libtables.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libnumeric_monitoring.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libdispatcher.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libextensions_interface.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libconversions.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libosquery-cpp2.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libhashing.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libstatus.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libsystem_table.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libosquery_filesystem.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libplugins.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libsqlite.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libutils.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/.lib/libtsk.${LIBEXT}"
     lightgrep
-    "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
-    "${3RDPARTY_DIR}/gtest/googletest/googletest/msvc/2019/gtest/x64-Release/gtest.lib"
     be_api
-    libboost_system-mt-s-x64
-    libboost_filesystem-mt-s-x64
-    libboost_chrono-mt-s-x64
-    libboost_thread-mt-s-x64
-    libboost_context-mt-s-x64
-    libboost_iostreams-mt-s-x64
-    libboost_locale-mt-s-x64
-    icuin
-    icuuc
-    icudt
+    osquery_utils_system_errno
+    ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
+    ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
+    ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
+    ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
+    thirdparty_icu
+    gflags_static
     glog
-    thriftmt
-    "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_windows-x86_64_lib/gflags_static.lib_static_lib_file/lib/gflags_static.lib"
-    "${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_windows-x86_64_lib/ssleay32.lib_static_lib_file/lib/ssleay32.lib"
-    "${OSQUERY_OUTDIR}/third-party/openssl/openssl_1.0.2o_windows-x86_64_lib/libeay32.lib_static_lib_file/lib/libeay32.lib"
     Version
+    Crypt32
     Netapi32
     wbemuuid
     bcrypt
-
+    Wevtapi
+    shlwapi
   )
 elseif (UNIX)
   target_link_libraries( lightgrep_wrapper_tests
-    ${GROUP_START}
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_core.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_distributed.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_utils.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_devtools.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_logger_datalogger.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_core_sql.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_extensions.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_sql.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_registry.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_database.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_config.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_dispatcher.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_events.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_events_eventsregistry.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_process.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_numericmonitoring.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_extensions_extensionsinterface.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_hashing.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_tables_system_systemtable.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_filesystem.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_core_plugins.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_utils_system_time.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_utils_info.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_utils_json.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_extensions_thrift_osquerycpp2.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_extensions_implthrift.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_utils_system_env.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_utils_conversions.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/osquery/.lib/libosquery_utils_status.${LIBEXT}"
-    "${OSQUERY_OUTDIR}/plugins/config/parsers/libplugins_config_parsers.${LIBEXT}"
-    ${GROUP_END}
-    thirdparty_boost_chrono
-    thirdparty_boost_context
-    thirdparty_boost_filesystem
-    thirdparty_boost_locale
-    thirdparty_boost_regex
-    thirdparty_boost_exception
-    thirdparty_boost_thread
-    thirdparty_boost_iostreams
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicuuc.a
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicudata.a
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicui18n.a
-    ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/libssl.a
-    ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/libcrypto.a
-    ${OSQUERY_OUTDIR}/libs/src/glog/submodule/libglog.a
-    ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/libgflags.a
-    ${OSQUERY_OUTDIR}/libs/src/sqlite/src/libthirdparty_sqlite.a
-    ${OSQUERY_OUTDIR}/libs/src/thrift/libthirdparty_thrift.a
-    ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest/libgtest.a
     bulkextractor
     lightgrep
     be_api
+    gflags
     dl
     pthread
     z

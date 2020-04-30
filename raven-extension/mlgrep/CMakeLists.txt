@@ -1,13 +1,20 @@
 file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
+link_directories(
+  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
+)
+
 if (WIN32)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/win/ram_dump.cpp)
 
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/x64/Release
     ${3RDPARTY_DIR}/bulk_extractor/be_api/x64/Release
-    ${3RDPARTY_DIR}/icu/icu/lib64
+    ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
   )
 elseif (UNIX)
   link_directories(
@@ -38,74 +45,59 @@ include_directories(
 
   ${3RDPARTY_DIR}/lightgrep/lightgrep/include
   ${3RDPARTY_DIR}/bulk_extractor/be_api
+  ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/common
+  ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/i18n
 )
 
 if (WIN32)
   include_directories(
     ${3RDPARTY_DIR}/tsk/src
-    ${3RDPARTY_DIR}/icu/icu/include
-    ${OSQUERY_DIR}/third-party/boost
   )
 endif()
 
 target_link_libraries( mlgrep
   lightgrep_wrapper
+  thirdparty_boost_chrono
+  thirdparty_boost_context
+  thirdparty_boost_filesystem
+  thirdparty_boost_locale
+  thirdparty_boost_regex
+  thirdparty_boost_exception
+  thirdparty_boost_thread
+  thirdparty_boost_iostreams
+  thirdparty_sleuthkit
+  glog
+  libssl.${LIBEXT}
+  libcrypto.${LIBEXT}
 )
 
 if (WIN32)
   add_compile_definitions(
       $<$<CONFIG:Debug>:DUMP_PROCESS="mlgrep.exe">
   )
-  include_directories(
-    ${3RDPARTY_DIR}/icu/icu/include
-  )
-
   ENABLE_LANGUAGE(RC)
   target_link_options(mlgrep PRIVATE /ignore:4099)
 
   target_link_libraries( mlgrep
     common
     lightgrep
-    "${3RDPARTY_DIR}/tsk/x64/Release/libtsk.lib"
     be_api
-    libboost_system-mt-s-x64
-    libboost_filesystem-mt-s-x64
-    libboost_chrono-mt-s-x64
-    libboost_thread-mt-s-x64
-    libboost_context-mt-s-x64
-    libboost_iostreams-mt-s-x64
-    libboost_locale-mt-s-x64
-    icuuc
-    icudt
-    glog
-    "${OSQUERY_OUTDIR}/third-party/gflags/gflags_2.2.1_windows-x86_64_lib/gflags_static.lib_static_lib_file/lib/gflags_static.lib"
+    thirdparty_icu
+    gflags_static
     Version
     Netapi32
     wbemuuid
     bcrypt
+    shlwapi
   )
 elseif (UNIX)
   add_compile_definitions(
       $<$<CONFIG:Debug>:DUMP_PROCESS="memkeeper">
   )
-  include_directories(
-    ${3RDPARTY_DIR}/icu/icu/source/common
-  )
   target_link_libraries( mlgrep
-    thirdparty_boost_chrono
-    thirdparty_boost_context
-    thirdparty_boost_filesystem
-    thirdparty_boost_locale
-    thirdparty_boost_regex
-    thirdparty_boost_exception
-    thirdparty_boost_thread
-    thirdparty_boost_iostreams
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicuuc.a
     ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicui18n.a
-    ${OSQUERY_OUTDIR}/libs/src/glog/submodule/libglog.a
-    ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/libgflags.a
-    ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/libssl.a
-    ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl/libcrypto.a
+    gflags
     bulkextractor
     lightgrep
     be_api

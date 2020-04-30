@@ -6,7 +6,6 @@ endif()
 
 include_directories(
   ../common/include
-  ${OSQUERY_DIR}/third-party/boost
 )
 
 add_executable( memkeeper ${memkeeper_SOURCES} )

@@ -9,8 +9,9 @@ if "%CMD%"=="build" (goto build)
 if "%CMD%"=="cleanup" (goto cleanup)
 
 :build
-set OPENSSL=openssl-1.0.2u
-set URL=https://www.openssl.org/source/old/1.0.2/%OPENSSL%.tar.gz
+set OPENSSL=openssl-1.1.1f
+set URL=https://www.openssl.org/source/old/1.1.1/%OPENSSL%.tar.gz
+
 
 @set path=..\..\..\bin-utils;C:\Perl64\bin;%path%
 
@@ -55,16 +56,15 @@ pushd %OPENSSL%
 
 rem WIN64 static release
 perl Configure no-shared VC-WIN64A
-call ms\do_win64a
 IF %ERRORLEVEL% neq 0 (exit 1)
 nmake clean
-nmake -f ms\nt.mak
+nmake
 IF %ERRORLEVEL% neq 0 (exit 1)
 mkdir ..\lib\win\StaticRelease\x64
-move /Y out32\*.lib ..\lib\win\StaticRelease\x64\
+move /Y *.lib ..\lib\win\StaticRelease\x64\
 
 mkdir ..\include\openssl
-copy /Y inc32\openssl ..\include\openssl
+copy /Y include\openssl\* ..\include\openssl
 IF %ERRORLEVEL% neq 0 (exit 1)
 
 popd
