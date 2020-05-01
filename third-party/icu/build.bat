@@ -1,7 +1,7 @@
 @echo off
 
-set ICU=icu4c-67.1-data-bin-l.zip
-set ICU_URL=https://github.com/unicode-org/icu/releases/download/release-67-1/%ICU%
+set ICU=icu4c-64_2-src.zip
+set ICU_URL=https://github.com/unicode-org/icu/releases/download/release-64-2/%ICU%
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
@@ -15,12 +15,9 @@ if "%CMD%"=="cleanup" (goto cleanup)
 set mypath=%~dp0
 set path=%mypath%\..\bin-utils;%path%
 
-mkdir data
-pushd data
 wget %ICU_URL%
-unzip %ICU% icudt*.dat
+unzip %ICU% icu/source/data/in/icudt*.dat
 del /F %ICU%
-popd
 
 exit /b 0
 

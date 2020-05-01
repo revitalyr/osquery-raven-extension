@@ -20,7 +20,7 @@ third-party/gtest/googletest/
 third-party/icu/data/
 third-party/lightgrep/lightgrep/
 third-party/lightgrep/build/
-third-party/tsk/src/
+third-party/icu/icu
 third-party/bulk_extractor/be_api/build/
 third-party/bulk_extractor/bulk_extractor/
 third-party/bulk_extractor/icu/
