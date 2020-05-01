@@ -37,13 +37,8 @@ build_osquery() {
     git clone $URL -b master osquery_trunc
     pushd osquery_trunc
     git checkout $REV
-    patch -p1 < ../tables.patch
-#    cp -rf ../tools/*       tools
-#    cp -rf ../mode/*        mode
-#    cp -rf ../osquery/*     osquery
-#    cp -rf ../specs/*       specs
-#    cp -rf ../third-party/* third-party
-    cp -rf ../libraries/* libraries
+    patch -p1 < ../patches/tables.patch
+    patch -p1 < ../patches/build-sleuthkit-tsk-under-Windows-too.patch
     mkdir build
     pushd build
     if [[ "$OS" == "lin" ]]; then
