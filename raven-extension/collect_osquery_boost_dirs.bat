@@ -8,12 +8,13 @@ FOR /D %%i in ("%1%\*") DO (
     if exist "include" (
         set dir=%%i
         set dir=!dir:\=/!
-        set DIRS=!DIRS!;!dir!/include
+        echo | set /p=!dir!/include;
     )
 )
 
 rem manually add special subdir
-set DIRS=!DIRS!;%1%/numeric/conversion/include
+set dir=%1%\numeric\conversion\include;
+set dir=!dir:\=/!
+echo | set /p=!dir!
 
 cd %back%
-echo %DIRS%
