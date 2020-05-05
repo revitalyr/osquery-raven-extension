@@ -25,7 +25,8 @@ third-party/bulk_extractor/be_api/build/
 third-party/bulk_extractor/bulk_extractor/
 third-party/bulk_extractor/icu/
 third-party/bulk_extractor/libiconv/
-third-party/bulk_extractor/libtre/
+third-party/bulk_extractor/libtre/libtre/
+third-party/bulk_extractor/libtre/include/
 third-party/bulk_extractor/pthreads/
 third-party/bulk_extractor/zlib/
 third-party/bulk_extractor/liblightgrep/
