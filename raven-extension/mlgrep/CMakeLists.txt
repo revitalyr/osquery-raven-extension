@@ -6,6 +6,7 @@ link_directories(
   ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
+  ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
 )
 
 if (WIN32)
@@ -14,12 +15,10 @@ if (WIN32)
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/x64/Release
     ${3RDPARTY_DIR}/bulk_extractor/be_api/x64/Release
-    ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
   )
 elseif (UNIX)
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/build
-    ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
     ${3RDPARTY_DIR}/bulk_extractor/${OSS}/x64
   )
@@ -66,6 +65,7 @@ target_link_libraries( mlgrep
   thirdparty_boost_thread
   thirdparty_boost_iostreams
   thirdparty_sleuthkit
+  thirdparty_icu
   glog
   libssl.${LIBEXT}
   libcrypto.${LIBEXT}
@@ -82,7 +82,6 @@ if (WIN32)
     common
     lightgrep
     be_api
-    thirdparty_icu
     gflags_static
     Version
     Netapi32
@@ -95,11 +94,10 @@ elseif (UNIX)
       $<$<CONFIG:Debug>:DUMP_PROCESS="memkeeper">
   )
   target_link_libraries( mlgrep
-    ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicuuc.a
-    ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicui18n.a
     gflags
     bulkextractor
     lightgrep
+    tre
     be_api
     dl
     pthread

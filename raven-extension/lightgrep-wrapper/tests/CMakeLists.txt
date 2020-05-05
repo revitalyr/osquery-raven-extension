@@ -11,6 +11,7 @@ link_directories(
   ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
+  ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
 )
 
 if (WIN32)
@@ -23,13 +24,11 @@ if (WIN32)
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/x64/Release
     ${3RDPARTY_DIR}/bulk_extractor/be_api/x64/Release
-    ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
     ${3RDPARTY_DIR}/gtest/googletest/googletest/msvc/2019/gtest/x64-Release
   )
 elseif (UNIX)
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/build
-    ${3RDPARTY_DIR}/icu/icu/source/linux_build/lib
     ${3RDPARTY_DIR}/bulk_extractor/be_api/build/
     ${3RDPARTY_DIR}/bulk_extractor/${OSS}/x64
     ${3RDPARTY_DIR}/gtest/googletest/build/googlemock/gtest
@@ -143,7 +142,6 @@ if (WIN32)
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
     ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
-    thirdparty_icu
     gflags_static
     glog
     Version
@@ -156,11 +154,9 @@ if (WIN32)
   )
 elseif (UNIX)
   target_link_libraries( lightgrep_wrapper_tests
-    ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicuuc.a
-    ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicudata.a
-    ${OSQUERY_OUTDIR}/libs/src/icu/icu_host/lib/libicui18n.a
     bulkextractor
     lightgrep
+    tre
     be_api
     gflags
     dl
