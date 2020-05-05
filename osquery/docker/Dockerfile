@@ -7,6 +7,7 @@ RUN apt-get update && apt-get install -y \
     wget \
     curl \
     autoconf \
+    autopoint \
     libtool \
     pkg-config \
     bison \
