@@ -46,3 +46,14 @@ endif()
 
 add_library( lightgrep ${srcs} )
 
+
+add_executable( enc lightgrep/src/enc/encodings.cpp )
+target_link_libraries( enc
+    lightgrep
+    /home/agile/Projects/osquery/third-party/icu/icu/source/linux_build/lib/libicuuc.a
+    /home/agile/Projects/osquery/third-party/icu/icu/source/linux_build/lib/libicudata.a
+    dl
+    rt
+    c++abi
+    unwind
+)

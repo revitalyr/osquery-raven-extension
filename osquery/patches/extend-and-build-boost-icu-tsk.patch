@@ -42,21 +42,10 @@ index 95ea175e..00000000
 -
 -sleuthkitMain()
 diff --git a/libraries/cmake/source/boost/CMakeLists.txt b/libraries/cmake/source/boost/CMakeLists.txt
-index 886fcb53..e6c02597 100644
+index 886fcb53..300e9745 100644
 --- a/libraries/cmake/source/boost/CMakeLists.txt
 +++ b/libraries/cmake/source/boost/CMakeLists.txt
-@@ -50,6 +50,10 @@ function(boostMain)
-     thirdparty_boost_circularbuffer
-     thirdparty_boost_endian
-   )
-+
-+#  target_link_libraries(thirdparty_boost INTERFACE
-+#    thirdparty_sleuthkit
-+#  )
- endfunction()
- 
- function(generateBoostSerialization)
-@@ -328,7 +332,7 @@ function(generateBoostLocale)
+@@ -328,7 +328,7 @@ function(generateBoostLocale)
    set(library_root "${BOOST_ROOT}/libs/locale")
  
    add_library(thirdparty_boost_locale STATIC
@@ -65,7 +54,7 @@ index 886fcb53..e6c02597 100644
      "${library_root}/src/icu/boundary.cpp"
      "${library_root}/src/icu/codecvt.cpp"
      "${library_root}/src/icu/collator.cpp"
-@@ -358,6 +362,19 @@ function(generateBoostLocale)
+@@ -358,6 +358,19 @@ function(generateBoostLocale)
      "${library_root}/src/util/locale_data.cpp"
    )
  
@@ -85,7 +74,7 @@ index 886fcb53..e6c02597 100644
    if(DEFINED PLATFORM_POSIX)
      target_sources(thirdparty_boost_locale PRIVATE
        "${library_root}/src/posix/codecvt.cpp"
-@@ -947,6 +964,8 @@ function(generateBoostIostreams)
+@@ -947,6 +960,8 @@ function(generateBoostIostreams)
    set(library_root "${BOOST_ROOT}/libs/iostreams")
  
    add_library(thirdparty_boost_iostreams STATIC
@@ -94,7 +83,7 @@ index 886fcb53..e6c02597 100644
      "${library_root}/src/zlib.cpp"
      "${library_root}/src/gzip.cpp"
      "${library_root}/src/zstd.cpp"
-@@ -964,6 +983,7 @@ function(generateBoostIostreams)
+@@ -964,6 +979,7 @@ function(generateBoostIostreams)
    )
  
    target_link_libraries(thirdparty_boost_iostreams PUBLIC
@@ -103,47 +92,106 @@ index 886fcb53..e6c02597 100644
      thirdparty_boost_throwexception
      thirdparty_boost_smartptr
 diff --git a/libraries/cmake/source/icu/CMakeLists.txt b/libraries/cmake/source/icu/CMakeLists.txt
-index ef5afee0..e08de933 100644
+index ef5afee0..292c89e3 100644
 --- a/libraries/cmake/source/icu/CMakeLists.txt
 +++ b/libraries/cmake/source/icu/CMakeLists.txt
-@@ -7,9 +7,35 @@
+@@ -7,12 +7,94 @@
  function(icuMain)
    set(library_root "${CMAKE_CURRENT_SOURCE_DIR}/src/icu4c/source")
  
 -  add_library(thirdparty_icu INTERFACE)
 +  file( GLOB common_sources ${library_root}/common/*.cpp )
 +  file( GLOB i18n_sources ${library_root}/i18n/*.cpp )
++  file( GLOB tu_sources ${library_root}/tools/toolutil/*.cpp )
  
 -  target_include_directories(thirdparty_icu SYSTEM INTERFACE
++  set(stubdata_sources ${library_root}/stubdata/stubdata.cpp)
++  set(icupkg_sources ${library_root}/tools/icupkg/icupkg.cpp)
++  set(pkgdata_sources ${library_root}/tools/pkgdata/pkgdata.cpp
++    ${library_root}/tools/pkgdata/pkgtypes.c)
++
 +  if(DEFINED PLATFORM_WINDOWS)
-+    list(APPEND common_sources ${library_root}/stubdata/stubdata.cpp)
++    target_compile_options(thirdparty_icu PRIVATE
++      "/utf-8"
++    )
++
++    target_compile_definitions(thirdparty_icu PRIVATE
++      U_PLATFORM_USES_ONLY_WIN32_API=1
++    )
 +  endif()
++
++  set( includes
+     "${library_root}/i18n"
+     "${library_root}/common"
++    "${library_root}/tools/toolutil"
++  )
++  include_directories(${includes})
++
++  set( defines
++    U_STATIC_IMPLEMENTATION
++    U_COMMON_IMPLEMENTATION
++    U_I18N_IMPLEMENTATION
++    U_ATTRIBUTE_DEPRECATED=
++  )
 +
 +  add_library(thirdparty_icu
 +    ${common_sources}
 +    ${i18n_sources}
 +  )
 +
-+  target_compile_definitions(thirdparty_icu PRIVATE
-+    U_STATIC_IMPLEMENTATION
-+    U_ATTRIBUTE_DEPRECATED=
-+    U_COMMON_IMPLEMENTATION
-+    U_PLATFORM_USES_ONLY_WIN32_API=1
-+    U_I18N_IMPLEMENTATION
-+  )
++  target_compile_definitions(thirdparty_icu PRIVATE ${defines})
++  target_include_directories(thirdparty_icu PUBLIC ${includes})
++  target_link_libraries(thirdparty_icu PRIVATE thirdparty_cxx_settings)
 +
-+  target_compile_options(thirdparty_icu PRIVATE
-+    "/utf-8"
-+  )
++  add_library(thirdparty_icu_stubdata ${stubdata_sources})
++  add_library(thirdparty_icu_tu ${tu_sources})
++  target_compile_definitions(thirdparty_icu_tu PRIVATE ${defines} U_TOOLUTIL_IMPLEMENTATION U_ELF)
++  target_include_directories(thirdparty_icu_tu PRIVATE ${includes})
 +
-+  target_link_libraries(thirdparty_icu PRIVATE
-+    thirdparty_cxx_settings
-+  )
-+
-+  target_include_directories(thirdparty_icu PUBLIC
-     "${library_root}/i18n"
-     "${library_root}/common"
++  set( link_libs
++    thirdparty_icu
++    thirdparty_icu_tu
++    thirdparty_icu_stubdata
++    c++abi
++    unwind
++    pthread
++    dl
++    m
    )
++
++  add_executable(icupkg ${icupkg_sources})
++  target_compile_definitions(icupkg PRIVATE ${defines})
++  target_link_libraries(icupkg PRIVATE ${link_libs})
++
++  add_executable(pkgdata ${pkgdata_sources})
++  target_link_libraries(pkgdata PRIVATE ${link_libs})
++
++  file(WRITE ${CMAKE_BINARY_DIR}/icupkg.inc
++"GENCCODE_ASSEMBLY_TYPE=-a gcc
++A=a
++COMPILE=/usr/local/osquery-toolchain/usr/bin/clang -fdata-sections -O2 -c
++LIBFLAGS=-DPIC -fPIC
++LDICUDTFLAGS=-nodefaultlibs -nostdlib
++AR=ar
++ARFLAGS=r
++RANLIB=ranlib
++")
++  add_custom_command(OUTPUT icudata.a
++    BYPRODUCTS icudata.a
++    DEPENDS icupkg pkgdata
++    COMMAND wget -qO - https://github.com/unicode-org/icu/releases/download/release-64-2/icu4c-64_2-src.tgz | tar --wildcards -xvzf - icu/source/data/in/icudt\*.dat
++    COMMAND mkdir -p ./out/build/icudt64l ./out/tmp
++    COMMAND icupkg -d ./out/build/icudt64l --list -x \* icu/source/data/in/icudt64l.dat -o ./out/tmp/icudata.lst
++    COMMAND pkgdata -O ${CMAKE_BINARY_DIR}/icupkg.inc -q -c -s out/build/icudt64l -e icudt64  -T ./out/tmp -p icudt64l -m static -r 64.2 -L icudata ./out/tmp/icudata.lst
++    COMMAND ar r libthirdparty_icu.a out/tmp/icudt64l_dat.o
++    COMMENT "Downloading icudt64l.dat, unpacking and generating icudata.a"
++    VERBATIM)
++
++  add_custom_target(thirdparty_icu_data_lib ALL DEPENDS icudata.a)
++
+ endfunction()
+ 
+ icuMain()
 diff --git a/libraries/cmake/source/modules/Findboost.cmake b/libraries/cmake/source/modules/Findboost.cmake
 index 3135b22c..a909cd04 100644
 --- a/libraries/cmake/source/modules/Findboost.cmake
@@ -158,7 +206,7 @@ index 3135b22c..a909cd04 100644
    PATCH
      "src/libs/process"
 diff --git a/libraries/cmake/source/sleuthkit/CMakeLists.txt b/libraries/cmake/source/sleuthkit/CMakeLists.txt
-index d30b7082..836408df 100644
+index d30b7082..304f514d 100644
 --- a/libraries/cmake/source/sleuthkit/CMakeLists.txt
 +++ b/libraries/cmake/source/sleuthkit/CMakeLists.txt
 @@ -5,11 +5,6 @@
@@ -173,7 +221,7 @@ index d30b7082..836408df 100644
    set(library_root "${CMAKE_CURRENT_SOURCE_DIR}/src")
  
    add_library(thirdparty_sleuthkit
-@@ -119,13 +114,9 @@ function(sleuthkitMain)
+@@ -119,10 +114,6 @@ function(sleuthkitMain)
      "${library_root}/tsk/vs/sun.c"
    )
  
@@ -181,15 +229,9 @@ index d30b7082..836408df 100644
 -    -include tsk_config.h
 -  )
 -
--  target_compile_definitions(thirdparty_sleuthkit PRIVATE
--    HAVE_CONFIG_H
--  )
-+#  target_compile_definitions(thirdparty_sleuthkit PRIVATE
-+#    HAVE_CONFIG_H
-+#  )
- 
-   target_link_libraries(thirdparty_sleuthkit PUBLIC
-     thirdparty_zlib
+   target_compile_definitions(thirdparty_sleuthkit PRIVATE
+     HAVE_CONFIG_H
+   )
 diff --git a/libraries/cmake/facebook/modules/Findsleuthkit.cmake b/libraries/cmake/source_migration/modules/Findsleuthkit.cmake
 similarity index 55%
 rename from libraries/cmake/facebook/modules/Findsleuthkit.cmake
@@ -744,5 +786,5 @@ index da50314b..81a43448 100644
  TEST_F(CarverTests, test_compression_decompression) {
    auto const test_data_file = getWorkingDir() / "test.data";
 -- 
-2.21.0.windows.1
+2.20.1
 

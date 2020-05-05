@@ -22,7 +22,7 @@ git clone %URL% -b master osquery_trunc
 pushd osquery_trunc
 git checkout %REV%
 dos2unix %mypath%\patches\*.patch
-patch -p1 < %mypath%\patches\build-sleuthkit-tsk-under-Windows-too.patch
+patch -p1 < %mypath%\patches\extend-and-build-boost-icu-tsk.patch
 patch -p1 < %mypath%\patches\tables.patch
 patch -p1 < %mypath%\patches\rem_lexical_cast.patch
 

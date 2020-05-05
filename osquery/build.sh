@@ -38,7 +38,7 @@ build_osquery() {
     pushd osquery_trunc
     git checkout $REV
     patch -p1 < ../patches/tables.patch
-    patch -p1 < ../patches/build-sleuthkit-tsk-under-Windows-too.patch
+    patch -p1 < ../patches/extend-and-build-boost-icu-tsk.patch
     mkdir build
     pushd build
     if [[ "$OS" == "lin" ]]; then
