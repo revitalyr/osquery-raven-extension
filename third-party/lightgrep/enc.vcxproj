@@ -110,6 +110,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\osquery\osquery_trunc\libraries\cmake\source\icu\src\icu4c\source\stubdata\stubdata.cpp" />
     <ClCompile Include="lightgrep\src\enc\encodings.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
