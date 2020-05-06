@@ -92,10 +92,10 @@ index 886fcb53..300e9745 100644
      thirdparty_boost_throwexception
      thirdparty_boost_smartptr
 diff --git a/libraries/cmake/source/icu/CMakeLists.txt b/libraries/cmake/source/icu/CMakeLists.txt
-index ef5afee0..292c89e3 100644
+index ef5afee0..b86acb7c 100644
 --- a/libraries/cmake/source/icu/CMakeLists.txt
 +++ b/libraries/cmake/source/icu/CMakeLists.txt
-@@ -7,12 +7,94 @@
+@@ -7,12 +7,95 @@
  function(icuMain)
    set(library_root "${CMAKE_CURRENT_SOURCE_DIR}/src/icu4c/source")
  
@@ -109,16 +109,6 @@ index ef5afee0..292c89e3 100644
 +  set(icupkg_sources ${library_root}/tools/icupkg/icupkg.cpp)
 +  set(pkgdata_sources ${library_root}/tools/pkgdata/pkgdata.cpp
 +    ${library_root}/tools/pkgdata/pkgtypes.c)
-+
-+  if(DEFINED PLATFORM_WINDOWS)
-+    target_compile_options(thirdparty_icu PRIVATE
-+      "/utf-8"
-+    )
-+
-+    target_compile_definitions(thirdparty_icu PRIVATE
-+      U_PLATFORM_USES_ONLY_WIN32_API=1
-+    )
-+  endif()
 +
 +  set( includes
      "${library_root}/i18n"
@@ -137,36 +127,45 @@ index ef5afee0..292c89e3 100644
 +  add_library(thirdparty_icu
 +    ${common_sources}
 +    ${i18n_sources}
-+  )
+   )
 +
 +  target_compile_definitions(thirdparty_icu PRIVATE ${defines})
 +  target_include_directories(thirdparty_icu PUBLIC ${includes})
 +  target_link_libraries(thirdparty_icu PRIVATE thirdparty_cxx_settings)
 +
-+  add_library(thirdparty_icu_stubdata ${stubdata_sources})
-+  add_library(thirdparty_icu_tu ${tu_sources})
-+  target_compile_definitions(thirdparty_icu_tu PRIVATE ${defines} U_TOOLUTIL_IMPLEMENTATION U_ELF)
-+  target_include_directories(thirdparty_icu_tu PRIVATE ${includes})
++  if(DEFINED PLATFORM_WINDOWS)
++    target_compile_options(thirdparty_icu PRIVATE
++      "/utf-8"
++    )
 +
-+  set( link_libs
-+    thirdparty_icu
-+    thirdparty_icu_tu
-+    thirdparty_icu_stubdata
-+    c++abi
-+    unwind
-+    pthread
-+    dl
-+    m
-   )
++    target_compile_definitions(thirdparty_icu PRIVATE
++      U_PLATFORM_USES_ONLY_WIN32_API=1
++    )
++  else()
++    add_library(thirdparty_icu_stubdata ${stubdata_sources})
++    add_library(thirdparty_icu_tu ${tu_sources})
++    target_compile_definitions(thirdparty_icu_tu PRIVATE ${defines} U_TOOLUTIL_IMPLEMENTATION U_ELF)
++    target_include_directories(thirdparty_icu_tu PRIVATE ${includes})
 +
-+  add_executable(icupkg ${icupkg_sources})
-+  target_compile_definitions(icupkg PRIVATE ${defines})
-+  target_link_libraries(icupkg PRIVATE ${link_libs})
++    set( link_libs
++      thirdparty_icu
++      thirdparty_icu_tu
++      thirdparty_icu_stubdata
++      c++abi
++      unwind
++      pthread
++      dl
++      m
++    )
 +
-+  add_executable(pkgdata ${pkgdata_sources})
-+  target_link_libraries(pkgdata PRIVATE ${link_libs})
++    add_executable(icupkg ${icupkg_sources})
++    target_compile_definitions(icupkg PRIVATE ${defines})
++    target_link_libraries(icupkg PRIVATE ${link_libs})
 +
-+  file(WRITE ${CMAKE_BINARY_DIR}/icupkg.inc
++    add_executable(pkgdata ${pkgdata_sources})
++    target_link_libraries(pkgdata PRIVATE ${link_libs})
++
++    file(WRITE ${CMAKE_BINARY_DIR}/icupkg.inc
 +"GENCCODE_ASSEMBLY_TYPE=-a gcc
 +A=a
 +COMPILE=/usr/local/osquery-toolchain/usr/bin/clang -fdata-sections -O2 -c
@@ -176,18 +175,20 @@ index ef5afee0..292c89e3 100644
 +ARFLAGS=r
 +RANLIB=ranlib
 +")
-+  add_custom_command(OUTPUT icudata.a
-+    BYPRODUCTS icudata.a
-+    DEPENDS icupkg pkgdata
-+    COMMAND wget -qO - https://github.com/unicode-org/icu/releases/download/release-64-2/icu4c-64_2-src.tgz | tar --wildcards -xvzf - icu/source/data/in/icudt\*.dat
-+    COMMAND mkdir -p ./out/build/icudt64l ./out/tmp
-+    COMMAND icupkg -d ./out/build/icudt64l --list -x \* icu/source/data/in/icudt64l.dat -o ./out/tmp/icudata.lst
-+    COMMAND pkgdata -O ${CMAKE_BINARY_DIR}/icupkg.inc -q -c -s out/build/icudt64l -e icudt64  -T ./out/tmp -p icudt64l -m static -r 64.2 -L icudata ./out/tmp/icudata.lst
-+    COMMAND ar r libthirdparty_icu.a out/tmp/icudt64l_dat.o
-+    COMMENT "Downloading icudt64l.dat, unpacking and generating icudata.a"
-+    VERBATIM)
++    add_custom_command(OUTPUT icudata.a
++      BYPRODUCTS icudata.a
++      DEPENDS icupkg pkgdata
++      COMMAND wget -qO - https://github.com/unicode-org/icu/releases/download/release-64-2/icu4c-64_2-src.tgz | tar --wildcards -xvzf - icu/source/data/in/icudt\*.dat
++      COMMAND mkdir -p ./out/build/icudt64l ./out/tmp
++      COMMAND icupkg -d ./out/build/icudt64l --list -x \* icu/source/data/in/icudt64l.dat -o ./out/tmp/icudata.lst
++      COMMAND pkgdata -O ${CMAKE_BINARY_DIR}/icupkg.inc -q -c -s out/build/icudt64l -e icudt64  -T ./out/tmp -p icudt64l -m static -r 64.2 -L icudata ./out/tmp/icudata.lst
++      COMMAND ar r libthirdparty_icu.a out/tmp/icudt64l_dat.o
++      COMMENT "Downloading icudt64l.dat, unpacking and generating icudata.a"
++      VERBATIM)
 +
-+  add_custom_target(thirdparty_icu_data_lib ALL DEPENDS icudata.a)
++    add_custom_target(thirdparty_icu_data_lib ALL DEPENDS icudata.a)
++
++  endif()
 +
  endfunction()
  
