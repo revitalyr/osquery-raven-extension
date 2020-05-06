@@ -92,10 +92,10 @@ index 886fcb53..300e9745 100644
      thirdparty_boost_throwexception
      thirdparty_boost_smartptr
 diff --git a/libraries/cmake/source/icu/CMakeLists.txt b/libraries/cmake/source/icu/CMakeLists.txt
-index ef5afee0..b86acb7c 100644
+index ef5afee0..51b9637d 100644
 --- a/libraries/cmake/source/icu/CMakeLists.txt
 +++ b/libraries/cmake/source/icu/CMakeLists.txt
-@@ -7,12 +7,95 @@
+@@ -7,12 +7,99 @@
  function(icuMain)
    set(library_root "${CMAKE_CURRENT_SOURCE_DIR}/src/icu4c/source")
  
@@ -123,6 +123,10 @@ index ef5afee0..b86acb7c 100644
 +    U_I18N_IMPLEMENTATION
 +    U_ATTRIBUTE_DEPRECATED=
 +  )
++
++  if(DEFINED PLATFORM_WINDOWS)
++    list(APPEND common_sources ${stubdata_sources})
++  endif()
 +
 +  add_library(thirdparty_icu
 +    ${common_sources}
@@ -233,6 +237,20 @@ index d30b7082..304f514d 100644
    target_compile_definitions(thirdparty_sleuthkit PRIVATE
      HAVE_CONFIG_H
    )
+diff --git a/libraries/cmake/source/sleuthkit/config/tsk/tsk_config.h b/libraries/cmake/source/sleuthkit/config/tsk/tsk_config.h
+index df58da29..6b7f42a5 100644
+--- a/libraries/cmake/source/sleuthkit/config/tsk/tsk_config.h
++++ b/libraries/cmake/source/sleuthkit/config/tsk/tsk_config.h
+@@ -168,7 +168,9 @@
+ #define HAVE_SYS_TYPES_H 1
+
+ /* Define to 1 if you have the <unistd.h> header file. */
++#ifndef _WIN32
+ #define HAVE_UNISTD_H 1
++#endif
+
+ /* Define to 1 if you have the <utime.h> header file. */
+ #define HAVE_UTIME_H 1
 diff --git a/libraries/cmake/facebook/modules/Findsleuthkit.cmake b/libraries/cmake/source_migration/modules/Findsleuthkit.cmake
 similarity index 55%
 rename from libraries/cmake/facebook/modules/Findsleuthkit.cmake

@@ -10,8 +10,5 @@
     <ClCompile Include="lightgrep\src\enc\encodings.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\osquery\osquery_trunc\libraries\cmake\source\icu\src\icu4c\source\stubdata\stubdata.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
   </ItemGroup>
 </Project>
