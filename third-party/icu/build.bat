@@ -22,7 +22,8 @@ del /F %ICU%
 exit /b 0
 
 :cleanup
-rmdir /S /Q data
+del /F icu*.zip
+rmdir /S /Q icu
 exit /b 0
 
 :usage
