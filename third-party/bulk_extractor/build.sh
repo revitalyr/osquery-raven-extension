@@ -77,13 +77,6 @@ if [ "$CMD" != "build" ]; then
     exit -1
 fi
 
-if (! [[ -d libtre/libtre ]] ||! [[ -d libtre/include ]] ); then
-    pushd libtre
-    bash -c ./build.sh
-    popd
-fi
-
-
 download() {
     local url=$1
     local fn=${2:-${1##*/}}
@@ -92,6 +85,12 @@ download() {
 
 PATH_BACKUP=$PATH
 mkdir -p $OS/x64
+
+if (! [[ -d libtre/libtre ]] ||! [[ -d libtre/include ]] ); then
+    pushd libtre
+    bash -c ./build.sh
+    popd
+fi
 
 # download & compile iconv
 if (! [[ -f "$OS/x64/libiconv.a" ]]); then
