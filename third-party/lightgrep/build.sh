@@ -1,6 +1,6 @@
 #!/bin/bash
 
-COMMIT=3eed03a5b6698a09f5d08e2b686d9d03d96fa4c2
+COMMIT=ed42d6c0094a9dd120c976fe272666e4166ae914
 URL=https://github.com/strozfriedberg/liblightgrep.git
 
 if [[ -z $OS ]]; then
