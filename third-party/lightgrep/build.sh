@@ -1,7 +1,7 @@
 #!/bin/bash
 
 COMMIT=ed42d6c0094a9dd120c976fe272666e4166ae914
-URL=https://github.com/strozfriedberg/liblightgrep.git
+URL=https://github.com/strozfriedberg/lightgrep.git
 
 if [[ -z $OS ]]; then
     OS=`uname`
@@ -29,7 +29,7 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
 fi
 
 CXX="$(whereis clang++)"
-CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++"
+CXXFLAGS="-fPIC -std=c++17 -stdlib=libc++"
 
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
@@ -67,11 +67,12 @@ elif [[ "$OS" == "mac" ]]; then
 fi
 
 set -e
-git clone -b master ${URL} lightgrep
-
+mkdir lightgrep
 pushd lightgrep
-git checkout ${COMMIT}
-patch -p1 < ../vectorfamily.patch
+git init
+git remote add origin ${URL}
+git fetch origin ${COMMIT}
+git reset --hard FETCH_HEAD
 popd
 
 build_lightgrep() {
