@@ -25,6 +25,7 @@ dos2unix %mypath%\patches\*.patch
 patch -p1 < %mypath%\patches\extend-and-build-boost-icu-tsk.patch
 patch -p1 < %mypath%\patches\tables.patch
 patch -p1 < %mypath%\patches\rem_lexical_cast.patch
+patch -p1 < %mypath%\patches\build-tsk-windows.patch
 
 mkdir build
 pushd build
