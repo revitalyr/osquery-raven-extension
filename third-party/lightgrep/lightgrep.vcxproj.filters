@@ -127,5 +127,8 @@
     <ClCompile Include="lightgrep\src\lib\lightgrep_c_util.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="lightgrep\src\lib\pattern_map.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

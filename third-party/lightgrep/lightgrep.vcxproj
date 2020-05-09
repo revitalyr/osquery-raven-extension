@@ -44,6 +44,7 @@
     <ClCompile Include="lightgrep\src\lib\parsetree.cpp" />
     <ClCompile Include="lightgrep\src\lib\parseutil.cpp" />
     <ClCompile Include="lightgrep\src\lib\pattern.cpp" />
+    <ClCompile Include="lightgrep\src\lib\pattern_map.cpp" />
     <ClCompile Include="lightgrep\src\lib\program.cpp" />
     <ClCompile Include="lightgrep\src\lib\rewriter.cpp" />
     <ClCompile Include="lightgrep\src\lib\re_grammar.cpp" />
