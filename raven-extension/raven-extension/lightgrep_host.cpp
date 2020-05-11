@@ -252,13 +252,6 @@ TableRows LightgrepHost::generate(QueryContext& request) {
 		auto const& patterns{ request.constraints[FLD_KEYWORD] };
 		FilePath	fld_file;
 
-		finder::LightGrepPtr lg(finder::create());
-
-		if (!lg) {
-			LOG_ERROR("can't load lightgrep instance");
-			return res;
-		}
-
 		if (!patterns.exists()) {
 			LOG_ERROR("there are no any text to search");
 			return res;

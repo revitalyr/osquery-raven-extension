@@ -78,7 +78,7 @@ elseif(UNIX)
 
   set(CMAKE_POSITION_INDEPENDEND_CODE ON)
   set(GENERIC_LINKER_FLAGS "${GENERIC_LINKER_FLAGS} -lc++abi")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++14 -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -fstack-protector-all -fdata-sections -ffunction-sections -fvisibility=hidden -fvisibility-inlines-hidden -fno-limit-debug-info -fPIC -march=x86-64")
   add_compile_definitions(
     OSQUERY_BUILD_PLATFORM=ubuntu
     OSQUERY_BUILD_DISTRO=disco

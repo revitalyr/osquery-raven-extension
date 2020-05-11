@@ -1,0 +1,132 @@
+diff -ur bulk_extractor/src/pattern_scanner.cpp bulk_extractor.new/src/pattern_scanner.cpp
+--- bulk_extractor/src/pattern_scanner.cpp	2020-05-09 21:06:57.548192000 +0300
++++ bulk_extractor.new/src/pattern_scanner.cpp	2020-05-09 10:41:27.267827900 +0300
+@@ -44,15 +44,13 @@
+ LightgrepController::LightgrepController()
+ : ParsedPattern(lg_create_pattern()),       // Reuse the parsed pattern data structure for efficiency
+   Fsm(lg_create_fsm(1 << 20)),              // Reserve space for 1M states in the automaton--will grow if needed
+-  PatternInfo(lg_create_pattern_map(1000)), // Reserve space for 1000 patterns in the pattern map
+-  Prog(0),
++  Prog(lg_create_program(1000)),
+   Scanners()
+ {
+ }
+
+ LightgrepController::~LightgrepController() {
+   lg_destroy_pattern(ParsedPattern);
+-  lg_destroy_pattern_map(PatternInfo);
+   lg_destroy_program(Prog);
+ }
+
+@@ -86,10 +84,10 @@
+     bool good = false;
+     if (lg_parse_pattern(ParsedPattern, (*h)->RE.c_str(), &(*h)->Options, &lgErr)) { // parse the pattern
+       for (vector<string>::const_iterator enc((*h)->Encodings.begin()); enc != (*h)->Encodings.end(); ++enc) {
+-        idx = lg_add_pattern(Fsm, PatternInfo, ParsedPattern, enc->c_str(), &lgErr); // add the pattern for each given encoding
++        idx = lg_add_pattern(Fsm, Prog, ParsedPattern, enc->c_str(), 0, &lgErr); // add the pattern for each given encoding
+         if (idx >= 0) {
+           // add the handler callback to the pattern map, associated with the pattern index
+-          lg_pattern_info(PatternInfo, idx)->UserData = const_cast<void*>(static_cast<const void*>(&((*h)->Callback)));
++          lg_pattern_info(Prog, idx)->UserIndex = reinterpret_cast<uint64_t>(&((*h)->Callback));
+           patBegin = std::min(patBegin, static_cast<unsigned int>(idx));
+           good = true;
+         }
+@@ -107,7 +105,7 @@
+       }      
+     }
+   }
+-  patEnd = lg_pattern_map_size(PatternInfo);
++  patEnd = lg_pattern_count(Prog);
+   // record the range of this scanner's patterns in the central pattern map
+   scanner.patternRange() = make_pair(patBegin, patEnd);
+   Scanners.push_back(&scanner);
+@@ -117,7 +115,7 @@
+ bool LightgrepController::addUserPatterns(PatternScanner& scanner, CallbackFnType* callbackPtr, const FindOpts& user) {
+   // Add patterns specified as keywords by the user
+   // Similar to above, but does not have a handler per pattern
+-  unsigned int patBegin = lg_pattern_map_size(PatternInfo),
++  unsigned int patBegin = lg_pattern_count(Prog),
+                patEnd = 0;
+ 
+   LG_KeyOptions opts;
+@@ -137,7 +135,7 @@
+ 
+     const char* contentsCStr = contents.c_str();
+     // Add all the patterns from the files in one fell swoop
+-    if (lg_add_pattern_list(Fsm, PatternInfo, contentsCStr, itr->c_str(), DefaultEncodingsCStrings, 2, &opts, &err) < 0) {
++    if (lg_add_pattern_list(Fsm, Prog, contentsCStr, itr->c_str(), DefaultEncodingsCStrings, 2, &opts, &err) < 0) {
+       vector<string> lines;
+       istringstream input(contents);
+       string line;
+@@ -160,7 +158,7 @@
+     bool good = false;
+     if (lg_parse_pattern(ParsedPattern, itr->c_str(), &opts, &err)) {
+       for (unsigned int i = 0; i < NumDefaultEncodings; ++i) {
+-        if (lg_add_pattern(Fsm, PatternInfo, ParsedPattern, DefaultEncodingsCStrings[i], &err) >= 0) {
++        if (lg_add_pattern(Fsm, Prog, ParsedPattern, DefaultEncodingsCStrings[i], 0, &err) >= 0) {
+           good = true;
+         }
+       }
+@@ -171,9 +169,9 @@
+       return false;
+     }
+   }
+-  patEnd = lg_pattern_map_size(PatternInfo);
++  patEnd = lg_pattern_count(Prog);
+   for (unsigned int i = patBegin; i < patEnd; ++i) {
+-    lg_pattern_info(PatternInfo, i)->UserData = const_cast<void*>(static_cast<const void*>(callbackPtr));
++    lg_pattern_info(Prog, i)->UserIndex = reinterpret_cast<uint64_t>(callbackPtr);
+   }
+   scanner.patternRange() = make_pair(patBegin, patEnd);
+   Scanners.push_back(&scanner);
+@@ -184,7 +182,7 @@
+   LG_ProgramOptions progOpts;
+   progOpts.Determinize = 1;
+   // Create an optimized, immutable form of the accumulated automaton
+-  Prog = lg_create_program(Fsm, &progOpts);
++  lg_compile_program(Fsm, Prog, &progOpts);
+   lg_destroy_fsm(Fsm);
+ 
+   #ifdef LGBENCHMARK
+@@ -219,7 +218,7 @@
+     return;
+   }
+   // First, clone all the scanners so that there's no shared data between threads
+-  vector<PatternScanner*> scannerTable(lg_pattern_map_size(PatternInfo)); // [Keyword Index -> scanner], no ownership
++  vector<PatternScanner*> scannerTable(lg_pattern_count(Prog)); // [Keyword Index -> scanner], no ownership
+   vector<PatternScanner*> scannerList;                                    // ownership list
+   for (vector<PatternScanner*>::const_iterator itr(Scanners.begin()); itr != Scanners.end(); ++itr) {
+     PatternScanner *s = (*itr)->clone();
+@@ -315,18 +314,18 @@
+ }
+ 
+ void LightgrepController::processHit(const vector<PatternScanner*>& sTbl, const LG_SearchHit& hit, const scanner_params& sp, const recursion_control_block& rcb) {
+-  LG_PatternInfo* info = lg_pattern_info(PatternInfo, hit.KeywordIndex);
++  LG_PatternInfo* info = lg_pattern_info(Prog, hit.KeywordIndex);
+   if (info) {
+     SetHitPattern(info->Pattern);
+     // lookup the handler's callback functor in the pattern map, then invoke it
+-    CallbackFnType* cbPtr(static_cast<CallbackFnType*>(info->UserData));
++    CallbackFnType* cbPtr(reinterpret_cast<CallbackFnType*>(info->UserIndex));
+     if (cbPtr)
+       ((*sTbl[hit.KeywordIndex]).*(*cbPtr))(hit, sp, rcb); // ...yep...
+   }
+ }
+ 
+ unsigned int LightgrepController::numPatterns() const {
+-  return lg_pattern_map_size(PatternInfo);
++  return lg_pattern_count(Prog);
+ }
+ 
+ /*********************************************************/
+diff -ur bulk_extractor/src/pattern_scanner.h bulk_extractor.new/src/pattern_scanner.h
+--- bulk_extractor/src/pattern_scanner.h	2020-05-09 21:06:57.110656300 +0300
++++ bulk_extractor.new/src/pattern_scanner.h	2020-05-08 19:51:00.808418100 +0300
+@@ -120,7 +120,6 @@
+ 
+   LG_HPATTERN     ParsedPattern;
+   LG_HFSM         Fsm;
+-  LG_HPATTERNMAP  PatternInfo;
+   LG_HPROGRAM     Prog;
+ 
+   vector<PatternScanner*> Scanners;
