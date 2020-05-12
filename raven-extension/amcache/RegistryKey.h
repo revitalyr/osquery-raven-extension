@@ -1,14 +1,10 @@
 //RegistryKey.h
 #pragma once
 
-#ifndef WIN32_LEAN_AND_MEAN
-# define  WIN32_LEAN_AND_MEAN  
-#endif //WIN32_LEAN_AND_MEAN
-
-#include <windows.h>
+#include <minwindef.h>
 #include <Winreg.h>
 
-#include "base_types.h"
+#include "common.h"
 
 namespace raven_ns {
   struct RegistryKey {

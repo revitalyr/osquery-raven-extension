@@ -1,14 +1,12 @@
 //RegistryKey.cpp
 #include "RegistryKey.h"
 
+#include <ntdef.h>
+
 #include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
 
 #include "phnt_ntdef.h"
-
-#ifndef _NTDEF_
-  using NTSTATUS = LONG;
-#endif
 
 //https://github.com/processhacker/processhacker/blob/master/phnt/include/ntioapi.h
 typedef struct _IO_STATUS_BLOCK
