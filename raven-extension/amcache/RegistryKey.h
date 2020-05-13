@@ -1,7 +1,7 @@
 //RegistryKey.h
 #pragma once
 
-#include <minwindef.h>
+#include <windows.h>
 #include <Winreg.h>
 
 #include "common.h"
