@@ -1,8 +1,8 @@
 #!/bin/bash
 
 URL=https://github.com/osquery/osquery.git
-# 4.2.0
-REV=4743cb94207023f76e2b4c3cd702f550d496d585
+# 4.3.0
+REV=e5f9a8dd7a8ba8a69a3ab4f93b6842efa4788c33
 
 WGET=
 CWD=$(pwd)
@@ -37,14 +37,8 @@ build_osquery() {
     git clone $URL -b master osquery_trunc
     pushd osquery_trunc
     git checkout $REV
-    patch -p1 < ../issue6107.patch
-    patch -p1 < ../tables.patch
-#    cp -rf ../tools/*       tools
-#    cp -rf ../mode/*        mode
-    cp -rf ../osquery/*     osquery
-#    cp -rf ../specs/*       specs
-#    cp -rf ../third-party/* third-party
-    cp -rf ../libraries/* libraries
+    patch -p1 < ../patches/tables.patch
+    patch -p1 < ../patches/extend-and-build-boost-icu-tsk.patch
     mkdir build
     pushd build
     if [[ "$OS" == "lin" ]]; then

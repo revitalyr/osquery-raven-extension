@@ -12,7 +12,7 @@ goto %CMD%
 
 :build
 setlocal enableDelayedExpansion
-for %%x in (pthreads zlib openssl libtre .) do (
+for %%x in (pthreads zlib libtre .) do (
 	pushd %%x
 	cmd /c build.bat
 	if !ERRORLEVEL! neq 0 (
@@ -24,7 +24,7 @@ for %%x in (pthreads zlib openssl libtre .) do (
 exit /b 0
 
 :cleanup
-for %%x in (pthreads zlib openssl libtre .) do (
+for %%x in (pthreads zlib libtre .) do (
 	pushd %%x
 	cmd /c build.bat cleanup
 	popd

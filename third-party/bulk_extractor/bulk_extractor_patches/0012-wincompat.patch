@@ -278,19 +278,6 @@ diff -urw a/src/dfxml/src/dfxml_writer.h b/src/dfxml/src/dfxml_writer.h
  #include <inttypes.h>
  
  /* c++ */
-diff -urw a/src/dfxml/src/hash_t.h b/src/dfxml/src/hash_t.h
---- a/src/dfxml/src/hash_t.h	2014-09-16 21:34:02.000000000 +0300
-+++ b/src/dfxml/src/hash_t.h	2020-03-14 16:54:46.099088500 +0200
-@@ -51,7 +51,9 @@
- #include <sys/types.h>
- #include <sys/stat.h>
- #include <iostream>
-+#ifndef _MSC_VER
- #include <unistd.h>
-+#endif
- 
- #if defined(HAVE_OPENSSL_HMAC_H) && defined(HAVE_OPENSSL_EVP_H)
- #include <openssl/hmac.h>
 diff -urw a/src/dig.h b/src/dig.h
 --- a/src/dig.h	2014-09-16 21:34:00.000000000 +0300
 +++ b/src/dig.h	2020-03-14 19:59:47.867468100 +0200

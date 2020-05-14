@@ -145,7 +145,7 @@
       <PreprocessorDefinitions>NDEBUG;_LIB;_CRT_NONSTDC_NO_WARNINGS;_CRT_SECURE_NO_WARNINGS;HAVE_STRUCT_TIMESPEC;WIN32;NOMINMAX;PTW32_STATIC_LIB;HAVE_PTW32_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)pthreads\include;$(ProjectDir)bulk_extractor;$(ProjectDir)bulk_extractor\src;$(ProjectDir)bulk_extractor\src\be13_api;$(ProjectDir)..\lightgrep\lightgrep\include;$(ProjectDir)libtre\include;$(ProjectDir)libtre\libtre\win32;$(ProjectDir)openssl\include;$(ProjectDir)zlib\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)pthreads\include;$(ProjectDir)bulk_extractor;$(ProjectDir)bulk_extractor\src;$(ProjectDir)bulk_extractor\src\be13_api;$(ProjectDir)..\lightgrep\lightgrep\include;$(ProjectDir)libtre\include;$(ProjectDir)libtre\libtre\win32;$(ProjectDir)..\..\osquery\osquery_trunc\build\openssl\openssl-prefix\src\openssl\include;$(ProjectDir)zlib\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <Optimization>Full</Optimization>
     </ClCompile>
     <Link>

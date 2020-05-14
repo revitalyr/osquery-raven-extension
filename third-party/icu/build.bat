@@ -1,7 +1,7 @@
 @echo off
 
-set ICU=icu4c-64_2-src.tgz
-set ICU_URL=https://nchc.dl.sourceforge.net/project/icu/ICU4C/64.2/%ICU%
+set ICU=icu4c-64_2-src.zip
+set ICU_URL=https://github.com/unicode-org/icu/releases/download/release-64-2/%ICU%
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
@@ -12,31 +12,17 @@ if "%CMD%"=="build" (goto build)
 if "%CMD%"=="cleanup" (goto cleanup)
 
 :build
-if defined VS160COMNTOOLS (
-call "%VS160COMNTOOLS%..\..\VC\Auxiliary\Build\vcvarsall.bat" x64)
-if not defined VCINSTALLDIR (
-  echo Error: No Visual Studio 2019 C++ environment found.
-  echo Please run this script from a Visual Studio Command Prompt
-  exit 1
-)
-
 set mypath=%~dp0
-set path=%mypath%\..\..\bin-utils;C:\Program Files\Git\cmd;%path%
+set path=%mypath%\..\bin-utils;%path%
 
 wget %ICU_URL%
-gzip -d -c %ICU% | tar -x
-del /F /Q %ICU%
-
-patch -p0 < static.patch
-
-pushd icu\source\allinone
-msbuild /p:Configuration=Release,Platform=x64 /m /target:common,i18n allinone.sln
-IF %ERRORLEVEL% neq 0 (exit 1)
-popd
+unzip %ICU% icu/source/data/in/icudt*.dat
+del /F %ICU%
 
 exit /b 0
 
 :cleanup
+del /F icu*.zip
 rmdir /S /Q icu
 exit /b 0
 
