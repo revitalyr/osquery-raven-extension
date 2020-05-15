@@ -1,0 +1,35 @@
+diff --git a/osquery/tables/CMakeLists.txt b/osquery/tables/CMakeLists.txt
+index 8bc77dbc..4fdf746a 100644
+--- a/osquery/tables/CMakeLists.txt
++++ b/osquery/tables/CMakeLists.txt
+@@ -23,9 +23,12 @@ endfunction()
+ function(generateOsqueryTablesTableimplementations)
+   add_osquery_library(osquery_tables_tableimplementations INTERFACE)
+ 
++  target_link_libraries(osquery_tables_tableimplementations INTERFACE
++    osquery_tables_sleuthkit_sleuthkittable
++  )
++
+   if(DEFINED PLATFORM_POSIX)
+     target_link_libraries(osquery_tables_tableimplementations INTERFACE
+-      osquery_tables_sleuthkit_sleuthkittable
+       osquery_tables_yara_yaratable
+       osquery_tables_lldpd_llpdtable
+     )
+diff --git a/specs/CMakeLists.txt b/specs/CMakeLists.txt
+index f40826df..567ac216 100644
+--- a/specs/CMakeLists.txt
++++ b/specs/CMakeLists.txt
+@@ -240,9 +240,9 @@ function(generateNativeTables)
+     "posix/usb_devices.table:linux,macos"
+     "posix/user_events.table:linux,macos,freebsd"
+     "posix/yum_sources.table:linux,macos,freebsd"
+-    "sleuthkit/device_file.table:linux,macos,freebsd"
+-    "sleuthkit/device_hash.table:linux,macos,freebsd"
+-    "sleuthkit/device_partitions.table:linux,macos,freebsd"
++    "sleuthkit/device_file.table:linux,macos,freebsd,windows"
++    "sleuthkit/device_hash.table:linux,macos,freebsd,windows"
++    "sleuthkit/device_partitions.table:linux,macos,freebsd,windows"
+     "smart/smart_drive_info.table:linux,macos"
+     "user_groups.table:linux,macos,windows"
+     "windows/bitlocker_info.table:windows"
