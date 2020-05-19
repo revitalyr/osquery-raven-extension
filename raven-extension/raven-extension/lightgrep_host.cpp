@@ -507,7 +507,8 @@ TableRows LightgrepHost::generate(QueryContext& request) {
 					else
 						r[FLD_KEYWORD] = keywords_file;
 					r[FLD_CONTEXT] = to_string(context);
-					});
+					res.push_back(r);
+				});
 			}
 		}
 	}
