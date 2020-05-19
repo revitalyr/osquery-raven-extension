@@ -7,6 +7,8 @@
 #include <osquery/filesystem/filesystem.h>
 #include <osquery/sql/dynamic_table_row.h>
 #include <osquery/core/sql/table_row.h>
+#include <osquery/utils/conversions/tryto.h>
+#include <osquery/utils/json/json.h>
 
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
@@ -205,6 +207,8 @@ TableColumns LightgrepMem::columns() const {
 	};
 }
 
+std::string g_keywords_file;
+
 Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response) {
 	response.clear();
 
@@ -233,7 +237,7 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		if (!lg)
 			return Status(Error::create_instance, "LightgrepMem: could not create lightgrep instance");
 
-		if (!keywords.exists() && !keywords_file.exists())
+		if (!keywords.exists() && !keywords_file.exists() && g_keywords_file.empty())
 			return Status(Error::no_constraints, "LightgrepMem: there are no any text to search (keywords or keywords_file required fields)");
 
 		if (keywords.exists() && keywords_file.exists())
@@ -257,20 +261,25 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			encodings.push_back("UTF-8");
 		LOG(INFO) << "encodings: '" << to_string(encodings) << "'";
 
-		for (auto const& keyword : keywords.getAll(EQUALS)) {
-			patterns.emplace_back(finder::PatternDef{ keyword, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
-		}
 		std::string keywords_file_str;
-		for (auto const& f : keywords_file.getAll(EQUALS)) {
-			keywords_file_str = f;
-			auto k = base64::decode(f);
-			if (k.length()) {
-				std::vector<std::string> strs;
-				boost::split(strs, k, boost::is_any_of("\r\n"));
-				for (auto w : strs) {
-					if (!w.empty()) {
-						patterns.emplace_back(finder::PatternDef{ w, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
-						LOG(INFO) << "keyword from blob: " << w << std::endl;
+		if (keywords.exists()) {
+			for (auto const& keyword : keywords.getAll(EQUALS)) {
+				patterns.emplace_back(finder::PatternDef{ keyword, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+			}
+		} else {
+			if (!keywords_file.getAll(EQUALS).empty()) {
+				keywords_file_str = *keywords_file.getAll(EQUALS).begin();
+			}
+			if (keywords_file_str.length() || g_keywords_file.length()) {
+				auto k = base64::decode(keywords_file_str.length() ? keywords_file_str : g_keywords_file);
+				if (k.length()) {
+					std::vector<std::string> strs;
+					boost::split(strs, k, boost::is_any_of("\r\n"));
+					for (auto w : strs) {
+						if (!w.empty()) {
+							patterns.emplace_back(finder::PatternDef{ w, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+							LOG(INFO) << "keyword from blob: " << w << std::endl;
+						}
 					}
 				}
 			}
@@ -424,6 +433,75 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		return Status(Error::exception, "LightgrepMem: " + msg.str());
 	}
 
+	return Status::success();
+}
+
+TableColumns LightgrepKeywordsFile::columns() const {
+	return {
+		std::make_tuple(FLD_KEYWORDS_FILE, TEXT_TYPE, ColumnOptions::DEFAULT)
+	};
+}
+
+Status LightgrepKeywordsFile::getRowData(Row& row, const std::string& json_value_array) const {
+	row.clear();
+
+	rapidjson::Document document;
+	document.Parse(json_value_array);
+	if (document.HasParseError() || !document.IsArray()) {
+		return Status(1, "Invalid format");
+	}
+
+	if (document.Size() != 1U) {
+		return Status(1, "Wrong column count");
+	}
+
+	row[FLD_KEYWORDS_FILE] = document[0].IsNull() ? "" : document[0].GetString();
 
 	return Status::success();
+}
+
+// Generates a new rowid value; used when sqlite3 does not provide one
+bool LightgrepKeywordsFile::generateRowId(const PluginRequest& request, size_t& rowid) const {
+	static size_t rowid_generator = 0U;
+
+	// Obtain the new rowid, and add it to our Row
+	if (request.at("auto_rowid") == "false") {
+		rowid = rowid_generator++;
+	} else {
+		auto const existing_rowid_exp =
+			tryTo<unsigned long long>(request.at("id"), 10);
+		if (existing_rowid_exp.isError()) {
+			return false;
+		}
+		rowid = existing_rowid_exp.get();
+	}
+
+	return true;
+}
+
+QueryData LightgrepKeywordsFile::insert(QueryContext& context, const PluginRequest& request)
+{
+	const auto& json_value_array = request.at("json_value_array");
+
+	Row row;
+	auto status = getRowData(row, json_value_array);
+	if (!status.ok()) {
+		return { {std::make_pair("status", "failure"), std::make_pair("message", status.getMessage())} };
+	}
+
+	if (row[FLD_KEYWORDS_FILE].empty()) {
+		return { {std::make_pair("status", "constraint")} };
+	}
+
+	g_keywords_file = keywords_file = row[FLD_KEYWORDS_FILE];
+
+	Row result;
+	size_t rowid = 0;
+	if (!generateRowId(request, rowid)) {
+		return { { std::make_pair("status", "failure"),
+				std::make_pair("message", "Invalid rowid defined by osquery")} };
+	}
+	result["id"] = std::to_string(rowid);
+	result["status"] = "success";
+	return { result };
 }

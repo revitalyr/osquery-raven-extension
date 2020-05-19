@@ -17,6 +17,7 @@
 
 using namespace osquery;
 
+REGISTER_EXTERNAL(LightgrepKeywordsFile, "table", "lightgrep_keywords_file");
 REGISTER_EXTERNAL(LightgrepMem, "table", "lightgrep_mem");
 REGISTER_EXTERNAL(LightgrepHost, "table", "lightgrep_host");
 REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
