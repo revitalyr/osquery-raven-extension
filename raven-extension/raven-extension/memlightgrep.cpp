@@ -505,3 +505,16 @@ QueryData LightgrepKeywordsFile::insert(QueryContext& context, const PluginReque
 	result["status"] = "success";
 	return { result };
 }
+
+TableRows LightgrepKeywordsFile::generate(QueryContext& request) {
+	TableRows res;
+	try {
+		auto r = make_table_row();
+		r[FLD_KEYWORDS_FILE] = g_keywords_file;
+		res.push_back(r);
+	}
+	catch (std::exception const& ex) {
+		LOG(ERROR) << typeid(ex).name() << ": '" << ex.what();
+	}
+	return res;
+}
