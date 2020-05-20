@@ -5,10 +5,7 @@
 #define NTSTRSAFE_NO_UNICODE_STRING_FUNCTIONS
 
 #include <winternl.h>
-
-#include <stdio.h>
-
-#include <vector>
+#include <Winreg.h>
 
 #include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
@@ -62,22 +59,22 @@ struct ObjectAttributes {
 	OBJECT_ATTRIBUTES	_oa;
 	UNICODE_STRING		_us;
 	WideString			_data;
-						ObjectAttributes(WideString const& data) 
-							: _data{ data }
-						{
-							init_unicode_string(&_us, _data);
-							InitializeObjectAttributes(&_oa, &_us, OBJ_CASE_INSENSITIVE, 0, 0);
-						}
+	ObjectAttributes(WideString const& data)
+		: _data{ data }
+	{
+		init_unicode_string(&_us, _data);
+		InitializeObjectAttributes(&_oa, &_us, OBJ_CASE_INSENSITIVE, 0, 0);
+	}
 };
 
 using	boost::dll::load_mode::search_system_folders;
 using	NtReadFile_t = decltype(NtReadFile);
 using	NtOpenFile_t = decltype(NtOpenFile);
-//using	NtLoadKeyEx_t = boost::function <decltype(NtLoadKeyEx)>;
+using	NtLoadKeyEx_t = decltype(NtLoadKeyEx);
 using	NtClose_t = decltype(NtClose);
-//using	NtReadFile_t = boost::function <decltype(NtReadFile)>;
+using	NtReadFile_fn = boost::function <NtReadFile_t>;
 using	NtOpenFile_fn = boost::function <NtOpenFile_t>;
-//using	NtLoadKeyEx_t = boost::function <decltype(NtLoadKeyEx)>;
+using	NtLoadKeyEx_fn = boost::function <NtLoadKeyEx_t>;
 using	NtClose_fn = boost::function <NtClose_t>;
 
 
@@ -88,19 +85,19 @@ struct NtFile {
 	HANDLE				_fh;
 	IO_STATUS_BLOCK		_iosb{ 0 };
 
-						NtFile(WideString const& path) {
-							ObjectAttributes	oa_path(path);
-							ACCESS_MASK			desired_access = STANDARD_RIGHTS_READ | SYNCHRONIZE;
-							ULONG				share_access = FILE_SHARE_READ;
-							ULONG				open_options = FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT;
+	NtFile(WideString const& path) {
+		ObjectAttributes	oa_path(path);
+		ACCESS_MASK			desired_access = STANDARD_RIGHTS_READ | SYNCHRONIZE;
+		ULONG				share_access = FILE_SHARE_READ;
+		ULONG				open_options = FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT;
 
-							if (auto status = NtOpenFile(&_fh, desired_access, &oa_path._oa, &_iosb, share_access, open_options)) {
-								throw std::runtime_error(status_2_string("NtFile cntr", status));
-							}
-						}
-						~NtFile() {
-							NtClose(_fh);
-						}
+		if (auto status = NtOpenFile(&_fh, desired_access, &oa_path._oa, &_iosb, share_access, open_options)) {
+			throw std::runtime_error(status_2_string("NtFile cntr", status));
+		}
+	}
+	~NtFile() {
+		NtClose(_fh);
+	}
 };
 
 #define STATIC_NT_FILE( name )	\
@@ -109,15 +106,51 @@ struct NtFile {
 STATIC_NT_FILE(NtOpenFile);
 STATIC_NT_FILE(NtClose);
 
+enum class LoadKeyFlags
+{
+	None = 0,
+	AppKey = 0x10,
+	Exclusive = 0x20,
+	Unknown800 = 0x800,
+	ReadOnly = 0x2000,
+};
 
 int main(int argc, char* argv[]) {
 	int			ret_code = 3;
 	WideString	path = (argc > 1 ? boost::locale::conv::utf_to_utf<wchar_t>(argv[1])
-								 : LR"(C:\WINDOWS\appcompat\Programs\Amcache.hve)");
-//	auto		NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
+		: LR"(C:\WINDOWS\appcompat\Programs\Amcache.hve)");
+	auto		NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
 
 	try {
-		NtFile			file{ LR"(\??\)" + path };
+		{
+			NtFile	file{ LR"(\??\)" + path };
+		}
+
+		HANDLE              keyHandle;
+		IO_STATUS_BLOCK		iosb;
+		ObjectAttributes	target_key(LR"(\Registry\A\)");
+		ObjectAttributes	source_file(LR"(\??\)" + path);
+		ACCESS_MASK         desired_access =  FILE_READ_DATA
+											| GENERIC_READ
+											| KEY_QUERY_VALUE
+											| KEY_ENUMERATE_SUB_KEYS
+											| KEY_READ;
+		ULONG               flags =	  static_cast<ULONG>(LoadKeyFlags::AppKey)
+									| static_cast<ULONG>(LoadKeyFlags::ReadOnly);
+
+		if (auto status = NtLoadKeyEx(	&target_key._oa,	//TargetKey
+										&source_file._oa,	//SourceFile
+										flags,				//Flags
+										nullptr,			//TrustClassKey
+										nullptr,			//Event
+										desired_access,		//DesiredAccess
+										&keyHandle,			//RootHandle
+										&iosb))				//IoStatus
+		{
+			throw std::runtime_error(status_2_string("NtLoadKeyEx", status));
+		}
+
+		std::cout << "Ok" << std::endl;
 		ret_code = 0;
 	}
 	catch (std::exception const& ex) {
