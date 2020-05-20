@@ -35,7 +35,7 @@ public:
 
 class LightgrepKeywordsFile : public osquery::TablePlugin {
 	osquery::TableColumns	columns() const override;
-	osquery::QueryData		insert(osquery::QueryContext& context, const osquery::PluginRequest& request);
+	osquery::QueryData		insert(osquery::QueryContext& context, const osquery::PluginRequest& request) override;
 	osquery::TableRows		generate(osquery::QueryContext& request) override;
 
 	osquery::Status getRowData(osquery::Row& row, const std::string& json_value_array) const;
