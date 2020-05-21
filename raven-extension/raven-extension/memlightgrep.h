@@ -32,12 +32,3 @@ public:
 		dump_memory
 	};
 };
-
-class LightgrepKeywordsFile : public osquery::TablePlugin {
-	osquery::TableColumns	columns() const override;
-	osquery::QueryData		insert(osquery::QueryContext& context, const osquery::PluginRequest& request);
-
-	osquery::Status getRowData(osquery::Row& row, const std::string& json_value_array) const;
-	bool generateRowId(const osquery::PluginRequest& request, size_t& rowid) const;
-	std::string keywords_file;
-};
