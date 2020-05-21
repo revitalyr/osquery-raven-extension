@@ -3,13 +3,30 @@
 #include <Windows.h>
 
 #include <sstream>
+#include <iomanip>
 
 #include <boost/locale.hpp>
 
-template <typename A>
-inline typename std::enable_if <std::is_array <A> ::value, DWORD> ::type
-array_size(const A&) {
-	return std::extent<A>::value;
+#define init_unicode_string(us_ptr, wide_str) { (us_ptr)->Length = \
+												(us_ptr)->MaximumLength = USHORT(wide_str.length() * sizeof(wchar_t));	\
+												(us_ptr)->Buffer = PWSTR(wide_str.c_str()); }
+
+//ntdef.h
+#define InitializeObjectAttributes( p, n, a, r, s ) { \
+														(p)->Length = sizeof( OBJECT_ATTRIBUTES );          \
+														(p)->RootDirectory = r;                             \
+														(p)->Attributes = a;                                \
+														(p)->ObjectName = n;                                \
+														(p)->SecurityDescriptor = s;                        \
+														(p)->SecurityQualityOfService = NULL;               \
+													}
+
+
+ObjectAttributes::ObjectAttributes(WideString const& data)
+	: _data{ data }
+{
+	init_unicode_string(&_us, _data);
+	InitializeObjectAttributes(&_oa, &_us, OBJ_CASE_INSENSITIVE, 0, 0);
 }
 
 AnsiString  status_2_string(AnsiString const & title, long err) {
@@ -30,5 +47,18 @@ AnsiString  status_2_string(AnsiString const & title, long err) {
 
 	result = title + ": " + result;
 	return result;
+}
+
+std::wostream& operator<<(std::wostream& ostr, FILETIME const& ftime) {
+	SYSTEMTIME	utc;
+
+	::FileTimeToSystemTime(std::addressof(ftime), std::addressof(utc));
+
+	const auto w2 = std::setw(2);
+	ostr << std::setfill(L'0') << std::setw(4) << utc.wYear << L'-' << w2 << utc.wMonth
+		<< L'-' << w2 << utc.wDay << L' ' << w2 << utc.wYear << L' ' << w2 << utc.wHour
+		<< L':' << w2 << utc.wMinute << L':' << w2 << utc.wSecond << L'Z';
+
+	return ostr;
 }
 
