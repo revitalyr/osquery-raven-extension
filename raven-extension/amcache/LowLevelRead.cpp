@@ -1,26 +1,12 @@
 //LowLevelRead.cpp
-#define WINVER			0x0A00
-#define _WIN32_WINNT	0x0A00
-#define _AMD64_
 #define NTSTRSAFE_NO_UNICODE_STRING_FUNCTIONS
 
-#include <winternl.h>
 #include <Winreg.h>
 
 #include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
 
 #include "Utils.h"
-
-//ntdef.h
-#define InitializeObjectAttributes( p, n, a, r, s ) { \
-    (p)->Length = sizeof( OBJECT_ATTRIBUTES );          \
-    (p)->RootDirectory = r;                             \
-    (p)->Attributes = a;                                \
-    (p)->ObjectName = n;                                \
-    (p)->SecurityDescriptor = s;                        \
-    (p)->SecurityQualityOfService = NULL;               \
-    }
 
 //ntifs.h
 __kernel_entry NTSYSCALLAPI
@@ -50,22 +36,6 @@ NTSTATUS(NTAPI NtLoadKeyEx) (
 	_Out_opt_ PHANDLE RootHandle,
 	_Out_opt_ PIO_STATUS_BLOCK IoStatus
 	);
-
-#define init_unicode_string(us_ptr, wide_str) { (us_ptr)->Length = \
-												(us_ptr)->MaximumLength = USHORT(wide_str.length() * sizeof(wchar_t));	\
-												(us_ptr)->Buffer = PWSTR(wide_str.c_str()); }
-
-struct ObjectAttributes {
-	OBJECT_ATTRIBUTES	_oa;
-	UNICODE_STRING		_us;
-	WideString			_data;
-	ObjectAttributes(WideString const& data)
-		: _data{ data }
-	{
-		init_unicode_string(&_us, _data);
-		InitializeObjectAttributes(&_oa, &_us, OBJ_CASE_INSENSITIVE, 0, 0);
-	}
-};
 
 using	boost::dll::load_mode::search_system_folders;
 using	NtReadFile_t = decltype(NtReadFile);
@@ -115,10 +85,13 @@ enum class LoadKeyFlags
 	ReadOnly = 0x2000,
 };
 
+#define MAX_KEY_LENGTH 255
+#define MAX_VALUE_NAME 16383
+
 int main(int argc, char* argv[]) {
 	int			ret_code = 3;
-	WideString	path = (argc > 1 ? boost::locale::conv::utf_to_utf<wchar_t>(argv[1])
-		: LR"(C:\WINDOWS\appcompat\Programs\Amcache.hve)");
+	WideString	path = (argc > 1? boost::locale::conv::utf_to_utf<wchar_t>(argv[1])
+								: LR"(C:\WINDOWS\appcompat\Programs\Amcache.hve)");
 	auto		NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
 
 	try {
@@ -150,8 +123,59 @@ int main(int argc, char* argv[]) {
 			throw std::runtime_error(status_2_string("NtLoadKeyEx", status));
 		}
 
+		HKEY		hkey = static_cast<HKEY>(keyHandle);
+		TCHAR		achClass[MAX_PATH] = { 0 };		// buffer for class name 
+		DWORD		cchClassName = array_size(achClass);// size of class string 
+		DWORD		cSubKeys = 0;					// number of subkeys 
+		DWORD		cbMaxSubKey;					// longest subkey size 
+		DWORD		cchMaxClass;					// longest class string 
+		DWORD		cValues;						// number of values for key 
+		DWORD		cchMaxValue;					// longest value name 
+		DWORD		cbMaxValueData;					// longest value data 
+		DWORD		cbSecurityDescriptor;			// size of security descriptor 
+		FILETIME	ftLastWriteTime;				// last write time 
+		auto		retCode = RegQueryInfoKey(
+							hkey,					// key handle 
+							achClass,				// buffer for class name 
+							&cchClassName,			// size of class string 
+							nullptr,				// reserved 
+							&cSubKeys,				// number of subkeys 
+							&cbMaxSubKey,			// longest subkey size 
+							&cchMaxClass,			// longest class string 
+							&cValues,				// number of values for this key 
+							&cchMaxValue,			// longest value name 
+							&cbMaxValueData,		// longest value data 
+							&cbSecurityDescriptor,	// security descriptor 
+							&ftLastWriteTime);		// last write time 
+
+		#define	NV( x ) L#x << " = '" << x << "'"  << std::endl
+		std::wcout << NV(retCode) << NV(achClass) << NV(cchClassName) << NV(cSubKeys) << NV(cbMaxSubKey) << NV(cchMaxClass) << NV(cValues) << NV(cchMaxValue) << NV(cbMaxValueData) << NV(cbSecurityDescriptor) << NV(ftLastWriteTime) << std::endl;
+
+		for (DWORD i = 0; i < cSubKeys; i++) {
+			TCHAR	achKey[MAX_KEY_LENGTH];
+			DWORD	cbName = array_size(achKey);
+
+			if ((retCode = RegEnumKeyEx(hkey, i, achKey, &cbName, nullptr, nullptr, nullptr, &ftLastWriteTime)) == 0)
+				std::wcout << NV(i) << NV(achKey) << NV(cbName) << NV(ftLastWriteTime);
+			else
+				std::cerr << status_2_string("RegEnumKeyEx", retCode) << std::endl;
+		}
+
+		std::wcout << std::endl;
+
+		for (DWORD i = 0; i < cValues; i++) {
+			TCHAR	achValue[MAX_VALUE_NAME] = { 0 };
+			DWORD	cchValue = array_size(achValue);
+			DWORD	type;
+
+			if ((retCode = RegEnumValue(hkey, i, achValue, &cchValue, nullptr, &type, nullptr, nullptr)) == 0)
+				std::wcout << NV(i) << NV(achValue) << NV(cchValue);
+			else
+				std::cerr << status_2_string("RegEnumValue", retCode) << std::endl;
+		}
+
 		std::cout << "Ok" << std::endl;
-		ret_code = 0;
+		ret_code = retCode;
 	}
 	catch (std::exception const& ex) {
 		std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
