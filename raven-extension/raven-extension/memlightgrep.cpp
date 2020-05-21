@@ -10,8 +10,6 @@
 #include <osquery/utils/conversions/tryto.h>
 #include <osquery/utils/json/json.h>
 
-#include <rapidjson/rapidjson.h>
-
 #include <boost/function.hpp>
 #include <boost/thread.hpp>
 #include <boost/process.hpp>
@@ -448,7 +446,7 @@ Status LightgrepKeywordsFile::getRowData(Row& row, const std::string& json_value
 	row.clear();
 
 	rapidjson::Document document;
-	document.Parse(json_value_array.c_str());
+	document.Parse(json_value_array);
 	if (document.HasParseError() || !document.IsArray()) {
 		return Status(1, "Invalid format");
 	}
