@@ -4,7 +4,7 @@
 
 using namespace osquery;
 
-const std::string kTestKey = "HKEY_LOCAL_MACHINE\\SOFTWARE";
+const std::string kTestKey = "HKEY_APPLICATION_HIVE\\";
 
 int main(int argc, char* argv[]) {
 	int			ret_code{ 3 };
