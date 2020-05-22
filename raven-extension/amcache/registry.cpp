@@ -7,7 +7,9 @@
  */
 
 #include <osquery/utils/system/system.h>
-/// clang-format off
+#include <winternl.h>
+ 
+ /// clang-format off
 #include <LM.h>
 #include <sddl.h>
 // clang-format on
@@ -21,6 +23,7 @@
 #include <boost/filesystem.hpp>
 #include <boost/range/adaptor/map.hpp>
 #include <boost/range/algorithm.hpp>
+#include <boost/dll/import.hpp>
 
 #include <sqlite3.h>
 
@@ -40,6 +43,38 @@
 #include <osquery/tables/system/windows/registry.h>
 
 namespace fs = boost::filesystem;
+
+namespace {
+    using	AnsiString = std::string;
+    using	WideString = std::wstring;
+
+    //https://github.com/processhacker/processhacker/blob/master/phnt/include/ntregapi.h
+    NTSYSCALLAPI
+    NTSTATUS(NTAPI NtLoadKeyEx) (
+        _In_ POBJECT_ATTRIBUTES TargetKey,
+        _In_ POBJECT_ATTRIBUTES SourceFile,
+        /*_In_*/ ULONG Flags,
+        _In_opt_ HANDLE TrustClassKey,
+        _In_opt_ HANDLE Event,
+        _In_opt_ ACCESS_MASK DesiredAccess,
+        _Out_opt_ PHANDLE RootHandle,
+        _Out_opt_ PIO_STATUS_BLOCK IoStatus
+    );
+
+    struct ObjectAttributes {
+        OBJECT_ATTRIBUTES	_oa;
+        UNICODE_STRING		_us;
+        WideString			_data;
+
+        ObjectAttributes(WideString const& data);
+    };
+
+    AnsiString  kApplicationHive{ "HKEY_APPLICATION_HIVE" };
+
+    HKEY RegLoadKeyEx(AnsiString const& key) {
+
+    }
+}
 
 namespace osquery {
 namespace tables {
@@ -240,6 +275,12 @@ Status queryKey(const std::string& keyPath, QueryData& results) {
 
   if (kRegistryHives.count(hive) != 1) {
     return Status::success();
+  }
+
+  if (hive.find(kApplicationHive) == 0) {
+      if (kRegistryHives.find(kApplicationHive) == kRegistryHives.end()) {
+          const_cast<std::remove_const<decltype(kRegistryHives)>::type &>(kRegistryHives)[kApplicationHive] = RegLoadKeyEx(key);
+      }
   }
 
   HKEY hkey;
