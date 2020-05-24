@@ -227,7 +227,6 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		auto const			  &	keywords{ context.constraints[FLD_KEYWORD] };
 		auto const			  &	keywords_file{ context.constraints[FLD_KEYWORDS_FILE] };
 		FilePath				input_file;
-		finder::Patterns		patterns;
 		finder::LightGrepPtr	lg(finder::create());
 
 		if (!lg)
@@ -253,37 +252,40 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		for (auto const& encoding : context.constraints[FLD_ENCODINGS].getAll(EQUALS)) {
 			encodings.push_back(encoding);
 		}
-		if (encodings.empty())
-			encodings.push_back("UTF-8");
-		LOG(INFO) << "encodings: '" << to_string(encodings) << "'";
 
-		for (auto const& keyword : keywords.getAll(EQUALS)) {
-			patterns.emplace_back(finder::PatternDef{ keyword, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
-		}
-		std::string keywords_file_str;
-		for (auto const& f : keywords_file.getAll(EQUALS)) {
-			keywords_file_str = f;
-			auto k = base64::decode(f);
-			if (k.length()) {
-				std::vector<std::string> strs;
-				boost::split(strs, k, boost::is_any_of("\r\n"));
-				for (auto w : strs) {
-					if (!w.empty()) {
-						patterns.emplace_back(finder::PatternDef{ w, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
-						LOG(INFO) << "keyword from blob: " << w << std::endl;
-					}
+		std::string keywords_file_enc, keywords_file_str;
+		if (keywords.exists()) {
+			if (encodings.empty())
+				encodings.push_back("UTF-8");
+			LOG(INFO) << "encodings: '" << to_string(encodings) << "'";
+
+			finder::Patterns patterns;
+			for (auto const& keyword : keywords.getAll(EQUALS)) {
+				patterns.emplace_back(finder::PatternDef{ keyword, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+			}
+			if (patterns.size() == 0) {
+				return Status(Error::no_patterns, "LightgrepMem: patterns are empty");
+			}
+			if (auto err = lg->setup(patterns, finder::Automaton::DFA)) {
+				return Status(Error::setup_failed, "LightgrepMem: " + *err);
+			}
+		} else {
+			for (auto const& f : keywords_file.getAll(EQUALS)) {
+				keywords_file_enc = f;
+				auto k = base64::decode(f);
+				if (k.length()) {
+					keywords_file_str = k;
 				}
+			}
+			if (keywords_file_str.empty()) {
+				return Status(Error::no_patterns, "LightgrepMem: keywords_file are empty");
+			}
+			if (auto err = lg->setup(keywords_file_str, finder::Automaton::DFA)) {
+				return Status(Error::setup_failed, "LightgrepMem: " + *err);
 			}
 		}
 
-		if (patterns.size() == 0)
-			return Status(Error::no_patterns, "LightgrepMem: patterns are empty");
-
 		int context_bytes = osquery::Flag::getInt32Value("lg_context_bytes");
-
-		if (auto err = lg->setup(patterns, finder::Automaton::DFA)) {
-			return Status(Error::setup_failed, "LightgrepMem: " + *err);
-		}
 
 #if defined(__linux__) && !defined(DUMP_PROCESS)
 		if (input_file.empty()) {
@@ -299,75 +301,49 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		struct LGCB : public finder::Callback {
 			UINT64			  _start = 0;
 			ErrorInfo::Ptr	  _err;
-			size_t			  _encodings_cnt;
 			TableRows		& _res;
-			finder::Patterns& _patterns;
 			FilePath		& _input_file;
-			int				&_context_bytes;
 			std::string      _keywords_file;
 
-			LGCB(TableRows& res, finder::Patterns& patterns, FilePath& input_file, size_t encodings_cnt, int& context_bytes, std::string const& keywords_file)
+			LGCB(TableRows& res, FilePath& input_file, std::string const& keywords_file)
 				: _res{ res }
-				, _patterns{ patterns }
-				, _input_file{ input_file } 
-				, _encodings_cnt{ encodings_cnt }
-				, _context_bytes(context_bytes)
+				, _input_file{ input_file }
 				, _keywords_file(keywords_file)
 			{}
 
-			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
-				using namespace		finder;
-				PatternDef const  &	pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
+			void operator()(
+				finder::MemoryRegion const& region,
+				const LG_SearchHit* const hit,
+				const LG_PatternInfo* info,
+				std::string const& context) override
+			{
+				using namespace	finder;
 
 				auto row = make_table_row();
-				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-				row[FLD_OFFSET_END] = UNSIGNED_BIGINT(_start + end);
-				row[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
+				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + hit->Start);
+				row[FLD_OFFSET_END] = UNSIGNED_BIGINT(_start + hit->End);
+				row[FLD_ENCODINGS] = info->EncodingChain;
 				row[FLD_INPUT_FILE] = _input_file.string();
-				row[FLD_KEYWORD] = pat_def._pattern;
+				row[FLD_KEYWORD] = info->Pattern;
 				row[FLD_KEYWORDS_FILE] = _keywords_file;
-				row[FLD_INDEX] = INTEGER(keyword_index + 1);
-
-				{
-					// generate context
-					auto total_len = region.end() - region.begin();
-					std::ostringstream context;
-					if (_context_bytes) {
-						auto ctxb = (start > _context_bytes) ? start - _context_bytes : 0;
-						auto ctxl = (end - ctxb) + _context_bytes;
-						if (ctxb + ctxl > total_len)
-							ctxl = total_len - ctxb;
-						context << std::hex << std::setfill('0');
-						auto pb = reinterpret_cast<unsigned char const*>(region.begin());
-						for (auto i = ctxb; i < ctxb + ctxl; i++) {
-							if (!context.str().empty()) {
-								if ((i - ctxb) % 8 == 0)
-									context << ' ';
-								context << " ";
-							}
-							bool color = (i >= start && i < end);
-							context << std::hex << std::uppercase << std::setw(2) << static_cast<unsigned>(pb[i]);
-						}
-						context << "  " << std::dec;
-						for (auto i = ctxb; i < ctxb + ctxl; i++) {
-							bool color = (i >= start && i < end);
-							context << static_cast<char>(isgraph(pb[i]) ? pb[i] : '.');
-						}
-					}
-
-					row[FLD_CONTEXT] = context.str();
-				}
+				row[FLD_INDEX] = INTEGER(info->UserIndex);
+				row[FLD_CONTEXT] = context;
 
 				_res.push_back(row);
 
 				//LOG(INFO) << "Row: '" << to_string(*row) << "'";
 			}
-		} lightgrep_callback{ res, patterns, input_file, encodings.size(), context_bytes, keywords_file_str };
+		} lightgrep_callback{ res, input_file, keywords_file_enc };
 
-		auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
+		auto ram_callback = [&](unsigned long long start, void* data, DWORD bytes) -> bool {
 			lightgrep_callback._start = start;
 
-			if ((lightgrep_callback._err = lg->search(finder::MemoryRegion(static_cast<char*>(data), static_cast<char*>(data) + bytes), 0, lightgrep_callback))) {
+			if ((lightgrep_callback._err = lg->search(
+					finder::MemoryRegion(static_cast<char*>(data), static_cast<char*>(data) + bytes),
+					0,
+					lightgrep_callback,
+					context_bytes)))
+			{
 				LOG(ERROR) << (*lightgrep_callback._err);
 				return false;
 			}

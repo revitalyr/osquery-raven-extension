@@ -278,18 +278,22 @@ osquery::Status WindowsEventsHistory::call(const osquery::PluginRequest & reques
 
 			auto cb = [&lg](std::string const& s) -> bool {
 
-				bool res = false;
+				bool matched = false;
 
 				struct LGCB : public finder::Callback {
-					bool& _res;
-					LGCB(bool& res)
-						: _res(res)
+					bool& _matched;
+					LGCB(bool& matched)
+						: _matched(matched)
 					{}
-					void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
+					void operator()(finder::MemoryRegion const& region,
+						const LG_SearchHit* const hit,
+						const LG_PatternInfo* info,
+						std::string const& context) override
+					{
 						//LOG(INFO) << keyword_index << " matched at " << start;
-						_res = true;
+						_matched = true;
 					}
-				} lg_cb(res);
+				} lg_cb(matched);
 
 				auto ret = lg->search(finder::MemoryRegion(s.data(), s.data() + s.length()), 0, lg_cb);
 				if (ret) {
@@ -297,7 +301,7 @@ osquery::Status WindowsEventsHistory::call(const osquery::PluginRequest & reques
 					return false;
 				}
 
-				return res;
+				return matched;
 			};
 
 			res = std::move(get_logs_from(source, keyword, cb));
