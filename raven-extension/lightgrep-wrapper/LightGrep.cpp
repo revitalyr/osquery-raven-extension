@@ -46,7 +46,7 @@ namespace finder {
 			uint32_t label = 0;
 			LG_Error* err = 0;
 			LG_HFSM fsm = lg_create_fsm(0);
-			destroy_guard fsm_guard = [&fsm]() { lg_destroy_fsm(fsm); };
+			destroy_guard fsm_guard( [&fsm]() { lg_destroy_fsm(fsm); } );
 
 			for (auto const& pd : patterns) {
 
@@ -56,7 +56,7 @@ namespace finder {
 				opt.UnicodeMode = false;
 
 				auto hPattern = lg_create_pattern();
-				destroy_guard pattern_guard = [&hPattern]() { lg_destroy_pattern(hPattern); };
+				destroy_guard pattern_guard( [&hPattern]() { lg_destroy_pattern(hPattern); } );
 				if (!lg_parse_pattern(hPattern, pd._pattern.c_str(), &opt, &err)) {
 					if (err) {
 						errors = ErrorInfo::append(errors, ErrorInfo::create(err->Message));
@@ -96,7 +96,7 @@ namespace finder {
 			uint32_t label = 0;
 			LG_Error* err = 0;
 			LG_HFSM fsm = lg_create_fsm(0);
-			destroy_guard fsm_guard = [&fsm]() { lg_destroy_fsm(fsm); };
+			destroy_guard fsm_guard( [&fsm]() { lg_destroy_fsm(fsm); } );
 			const char* defEncoding[] = { "UTF-8" };
 			LG_KeyOptions defOpts{ /*FixedString*/ 0, /*CaseInsensitive*/ 0, /*UnicodeMode*/0 };
 
@@ -167,9 +167,9 @@ namespace finder {
 			const char* utf8 = nullptr;
 			const LG_PatternInfo* info = lg_pattern_info(const_cast<ProgramHandle*>(self._prog), hit->KeywordIndex);
 			auto decoder(lg_create_decoder());
-			destroy_guard decoder_guard = [&decoder]() {
+			destroy_guard decoder_guard([&decoder]() {
 				lg_destroy_decoder(decoder);
-			};
+			});
 
 			lg_hit_context(
 				decoder,
