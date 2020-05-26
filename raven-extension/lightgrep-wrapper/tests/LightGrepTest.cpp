@@ -39,8 +39,8 @@ LightGrepTest::CallbackImpl::CallbackImpl(Patterns const& patterns)
 	: _patterns{ patterns }
 { }
 
-void LightGrepTest::CallbackImpl::operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) {
-	_hits.push_back({start, end, keyword_index});
+void LightGrepTest::CallbackImpl::operator()(MemoryRegion const& region, const LG_SearchHit* const hit, const LG_PatternInfo* info, std::string const& context) {
+	_hits.push_back(*hit);
 	//++_hit_count.at(keyword_index);
 	//AnsiString	text{ region.begin() + start, region.begin() + end };
 	//std::clog	<< "_hit_count[" << encoding(keyword_index) 

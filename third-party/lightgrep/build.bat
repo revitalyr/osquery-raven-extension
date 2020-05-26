@@ -1,7 +1,7 @@
 @echo off
 
-set COMMIT=3eed03a5b6698a09f5d08e2b686d9d03d96fa4c2
-set URL=https://github.com/strozfriedberg/liblightgrep.git
+set COMMIT=ed42d6c0094a9dd120c976fe272666e4166ae914
+set URL=https://github.com/strozfriedberg/lightgrep.git
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
@@ -28,9 +28,6 @@ IF %ERRORLEVEL% neq 0 (exit -1)
 
 pushd lightgrep
 git checkout %COMMIT%
-
-patch -p1 < ../vectorfamily.patch
-IF %ERRORLEVEL% neq 0 (exit 1)
 
 pushd src\lib
 bison -o re_grammar.cpp re_grammar.ypp

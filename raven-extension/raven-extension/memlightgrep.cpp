@@ -1,6 +1,7 @@
 #include "stdafx.h"
 
 #include <osquery/tables.h>
+#include <osquery/utils/base64.h>
 
 #include <osquery/sdk/sdk.h>
 #include <osquery/filesystem/filesystem.h>
@@ -11,6 +12,8 @@
 #include <boost/thread.hpp>
 #include <boost/process.hpp>
 #include <boost/algorithm/string/join.hpp>
+#include <boost/algorithm/string/split.hpp>
+#include <boost/algorithm/string/classification.hpp>
 
 #include "memlightgrep.h"
 #include "res_extract.h"
@@ -22,6 +25,11 @@
 
 using namespace osquery;
 using boost::system::error_code;
+
+EXTENSION_FLAG(uint32,
+			lg_context_bytes,
+			5,
+			"Number of context bytes to dump around matched keyword");
 
 namespace {
 #ifdef DUMP_PROCESS
@@ -186,12 +194,14 @@ TableColumns LightgrepMem::columns() const {
 	gNotifier.notify("LightgrepMem::columns");
 #endif
 	return {
-		std::make_tuple(FLD_OFFSET,		UNSIGNED_BIGINT_TYPE,	ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_KEYWORD,	TEXT_TYPE,				ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_CONTEXT,	TEXT_TYPE,				ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_INPUT_FILE,	TEXT_TYPE,				ColumnOptions::ADDITIONAL),
-		std::make_tuple(FLD_ENCODINGS,	TEXT_TYPE,				ColumnOptions::ADDITIONAL),
-		std::make_tuple(FLD_HITS,		INTEGER_TYPE,			ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_OFFSET,			UNSIGNED_BIGINT_TYPE,	ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_OFFSET_END,		UNSIGNED_BIGINT_TYPE,	ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_KEYWORD,		TEXT_TYPE,				ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_INDEX,			INTEGER_TYPE,			ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_CONTEXT,		TEXT_TYPE,				ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_INPUT_FILE,		TEXT_TYPE,				ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_ENCODINGS,		TEXT_TYPE,				ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_KEYWORDS_FILE,	TEXT_TYPE,				ColumnOptions::DEFAULT | ColumnOptions::ADDITIONAL),
 	};
 }
 
@@ -215,16 +225,23 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 
 	try {
 		auto const			  &	keywords{ context.constraints[FLD_KEYWORD] };
+		auto const			  &	keywords_file{ context.constraints[FLD_KEYWORDS_FILE] };
 		FilePath				input_file;
-		finder::Patterns		patterns;
 		finder::LightGrepPtr	lg(finder::create());
 
 		if (!lg)
 			return Status(Error::create_instance, "LightgrepMem: could not create lightgrep instance");
 
-		LOG(INFO) << "keywords: '" << to_string(keywords) << "'";
-		if (!keywords.exists())
-			return Status(Error::no_constraints, "LightgrepMem: there are no any text to search");
+		if (!keywords.exists() && !keywords_file.exists())
+			return Status(Error::no_constraints, "LightgrepMem: there are no any text to search (keywords or keywords_file required fields)");
+
+		if (keywords.exists() && keywords_file.exists())
+			return Status(Error::no_constraints, "LightgrepMem: only one of keywords OR keywords_file fields");
+
+		if (keywords.exists())
+			LOG(INFO) << "keywords: '" << to_string(keywords) << "'";
+		else
+			LOG(INFO) << "keywords_file: '" << to_string(keywords_file) << "'";
 
 		for (auto const& constraint : context.constraints[FLD_INPUT_FILE].getAll(EQUALS)) {
 			input_file = constraint;
@@ -236,21 +253,39 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 			encodings.push_back(encoding);
 		}
 
-		if (encodings.empty())
-			encodings.push_back("UTF-8");
+		std::string keywords_file_enc, keywords_file_str;
+		if (keywords.exists()) {
+			if (encodings.empty())
+				encodings.push_back("UTF-8");
+			LOG(INFO) << "encodings: '" << to_string(encodings) << "'";
 
-		LOG(INFO) << "encodings: '" << to_string(encodings) << "'";
-
-		for (auto const& keyword : keywords.getAll(EQUALS)) {
-			patterns.emplace_back(finder::PatternDef{ keyword, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+			finder::Patterns patterns;
+			for (auto const& keyword : keywords.getAll(EQUALS)) {
+				patterns.emplace_back(finder::PatternDef{ keyword, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
+			}
+			if (patterns.size() == 0) {
+				return Status(Error::no_patterns, "LightgrepMem: patterns are empty");
+			}
+			if (auto err = lg->setup(patterns, finder::Automaton::DFA)) {
+				return Status(Error::setup_failed, "LightgrepMem: " + *err);
+			}
+		} else {
+			for (auto const& f : keywords_file.getAll(EQUALS)) {
+				keywords_file_enc = f;
+				auto k = base64::decode(f);
+				if (k.length()) {
+					keywords_file_str = k;
+				}
+			}
+			if (keywords_file_str.empty()) {
+				return Status(Error::no_patterns, "LightgrepMem: keywords_file are empty");
+			}
+			if (auto err = lg->setup(keywords_file_str, finder::Automaton::DFA)) {
+				return Status(Error::setup_failed, "LightgrepMem: " + *err);
+			}
 		}
 
-		if (patterns.size() == 0)
-			return Status(Error::no_patterns, "LightgrepMem: patterns are empty");
-
-		if (auto err = lg->setup(patterns, finder::Automaton::DFA)) {
-			return Status(Error::setup_failed, "LightgrepMem: " + *err);
-		}
+		int context_bytes = osquery::Flag::getInt32Value("lg_context_bytes");
 
 #if defined(__linux__) && !defined(DUMP_PROCESS)
 		if (input_file.empty()) {
@@ -266,40 +301,49 @@ Status LightgrepMem::call(const PluginRequest& request, PluginResponse& response
 		struct LGCB : public finder::Callback {
 			UINT64			  _start = 0;
 			ErrorInfo::Ptr	  _err;
-			size_t			  _encodings_cnt;
 			TableRows		& _res;
-			finder::Patterns& _patterns;
 			FilePath		& _input_file;
+			std::string      _keywords_file;
 
-			LGCB(TableRows& res, finder::Patterns& patterns, FilePath& input_file, size_t encodings_cnt)
+			LGCB(TableRows& res, FilePath& input_file, std::string const& keywords_file)
 				: _res{ res }
-				, _patterns{ patterns }
-				, _input_file{ input_file } 
-				, _encodings_cnt{ encodings_cnt }
+				, _input_file{ input_file }
+				, _keywords_file(keywords_file)
 			{}
 
-			void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
-				using namespace		finder;
-				PatternDef const  &	pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
+			void operator()(
+				finder::MemoryRegion const& region,
+				const LG_SearchHit* const hit,
+				const LG_PatternInfo* info,
+				std::string const& context) override
+			{
+				using namespace	finder;
 
 				auto row = make_table_row();
-				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + start);
-				row[FLD_CONTEXT] = raven_utils_ns::hexdump(reinterpret_cast<char const *>(region.begin()) + start, end - start, _start + start);
-				row[FLD_ENCODINGS] = pat_def._encodings[keyword_index % _encodings_cnt];
+				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + hit->Start);
+				row[FLD_OFFSET_END] = UNSIGNED_BIGINT(_start + hit->End);
+				row[FLD_ENCODINGS] = info->EncodingChain;
 				row[FLD_INPUT_FILE] = _input_file.string();
-				row[FLD_HITS] = INTEGER(_res.size() + 1);
-				row[FLD_KEYWORD] = pat_def._pattern;
+				row[FLD_KEYWORD] = info->Pattern;
+				row[FLD_KEYWORDS_FILE] = _keywords_file;
+				row[FLD_INDEX] = INTEGER(info->UserIndex);
+				row[FLD_CONTEXT] = context;
 
 				_res.push_back(row);
 
 				//LOG(INFO) << "Row: '" << to_string(*row) << "'";
 			}
-		} lightgrep_callback{ res, patterns, input_file, encodings.size() };
+		} lightgrep_callback{ res, input_file, keywords_file_enc };
 
-		auto ram_callback = [&lg, &lightgrep_callback](unsigned long long start, void* data, DWORD bytes) -> bool {
+		auto ram_callback = [&](unsigned long long start, void* data, DWORD bytes) -> bool {
 			lightgrep_callback._start = start;
 
-			if ((lightgrep_callback._err = lg->search(finder::MemoryRegion(static_cast<char*>(data), static_cast<char*>(data) + bytes), 0, lightgrep_callback))) {
+			if ((lightgrep_callback._err = lg->search(
+					finder::MemoryRegion(static_cast<char*>(data), static_cast<char*>(data) + bytes),
+					0,
+					lightgrep_callback,
+					context_bytes)))
+			{
 				LOG(ERROR) << (*lightgrep_callback._err);
 				return false;
 			}

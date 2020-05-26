@@ -43,7 +43,7 @@ struct LightGrepTest : public ::testing::TestWithParam<TestParams> {
 		Hits			_hits;
 
 						CallbackImpl(Patterns const& patterns);
-		void			operator()(MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override;
+		void			operator()(MemoryRegion const& region, const LG_SearchHit* const hit, const LG_PatternInfo* info, std::string const& context) override;
 	};
 
 	struct TearDownGuard {

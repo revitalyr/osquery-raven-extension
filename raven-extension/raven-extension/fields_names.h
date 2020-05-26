@@ -1,15 +1,17 @@
 ﻿//fields_names.h
 #pragma once
 
-constexpr char const	FLD_OFFSET[]	{ "offset" };
-constexpr char const	FLD_KEYWORD[]	{ "keyword" };
-constexpr char const	FLD_CONTEXT[]	{ "context" };
-constexpr char const	FLD_INPUT_FILE[]{ "input_file" };
-constexpr char const	FLD_ENCODINGS[]	{ "encodings" };
-constexpr char const	FLD_HITS[]		{ "hits" };
+constexpr char const	FLD_OFFSET[]		{ "offset" };
+constexpr char const	FLD_OFFSET_END[]	{ "offset_end" };
+constexpr char const	FLD_KEYWORD[]		{ "keyword" };
+constexpr char const	FLD_KEYWORDS_FILE[]	{ "keywords_file" };
+constexpr char const	FLD_INDEX[]			{ "index" };
+constexpr char const	FLD_CONTEXT[]		{ "context" };
+constexpr char const	FLD_INPUT_FILE[]	{ "input_file" };
+constexpr char const	FLD_ENCODINGS[]		{ "encodings" };
 
-constexpr char const	FLD_FILE[]		{ "file" };
-constexpr char const	FLD_FILENAME[]	{ "fn" };
+constexpr char const	FLD_FILE[]			{ "file" };
+constexpr char const	FLD_FILENAME[]		{ "fn" };
 
 // windows_events_history table
 constexpr char const	FLD_DATETIME[]		{ "datetime" };

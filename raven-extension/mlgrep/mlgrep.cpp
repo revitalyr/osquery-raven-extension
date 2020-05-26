@@ -229,62 +229,20 @@ int main(int argc, char* argv[])
 			, _context_bytes(context_bytes)
 		{}
 
-		void operator()(finder::MemoryRegion const& region, uint64_t start, uint64_t end, uint32_t keyword_index) override {
+		void operator()(finder::MemoryRegion const& region, const LG_SearchHit* const hit, const LG_PatternInfo* info, std::string const& context) override {
 			using namespace finder;
-			PatternDef const& pat_def{ _patterns.at(keyword_index / _encodings_cnt) };
 
-            std::cout
-                << "0x" << std::setw(16) << std::hex << std::setfill('0') << _start + start
-                << " " << std::setfill(' ')
-                << std::setw(8) << pat_def._encodings[keyword_index % _encodings_cnt]
-                << " "
-                << std::setw(2) << std::dec << keyword_index / _encodings_cnt + 1
-                << " "
-                << pat_def._pattern;
-
-#if defined (__linux__) || defined(__APPLE__)
-            auto set_color= [](bool reset) -> std::string {
-                if (reset) return "\033[0;m";
-                return "\033[1;32m";
-			};
-#elif defined(_WIN32)
-			auto set_color = [](bool reset) -> std::string {
-				auto k = reset
-					? FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE
-					: FOREGROUND_GREEN | FOREGROUND_INTENSITY;
-				SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), k);
-				return "";
-			};
-#else
-			auto set_color = [](bool reset) -> std::string {
-				return "";
-			};
-#endif
+			std::cout
+				<< "0x" << std::setw(16) << std::hex << std::setfill('0') << _start + hit->Start
+				<< " " << std::setfill(' ')
+				<< std::setw(8) << info->EncodingChain
+				<< " "
+				<< std::setw(2) << std::dec << info->UserIndex
+				<< " "
+				<< info->Pattern;
 
             if (_context_bytes) {
-                auto region_size = region.end() - region.begin();
-                auto ctxb = (start > _context_bytes) ? start - _context_bytes : 0;
-                auto ctxl = (end-ctxb) + _context_bytes;
-                if (ctxb + ctxl > region_size)
-                    ctxl = region_size - ctxb;
-                std::cout << std::hex << std::setfill('0');
-                auto pb = reinterpret_cast<unsigned char const*>(region.begin());
-                for (auto i = ctxb; i < ctxb + ctxl; i++) {
-                    if ((i-ctxb) % 8 == 0)
-                        std::cout << ' ';
-					std::cout << " ";
-					bool color = (i >= start && i < end);
-					if (color) set_color(false);
-					std::cout << std::hex << std::uppercase << std::setw(2) << static_cast<unsigned>(pb[i]);
-					if (color) set_color(true);
-                }
-                std::cout << "   " << std::dec;
-                for (auto i = ctxb; i < ctxb + ctxl; i++) {
-					bool color = (i >= start && i < end);
-					if (color) set_color(false);
-			        std::cout << static_cast<char>(isgraph(pb[i]) ? pb[i] : '.');
-					if (color) set_color(true);
-                }
+				std::cout << context;
             }
             std::endl(std::cout);
 		}
