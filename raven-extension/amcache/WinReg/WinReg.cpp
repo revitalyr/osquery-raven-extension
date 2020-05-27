@@ -223,12 +223,10 @@ std::wstring RegKey::GetStringValue(const std::wstring& valueName) const
 
     // Get the size of the result string
     DWORD dataSize = 0; // size of data, in bytes
-    const DWORD flags = RRF_RT_REG_SZ;
-    LONG retCode = ::RegGetValueW(
+    LONG retCode = ::RegQueryValueEx(
         m_hKey,
-        nullptr,    // no subkey
         valueName.c_str(),
-        flags,
+        nullptr,
         nullptr,    // type not required
         nullptr,    // output buffer not needed now
         &dataSize
@@ -243,19 +241,20 @@ std::wstring RegKey::GetStringValue(const std::wstring& valueName) const
     // we have to convert the size from bytes to wchar_ts for wstring::resize.
     std::wstring result(dataSize / sizeof(wchar_t), L' ');
 
-    // Call RegGetValue for the second time to read the string's content
-    retCode = ::RegGetValueW(
-        m_hKey,
-        nullptr,    // no subkey
-        valueName.c_str(),
-        flags,
-        nullptr,    // type not required
-        &result[0], // output buffer
-        &dataSize
-    );
-    if (retCode != ERROR_SUCCESS)
-    {
-        throw RegException(retCode, "Cannot get string value: RegGetValueW failed.");
+    if (dataSize > sizeof(wchar_t)) {
+        // Call RegGetValue for the second time to read the string's content
+        retCode = ::RegQueryValueEx(
+            m_hKey,
+            valueName.c_str(),
+            nullptr,
+            nullptr,    // type not required
+            LPBYTE (&result[0]), // output buffer
+            &dataSize
+        );
+        if (retCode != ERROR_SUCCESS)
+        {
+            throw RegException(retCode, "Cannot get string value: RegGetValueW failed.");
+        }
     }
 
     // Remove the NUL terminator scribbled by RegGetValue from the wstring
