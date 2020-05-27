@@ -75,7 +75,7 @@ namespace {
 
     template <typename A>
     inline typename std::enable_if <std::is_array<A>::value, DWORD>::type
-        array_size(const A&) {
+    array_size(const A&) {
         return std::extent<A>::value;
     }
 
@@ -128,23 +128,36 @@ namespace {
 }
 
 using namespace winreg;
+
+inline WideString   get_value(RegKey const& key, WideString const & val_name, DWORD val_type) {
+    switch (val_type) {
+        case REG_SZ:                    [[fallthrough]];
+        case REG_EXPAND_SZ:             return key.GetStringValue(val_name);
+        case REG_DWORD_LITTLE_ENDIAN:   return std::to_wstring(key.GetDwordValue(val_name));
+    }
+    
+    return L"Type=" + std::to_wstring(val_type);
+}
+
 void    dump(RegKey const& parent, WideString const& subkey, size_t level, size_t max_keys = 10) {
     RegKey      sub(parent.Get(), subkey);
     WideString  offs(level * 2, L' ');
     size_t      cnt{ 0 };
 
-    std::wcout << subkey << std::endl;
-
     for (auto const& subsub : sub.EnumSubKeys()) {
+        if (cnt == 0)
+            std::wcout << offs << L"subkey: " << subkey << std::endl;
+
         std::wcout << offs << subsub << std::endl;
         for (auto const& val : sub.EnumValues()) {
-            std::wcout << offs << L" " << val.first << L": " << val.second << std::endl;
+            std::wcout << offs << L" " << val.first << L": '" 
+                        << get_value (sub, val.first, val.second) << L"'" << std::endl;
         }
 
-        if (++cnt > max_keys)
+        if ((level > 1) && (++cnt > max_keys))
             break;
 
-        dump(sub, subsub, level + 1);
+        dump(sub, subsub, level + 1, max_keys);
     }
 
     std::wcout << std::endl;
@@ -162,7 +175,7 @@ int main() {
 
         std::wcout << "root's subkeys" << std::endl;
         for (auto const& subkey : root.EnumSubKeys()) {
-            dump(root, subkey, 1);
+            dump(root, subkey, 1, 3);
         }
     }
 
