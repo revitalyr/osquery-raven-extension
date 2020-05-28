@@ -144,20 +144,22 @@ void    dump(RegKey const& parent, WideString const& subkey, size_t level, size_
     WideString  offs(level * 2, L' ');
     size_t      cnt{ 0 };
 
-    for (auto const& subsub : sub.EnumSubKeys()) {
+    for (auto const& subkey_name : sub.EnumSubKeys()) {
         if (cnt == 0)
             std::wcout << offs << L"subkey: " << subkey << std::endl;
 
-        std::wcout << offs << subsub << std::endl;
-        for (auto const& val : sub.EnumValues()) {
+        std::wcout << offs << subkey_name << std::endl;
+        RegKey  subkey(sub.Get(), subkey_name);
+
+        for (auto const& val : subkey.EnumValues()) {
             std::wcout << offs << L" " << val.first << L": '" 
-                        << get_value (sub, val.first, val.second) << L"'" << std::endl;
+                        << get_value (subkey, val.first, val.second) << L"'" << std::endl;
         }
 
         if ((level > 1) && (++cnt > max_keys))
             break;
 
-        dump(sub, subsub, level + 1, max_keys);
+        dump(sub, subkey_name, level + 1, max_keys);
     }
 
     std::wcout << std::endl;
@@ -166,17 +168,36 @@ void    dump(RegKey const& parent, WideString const& subkey, size_t level, size_
 int main() {
     HKEY        h_key;
 
-    if (auto status = RegLoadKeyEx(&h_key, "")) {
-        std::cerr << status_2_string("NtLoadKeyEx", status);
-        return 3;
-    }
-    else {
-        RegKey  root(h_key);
-
-        std::wcout << "root's subkeys" << std::endl;
-        for (auto const& subkey : root.EnumSubKeys()) {
-            dump(root, subkey, 1, 3);
+    try {
+        if (auto status = RegLoadKeyEx(&h_key, "")) {
+            std::cerr << status_2_string("NtLoadKeyEx", status);
+            return 1;
         }
+        else {
+            WideString  key{ L"Root\\InventoryApplication" };
+            WideString  val{ L"BundleManifestPath" };
+            RegKey      root{ h_key };
+            RegKey      app{ root.Get(), key };
+
+            for (auto const& subkey_name : app.EnumSubKeys()) {
+                RegKey  subkey(app.Get(), subkey_name);
+
+                std::wcout << std::endl << subkey_name << std::endl;
+                for (auto const& val : subkey.EnumValues()) {
+                    std::wcout << L"  " << val.first << L": '"
+                        << get_value(subkey, val.first, val.second) << L"'" << std::endl;
+                }
+            }
+
+            //std::wcout << "root's subkeys" << std::endl;
+            //for (auto const& subkey : root.EnumSubKeys()) {
+            //    dump(root, subkey, 1, 3);
+            //}
+        }
+    }
+    catch (std::exception const& ex) {
+        std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
+        return 2;
     }
 
     return 0;
