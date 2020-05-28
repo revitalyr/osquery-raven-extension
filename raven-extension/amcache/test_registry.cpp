@@ -36,6 +36,9 @@ int main(int argc, char* argv[]) {
     int         ret_code = 3;
     std::vector<std::string>    keys{ "", 
                                       "Root\\InventoryApplicationFile", "Root\\InventoryApplication", 
+                                      "Root\\InventoryApplicationShortcut", "Root\\InventoryDevicePnp",
+                                      "Root\\InventoryDriverBinary", "Root\\InventoryDeviceContainer",
+                                      "Root\\InventoryDriverPackage",
                                       "Root\\File", "Root\\Programs" //Older version AmCache.hve files
                                     };
 
