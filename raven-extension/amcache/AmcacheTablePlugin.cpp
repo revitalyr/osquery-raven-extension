@@ -2,12 +2,12 @@
 #include "AmcacheTablePlugin.h"
 
 #include <osquery/sql/dynamic_table_row.h>
+#include <osquery/registry_factory.h>
+
 #include <winternl.h>
 
 #include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
-
-#include "base_types.h"
 
 namespace {
         //https://github.com/processhacker/processhacker/blob/master/phnt/include/ntregapi.h
@@ -85,7 +85,7 @@ namespace {
     }
 
     NTSTATUS    RegLoadKeyEx(HKEY               * h_key,
-                             AnsiString const   & key = "",
+                             AnsiString const   & key = "Root",
                              fs::path const     & path = R"(C:\WINDOWS\appcompat\Programs\Amcache.hve)") {
         auto	            NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
         HANDLE              keyHandle;
@@ -114,35 +114,98 @@ namespace {
 
 }
 
-using namespace osquery;
+namespace osquery {
 
-Status AmcacheTablePlugin::fill_columns() {
-    throw std::logic_error("AmcacheTablePlugin::fill_columns is not implemented");
-}
+    namespace tables {
+        AnsiStringArray AmcacheTablePlugin::columns_names() {
+            throw std::logic_error("AmcacheTablePlugin::columns_names is not implemented");
+        }
 
-Status AmcacheTablePlugin::setUp() {
-    HKEY  h_key;
+        Status AmcacheTablePlugin::fill_columns() {
+            if (_columns.size() == 0) {
+                for (auto const& name : columns_names()) {
+                    _columns.push_back(std::make_tuple(name, TEXT_TYPE, ColumnOptions::DEFAULT));
+                }
+            }
 
-    if (auto status = RegLoadKeyEx(&h_key)) {
-        return Status(status, status_2_string("RegLoadKeyEx", status));
+            return Status(Status::success());
+        }
+
+        AmcacheTablePlugin::AmcacheTablePlugin(AnsiString const& table_name)
+            : _table_name{ ansi_2_wide(table_name) }
+        {
+            HKEY  h_key;
+
+            if (auto status = RegLoadKeyEx(&h_key)) {
+                throw std::runtime_error(status_2_string("RegLoadKeyEx", status));
+            }
+
+            _reg_key = winreg::RegKey(h_key);
+            fill_columns();
+        }
+
+        TableColumns AmcacheTablePlugin::columns() const {
+            const_cast<AmcacheTablePlugin&>(*this).fill_columns();
+            return _columns;
+        }
+
+        TableRows AmcacheTablePlugin::generate(QueryContext& request) {
+            winreg::RegKey  key{ _reg_key.Get(), _table_name };
+            TableRows       results;
+
+
+            for (auto const& subkey_name : key.EnumSubKeys()) {
+                winreg::RegKey  subkey(key.Get(), subkey_name);
+                auto            r = make_table_row();
+
+                for (auto const& val : subkey.EnumValues()) {
+                    r[wide_2_ansi(val.first)] = wide_2_ansi(subkey.GetStringValue(val.first));
+                }
+
+                results.push_back(std::move(r));
+            }
+
+            return results;
+        }
+
+        static AnsiStringArray InventoryApplicationFileNames{
+            "ProgramId",
+            "ProgramInstanceId",
+            "Name",
+            "Version",
+            "Publisher",
+            "Language",
+            "Source",
+            "Type",
+            "StoreAppType",
+            "MsiPackageCode",
+            "MsiProductCode",
+            "HiddenArp",
+            "InboxModernApp",
+            "OSVersionAtInstallTime",
+            "InstallDate",
+            "PackageFullName",
+            "ManifestPath",
+            "BundleManifestPath",
+            "RootDirPath",
+            "UninstallString",
+            "RegistryKeyPath",
+        };
+
     }
 
-    _reg_key = winreg::RegKey(h_key);
+    #define AMCACHE_TABLE( table_name )  \
+            struct table_name  : public tables::AmcacheTablePlugin { \
+                                table_name() : tables::AmcacheTablePlugin(#table_name) {} \
+                AnsiStringArray columns_names() { return tables::table_name##Names; } \
+            }; \
+            REGISTER(table_name, "table", #table_name);
 
-    return fill_columns();
-}
-
-TableColumns AmcacheTablePlugin::columns() const {
-    return _columns;
-}
-
-TableRows AmcacheTablePlugin::generate(QueryContext& request) {
-    TableRows results;
-
-    auto r = make_table_row();
-    r["example_text"] = "example";
-    r["example_integer"] = INTEGER(1);
-
-    results.push_back(std::move(r));
-    return results;
+    AMCACHE_TABLE(InventoryApplicationFile);
+    //AMCACHE_TABLE(InventoryApplication);
+    //AMCACHE_TABLE(InventoryApplicationShortcut);
+    //AMCACHE_TABLE(InventoryDevicePnp);
+    //AMCACHE_TABLE(InventoryDriverBinary);
+    //AMCACHE_TABLE(InventoryDeviceContainer);
+    //AMCACHE_TABLE(InventoryDriverPackage);
 }
