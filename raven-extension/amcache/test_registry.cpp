@@ -1,15 +1,15 @@
 //test_registry.cpp
 #include <iostream>
 
-#include <osquery/tables/system/windows/registry.h>
-#include <osquery/utils/conversions/join.h>
-#include <osquery/registry_factory.h>
-#include <osquery/tables.h>
+#include <osquery/registry_interface.h>
+#include <osquery/sql.h>
+
+#include "AmcacheTablePlugin.h"
 
 using namespace osquery;
 using AnsiString = std::string;
 
-const std::string kTestKey = "HKEY_APPLICATION_HIVE";
+const AnsiString kTestKey = "HKEY_APPLICATION_HIVE";
 
 void dump(AnsiString const &key, QueryData const &data, size_t max_rows = 20) {
     size_t      no = 0;
@@ -32,34 +32,34 @@ void dump(AnsiString const &key, QueryData const &data, size_t max_rows = 20) {
 }
 
 int main(int argc, char* argv[]) {
-    QueryData   data;
-    int         ret_code = 3;
-    std::vector<std::string>    keys{ "", 
-                                      "Root\\InventoryApplicationFile", "Root\\InventoryApplication", 
-                                      "Root\\InventoryApplicationShortcut", "Root\\InventoryDevicePnp",
-                                      "Root\\InventoryDriverBinary", "Root\\InventoryDeviceContainer",
-                                      "Root\\InventoryDriverPackage",
-                                      "Root\\File", "Root\\Programs" //Older version AmCache.hve files
+    QueryData       data;
+    int             ret_code = 3;
+    AnsiStringArray keys{ "InventoryApplicationFile", "InventoryApplication", "InventoryApplicationShortcut",
+                                      "InventoryDevicePnp", "InventoryDriverBinary", "InventoryDeviceContainer",
+                                      "InventoryDriverPackage",
+                                      "File", "Programs" //Older version AmCache.hve files
                                     };
+    try {
+        registryAndPluginInit();
 
-//    RegistryFactory::get().add("table", std::make_shared<TablePlugin>());
+        for (auto const& key : keys) {
+            AnsiString  cmd{ "select * from " + key };
+            SQL         sql{ cmd };
 
-    for (auto const& key : keys) {
-        AnsiString  key_path = kTestKey + "\\" + key;
-
-        if (auto status = tables::queryKey(key_path, data)) {
-            dump(kTestKey, data);
+            if (sql.ok()) {
+                dump(key, sql.rows());
+            }
+            else {
+                std::cerr << key << " failure: " << sql.getMessageString() << std::endl;
+            }
         }
-        else
-            std::cerr << key_path << " failure: " << status.getMessage() << std::endl;
+
+        ret_code = 0;
+    }
+    catch (std::exception const& ex) {
+        std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
     }
 
-/*    if (auto status = tables::queryMultipleRegistryKeys(regexes, "", data)) {
-        dump(osquery::join(regexes, ", "), data);
-    }
-    else
-        std::cerr << "Failure: " << status.getMessage() << std::endl;
-*/
 
     return ret_code;
 }
