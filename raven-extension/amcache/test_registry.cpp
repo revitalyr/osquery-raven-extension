@@ -3,6 +3,7 @@
 
 #include <osquery/registry_interface.h>
 #include <osquery/sql.h>
+#include <osquery/sql/sqlite_util.h>
 
 #include "AmcacheTablePlugin.h"
 
@@ -11,7 +12,7 @@ using AnsiString = std::string;
 
 const AnsiString kTestKey = "HKEY_APPLICATION_HIVE";
 
-void dump(AnsiString const &key, QueryData const &data, size_t max_rows = 20) {
+void dump(AnsiString const &key, QueryData const &data, size_t max_rows = 10) {
     size_t      no = 0;
 
     std::cout << key << ":" << std::endl;
@@ -28,7 +29,7 @@ void dump(AnsiString const &key, QueryData const &data, size_t max_rows = 20) {
             break;
         }
     }
-    std::cout << std::endl;
+    std::cout << "===================================" << std::endl;
 }
 
 int main(int argc, char* argv[]) {
@@ -41,6 +42,7 @@ int main(int argc, char* argv[]) {
                                     };
     try {
         registryAndPluginInit();
+        SQLiteDBManager::get()->init();
 
         for (auto const& key : keys) {
             AnsiString  cmd{ "select * from " + key };
