@@ -23,12 +23,10 @@ namespace osquery::tables {
         osquery::TableColumns   _columns;
         WideString              _table_name;
     protected:
-        virtual AnsiStringArray columns_names() = 0;
-        osquery::Status         fill_columns();
         osquery::TableColumns   columns() const override;
         osquery::TableRows      generate(osquery::QueryContext& request) override;
     public:
-                                AmcacheTablePlugin(AnsiString const & table_name);
+                                AmcacheTablePlugin(AnsiString const& table_name);
     };
 }
 

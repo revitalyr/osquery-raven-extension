@@ -85,7 +85,7 @@ namespace {
     }
 
     NTSTATUS    RegLoadKeyEx(HKEY               * h_key,
-                             AnsiString const   & key = "Root",
+                             AnsiString const   & key = "",
                              fs::path const     & path = R"(C:\WINDOWS\appcompat\Programs\Amcache.hve)") {
         auto	            NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
         HANDLE              keyHandle;
@@ -117,19 +117,6 @@ namespace {
 namespace osquery {
 
     namespace tables {
-        AnsiStringArray AmcacheTablePlugin::columns_names() {
-            throw std::logic_error("AmcacheTablePlugin::columns_names is not implemented");
-        }
-
-        Status AmcacheTablePlugin::fill_columns() {
-            if (_columns.size() == 0) {
-                for (auto const& name : columns_names()) {
-                    _columns.push_back(std::make_tuple(name, TEXT_TYPE, ColumnOptions::DEFAULT));
-                }
-            }
-
-            return Status(Status::success());
-        }
 
         AmcacheTablePlugin::AmcacheTablePlugin(AnsiString const& table_name)
             : _table_name{ ansi_2_wide(table_name) }
@@ -141,16 +128,50 @@ namespace osquery {
             }
 
             _reg_key = winreg::RegKey(h_key);
-            fill_columns();
+
+            WideString      key_name{ L"Root\\" + _table_name };
+            winreg::RegKey  key{ _reg_key.Get(), key_name };
+            DWORD           subKeyCount = 0;
+            DWORD           maxSubKeyNameLen = 0;
+            LONG            retCode = ::RegQueryInfoKeyW(   key.Get(),
+                                                            nullptr,    // no user-defined class
+                                                            nullptr,    // no user-defined class size
+                                                            nullptr,    // reserved
+                                                            &subKeyCount,
+                                                            &maxSubKeyNameLen,
+                                                            nullptr,    // no subkey class length
+                                                            nullptr,    // no value count
+                                                            nullptr,    // no value name max length
+                                                            nullptr,    // no max value length
+                                                            nullptr,    // no security descriptor
+                                                            nullptr     // no last write time
+                                                        );
+            if (retCode != ERROR_SUCCESS) 
+                throw winreg::RegException(retCode, "RegQueryInfoKeyW failed");
+
+            if (subKeyCount > 0) {
+                auto            nameBuffer = std::make_unique<wchar_t[]>(++maxSubKeyNameLen);
+                DWORD           subKeyNameLen = maxSubKeyNameLen;
+
+                retCode = ::RegEnumKeyExW(key.Get(), 0, nameBuffer.get(), &subKeyNameLen, nullptr, nullptr, nullptr, nullptr);
+                if (retCode != ERROR_SUCCESS)
+                    throw winreg::RegException(retCode, "Cannot enumerate subkeys: RegEnumKeyExW failed.");
+
+                WideString      subkey_name{ nameBuffer.get(), subKeyNameLen };
+                winreg::RegKey  subkey(key.Get(), subkey_name);
+                
+                for (auto const& name : subkey.EnumValues())
+                    _columns.push_back(std::make_tuple(wide_2_ansi(name.first), TEXT_TYPE, ColumnOptions::DEFAULT));
+            }
         }
 
         TableColumns AmcacheTablePlugin::columns() const {
-            const_cast<AmcacheTablePlugin&>(*this).fill_columns();
             return _columns;
         }
 
         TableRows AmcacheTablePlugin::generate(QueryContext& request) {
-            winreg::RegKey  key{ _reg_key.Get(), _table_name };
+            WideString      key_name{ L"Root\\" + _table_name };
+            winreg::RegKey  key{ _reg_key.Get(), key_name };
             TableRows       results;
 
 
@@ -167,45 +188,20 @@ namespace osquery {
 
             return results;
         }
-
-        static AnsiStringArray InventoryApplicationFileNames{
-            "ProgramId",
-            "ProgramInstanceId",
-            "Name",
-            "Version",
-            "Publisher",
-            "Language",
-            "Source",
-            "Type",
-            "StoreAppType",
-            "MsiPackageCode",
-            "MsiProductCode",
-            "HiddenArp",
-            "InboxModernApp",
-            "OSVersionAtInstallTime",
-            "InstallDate",
-            "PackageFullName",
-            "ManifestPath",
-            "BundleManifestPath",
-            "RootDirPath",
-            "UninstallString",
-            "RegistryKeyPath",
-        };
-
     }
 
     #define AMCACHE_TABLE( table_name )  \
             struct table_name  : public tables::AmcacheTablePlugin { \
-                                table_name() : tables::AmcacheTablePlugin(#table_name) {} \
-                AnsiStringArray columns_names() { return tables::table_name##Names; } \
+                                table_name() \
+                                    : tables::AmcacheTablePlugin(#table_name) {} \
             }; \
             REGISTER(table_name, "table", #table_name);
 
     AMCACHE_TABLE(InventoryApplicationFile);
-    //AMCACHE_TABLE(InventoryApplication);
-    //AMCACHE_TABLE(InventoryApplicationShortcut);
-    //AMCACHE_TABLE(InventoryDevicePnp);
-    //AMCACHE_TABLE(InventoryDriverBinary);
-    //AMCACHE_TABLE(InventoryDeviceContainer);
-    //AMCACHE_TABLE(InventoryDriverPackage);
+    AMCACHE_TABLE(InventoryApplication);
+    AMCACHE_TABLE(InventoryApplicationShortcut);
+    AMCACHE_TABLE(InventoryDevicePnp);
+    AMCACHE_TABLE(InventoryDriverBinary);
+    AMCACHE_TABLE(InventoryDeviceContainer);
+    AMCACHE_TABLE(InventoryDriverPackage);
 }
