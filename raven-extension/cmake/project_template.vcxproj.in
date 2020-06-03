@@ -110,6 +110,8 @@
       <temp_boost_include       Include="@(BOOST_INC_ITEMS->'$(BOOST_INC_PREFIX)%(filename)$(BOOST_INC_SUFFIX)')" />
       <boost_include_paths      Include="@(temp_boost_include->Replace(' ', '/'))" />
     </ItemGroup>
+    <!--
     <Message Text="boost_include_paths: @(boost_include_paths)" Importance="High" />
+    -->
   </Target>
 </Project>
