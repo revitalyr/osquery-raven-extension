@@ -51,12 +51,23 @@ namespace {
     using	    NtLoadKeyEx_t = decltype(NtLoadKeyEx);
     using	    boost::dll::load_mode::search_system_folders;
 
-    WideString  ansi_2_wide(AnsiString const& s) {
+    inline WideString  ansi_2_wide(AnsiString const& s) {
         return boost::locale::conv::utf_to_utf<wchar_t>(s);
     }
 
-    AnsiString  wide_2_ansi(WideString const& s) {
+    inline AnsiString  wide_2_ansi(WideString const& s) {
         return boost::locale::conv::utf_to_utf<char>(s);
+    }
+
+    inline AnsiString   get_value(winreg::RegKey const& key, std::pair<std::wstring, DWORD> const & val_def) {
+        switch (val_def.second) {
+            case REG_SZ: [[fallthrough]];
+            case REG_EXPAND_SZ:             return wide_2_ansi(key.GetStringValue(val_def.first));
+            case REG_DWORD_LITTLE_ENDIAN:   return std::to_string(key.GetDwordValue(val_def.first));
+            case REG_QWORD:                 return std::to_string(key.GetQwordValue(val_def.first));
+        }
+
+        return "???Type=" + std::to_string(val_def.second);
     }
 
     template <typename A>
@@ -160,8 +171,22 @@ namespace osquery {
                 WideString      subkey_name{ nameBuffer.get(), subKeyNameLen };
                 winreg::RegKey  subkey(key.Get(), subkey_name);
                 
-                for (auto const& name : subkey.EnumValues())
-                    _columns.push_back(std::make_tuple(wide_2_ansi(name.first), TEXT_TYPE, ColumnOptions::DEFAULT));
+                _columns.push_back(std::make_tuple(AnsiString("KeyName"), TEXT_TYPE, ColumnOptions::DEFAULT));
+
+                for (auto const& val : subkey.EnumValues()) {
+                    auto        type = (  (val.second == REG_EXPAND_SZ) || (val.second == REG_SZ)
+                                        ? TEXT_TYPE
+                                        : val.second == REG_DWORD_LITTLE_ENDIAN
+                                        ? INTEGER_TYPE
+                                        : val.second == REG_QWORD
+                                        ? BIGINT_TYPE
+                                        : UNKNOWN_TYPE);
+
+                    if (type == UNKNOWN_TYPE)
+                        throw std::runtime_error("AmcacheTablePlugin('" + table_name + "') unexpected value type: " + std::to_string(val.second));
+
+                    _columns.push_back(std::make_tuple(wide_2_ansi(val.first), type, ColumnOptions::DEFAULT));
+                }
             }
         }
 
@@ -179,8 +204,10 @@ namespace osquery {
                 winreg::RegKey  subkey(key.Get(), subkey_name);
                 auto            r = make_table_row();
 
+                r["KeyName"] = wide_2_ansi(subkey_name);
+
                 for (auto const& val : subkey.EnumValues()) {
-                    r[wide_2_ansi(val.first)] = wide_2_ansi(subkey.GetStringValue(val.first));
+                    r[wide_2_ansi(val.first)] = get_value(subkey, val);
                 }
 
                 results.push_back(std::move(r));
