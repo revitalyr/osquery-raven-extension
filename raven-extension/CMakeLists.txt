@@ -4,13 +4,31 @@ cmake_policy(SET CMP0091 NEW)
 project( lightgrep_mem_extension )
 
 set(OSQUERY_CONFIG "")
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
-set(OSQUERY_DIR ${PROJECT_SOURCE_DIR}/../osquery/osquery_trunc)
-set(3RDPARTY_DIR ${PROJECT_SOURCE_DIR}/../third-party)
-set(OSQUERY_OUTDIR ${OSQUERY_DIR}/build)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/${CMAKE_CFG_INTDIR})
 
 set(GROUP_START "")
 set(GROUP_END "")
+
+function(set_env_or_default VAR DEF_VALUE)
+  if(NOT DEFINED ${VAR})
+    if(DEFINED ENV{${VAR}})
+      set(${VAR} $ENV{${VAR}} PARENT_SCOPE)
+    else()
+      set(${VAR} ${DEF_VALUE} PARENT_SCOPE)
+    endif()
+  endif()
+endfunction()
+
+set_env_or_default( RAVEN_BIN_DIR  ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} )
+set_env_or_default( 3RDPARTY_DIR   ${PROJECT_SOURCE_DIR}/../third-party)
+set_env_or_default( OSQUERY_DIR    ${PROJECT_SOURCE_DIR}/../osquery/osquery_trunc)
+set_env_or_default( LIGHTGREP_DIR  ${3RDPARTY_DIR}/lightgrep)
+set_env_or_default( OSQUERY_OUTDIR ${OSQUERY_DIR}/build)
+
+include(${OSQUERY_DIR}/cmake/globals.cmake)
+include(${OSQUERY_DIR}/cmake/flags.cmake)
+
+set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/cmake)
 
 if (WIN32)
   set(OS windows)
@@ -34,14 +52,12 @@ link_directories(
 )
 
 if (WIN32)
-  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
-  set(CMAKE_CXX_FLAGS "/EHsc")
   add_compile_definitions(
     OSQUERY_BUILD_PLATFORM=windows
     OSQUERY_BUILD_DISTRO=windows10
     _CRT_SECURE_NO_WARNINGS
     _WIN32_WINNT=0x0601
-	WIN32
+    WIN32
     RAPIDJSON_HAS_STDSTRING=1
   )
 
@@ -53,16 +69,7 @@ if (WIN32)
     ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/include
   )
 
-  get_filename_component(BOOST_DIR_ABS
-                       "${OSQUERY_DIR}/libraries/cmake/source/boost/src/libs"
-                       ABSOLUTE)
-
-  execute_process(
-    COMMAND cmd /c "${PROJECT_SOURCE_DIR}/collect_osquery_boost_dirs.bat" "${BOOST_DIR_ABS}"
-    OUTPUT_VARIABLE BOOST_DIRS
-  )
-
-  include_directories(${BOOST_DIRS})
+  include("generate_project")
 
 elseif(UNIX)
 
@@ -102,9 +109,6 @@ add_compile_definitions(
   OSQUERY_BUILD_SDK_VERSION=4.1.2
   BOOST_ALL_NO_LIB
   BOOST_CONFIG_SUPPRESS_OUTDATED_MESSAGE
-  $<$<CONFIG:RelWithDebInfo>:TRACE_TO_PIPE>
-  $<$<CONFIG:Debug>:TRACE_TO_PIPE>
-  $<$<CONFIG:MinSizeRel>:TRACE_TO_PIPE>
 )
 
 add_subdirectory( common )

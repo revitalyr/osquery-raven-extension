@@ -42,9 +42,10 @@ cmake --build . --config Release -j10
 
 rem collect libs
 pushd osquery
-mkdir .lib
-for /r . %%i in (*.lib) do (move %%~i .lib)
+mkdir .lib\Release
+for /r . %%i in (*.lib) do (move %%~i .lib\Release)
 popd
+
 popd
 popd
 
