@@ -223,7 +223,7 @@ std::wstring RegKey::GetStringValue(const std::wstring& valueName) const
 
     // Get the size of the result string
     DWORD dataSize = 0; // size of data, in bytes
-    LONG retCode = ::RegQueryValueEx(
+    LONG retCode = ::RegQueryValueExW(
         m_hKey,
         valueName.c_str(),
         nullptr,
@@ -243,7 +243,7 @@ std::wstring RegKey::GetStringValue(const std::wstring& valueName) const
 
     if (dataSize > sizeof(wchar_t)) {
         // Call RegGetValue for the second time to read the string's content
-        retCode = ::RegQueryValueEx(
+        retCode = ::RegQueryValueExW(
             m_hKey,
             valueName.c_str(),
             nullptr,
