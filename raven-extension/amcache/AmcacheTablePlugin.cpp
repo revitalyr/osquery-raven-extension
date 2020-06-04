@@ -127,6 +127,21 @@ namespace {
 
 namespace osquery {
 
+    inline ColumnType  reg_to_col_type(DWORD reg_type) {
+        ColumnType type{ ((reg_type == REG_EXPAND_SZ) || (reg_type == REG_SZ)
+                        ? TEXT_TYPE
+                        : reg_type == REG_DWORD_LITTLE_ENDIAN
+                        ? INTEGER_TYPE
+                        : reg_type == REG_QWORD
+                        ? BIGINT_TYPE
+                        : UNKNOWN_TYPE) };
+
+        if (type == UNKNOWN_TYPE)
+            throw std::runtime_error("AmcacheTablePlugin: unexpected value type: " + std::to_string(reg_type));
+
+        return type;
+    }
+
     namespace tables {
 
         AmcacheTablePlugin::AmcacheTablePlugin(AnsiString const& table_name)
@@ -160,6 +175,9 @@ namespace osquery {
             if (retCode != ERROR_SUCCESS) 
                 throw winreg::RegException(retCode, "RegQueryInfoKeyW failed");
 
+            for (auto val : key.EnumValues()) 
+                add_column(val.first, val.second);
+
             if (subKeyCount > 0) {
                 auto            nameBuffer = std::make_unique<wchar_t[]>(++maxSubKeyNameLen);
                 DWORD           subKeyNameLen = maxSubKeyNameLen;
@@ -171,23 +189,24 @@ namespace osquery {
                 WideString      subkey_name{ nameBuffer.get(), subKeyNameLen };
                 winreg::RegKey  subkey(key.Get(), subkey_name);
                 
-                _columns.push_back(std::make_tuple(AnsiString("KeyName"), TEXT_TYPE, ColumnOptions::DEFAULT));
-
-                for (auto const& val : subkey.EnumValues()) {
-                    auto        type = (  (val.second == REG_EXPAND_SZ) || (val.second == REG_SZ)
-                                        ? TEXT_TYPE
-                                        : val.second == REG_DWORD_LITTLE_ENDIAN
-                                        ? INTEGER_TYPE
-                                        : val.second == REG_QWORD
-                                        ? BIGINT_TYPE
-                                        : UNKNOWN_TYPE);
-
-                    if (type == UNKNOWN_TYPE)
-                        throw std::runtime_error("AmcacheTablePlugin('" + table_name + "') unexpected value type: " + std::to_string(val.second));
-
-                    _columns.push_back(std::make_tuple(wide_2_ansi(val.first), type, ColumnOptions::DEFAULT));
-                }
+                for (auto const& val : subkey.EnumValues()) 
+                    add_column(val.first, val.second);
             }
+
+            if(!_columns.empty())
+                add_column(L"KeyName", REG_SZ);
+        }
+
+        void AmcacheTablePlugin::add_column(WideString const& name, DWORD reg_type) {
+            AnsiString  col_name{ wide_2_ansi(name) };
+            for (auto col : _columns) {
+                if (std::get<0>(col) == col_name)
+                    return;
+            }
+
+            _columns.push_back(std::make_tuple(col_name,
+                               reg_to_col_type(reg_type),
+                               ColumnOptions::DEFAULT));
         }
 
         TableColumns AmcacheTablePlugin::columns() const {
@@ -199,10 +218,13 @@ namespace osquery {
             winreg::RegKey  key{ _reg_key.Get(), key_name };
             TableRows       results;
 
-
             for (auto const& subkey_name : key.EnumSubKeys()) {
                 winreg::RegKey  subkey(key.Get(), subkey_name);
                 auto            r = make_table_row();
+
+                for (auto const& val : key.EnumValues()) {
+                    r[wide_2_ansi(val.first)] = get_value(key, val);
+                }
 
                 r["KeyName"] = wide_2_ansi(subkey_name);
 
