@@ -23,6 +23,7 @@ namespace osquery::tables {
         osquery::TableColumns   _columns;
         WideString              _table_name;
     protected:
+        void                    add_column(WideString const& name, DWORD reg_type);
         osquery::TableColumns   columns() const override;
         osquery::TableRows      generate(osquery::QueryContext& request) override;
     public:
