@@ -1,18 +1,118 @@
 //test_registry.cpp
 #include <iostream>
 
+#include <boost/process/detail/traits/wchar_t.hpp>  //https://stackoverflow.com/questions/58147787/boostprocessenv-broken-on-ubuntu-19-04
+#include <boost/process/env.hpp>
+#include <boost/algorithm/string.hpp>
+
 #include <osquery/registry_interface.h>
 #include <osquery/sql.h>
 #include <osquery/sql/sqlite_util.h>
 
 #include "AmcacheTablePlugin.h"
 
+namespace {
+    char const  ENV_DATA_DIR[]{ "DATA_DIR" };
+}
+
+//https://raw.githubusercontent.com/tikonen/blog/master/boostcsvreader/reader.cpp
+#include <boost/regex.hpp>
+
+// used to split the file in lines
+const boost::regex linesregx("\\r\\n|\\n\\r|\\n|\\r");
+
+// used to split each line to tokens, assuming ',' as column separator
+const boost::regex fieldsregx(",(?=(?:[^\"]*\"[^\"]*\")*(?![^\"]*\"))");
+const boost::regex dateregx(R"((\d{4})-(\d{2})-(\d{2}))");
+
+using Table = std::vector<AnsiStringArray>;
+
+Table parse(AnsiString const& data, size_t row_cnt) {
+    using namespace boost;
+    Table                       result;
+    size_t                      row_no{ 0 };
+
+    // iterator splits data to lines
+    sregex_token_iterator       li(data.begin(), data.end(), linesregx, -1);
+    sregex_token_iterator       end;
+
+    while (li != end) {
+        AnsiString              line = li->str();
+        ++li;
+
+        // Split line to tokens
+        sregex_token_iterator   ti(line.begin(), line.end(), fieldsregx, -1);
+        sregex_token_iterator   end2;
+        AnsiStringArray         row;
+
+        while (ti != end2) {
+            AnsiString          token = ti->str();
+            smatch              x_date_res;
+            ++ti;
+            trim_if(token, [](char c) { return c == '"'; });
+            ireplace_first(token, "false", "0");
+            ireplace_first(token, "true", "1");
+
+            if (regex_search(token, x_date_res, dateregx)) {
+                AnsiString      month = x_date_res[2];
+                AnsiString      day = x_date_res[3];
+                trim_left_if(month, [](char c) { return c == '0'; });
+                trim_left_if(day, [](char c) { return c == '0'; });
+                token = x_date_res[1] + "-" + month + "-" + day;
+            }
+            row.push_back(token);
+        }
+        if (line.back() == ',') {
+            // last character was a separator
+            row.push_back("");
+        }
+        result.push_back(row);
+
+        if (++row_no > row_cnt)
+            break;
+    }
+
+    return result;
+}
+
+//------------------------------
 using namespace osquery;
-using AnsiString = std::string;
 
-const AnsiString kTestKey = "HKEY_APPLICATION_HIVE";
+inline AnsiString plural(AnsiString const& s) {
+    using namespace boost;
+    if (ends_with(s, "y"))
+        return erase_last_copy(s, "y") + "ies";
 
-void dump(AnsiString const &key, QueryData const &data, size_t max_rows = 10) {
+    return s + "s";
+}
+
+void compare(Table const& external, QueryData const& data) {
+    using               NamedVal = std::pair<const std::string, osquery::RowData>;
+    auto                find_name{ [](AnsiString const & name, QueryData::value_type const& row) -> NamedVal {
+                                                for (auto it : row)
+                                                    if (boost::iequals(it.first, name))
+                                                        return it;
+                                                return NamedVal();
+                                            } };
+    auto const        & names{ external[0] };
+
+    for (auto i{ 0 }; i < data.size(); ++i) {
+        auto const    & external_row{ external[i + 1] };
+        auto const    & row{ data[i] };
+
+        for (auto j{ 0 }; j < external_row.size(); ++j) {
+            auto const& name{ names[j] };
+
+            if (auto it{ find_name(name, row) }; it == NamedVal())
+                std::cerr << "'" << name << "' not found\n";
+            else
+                if(external_row[j] != it.second)
+                    std::cerr << "'" << name << "': external '" << external_row[j] << "' != '" << it.second << "'\n";
+        }
+    }
+}
+
+void dump(AnsiString const &key, QueryData const &data) {
     size_t      no = 0;
 
     std::cout << key << ":" << std::endl;
@@ -23,33 +123,47 @@ void dump(AnsiString const &key, QueryData const &data, size_t max_rows = 10) {
             std::cout << field.first << "='" << field.second << "', ";
         }
         std::cout << std::endl;
-
-        if (++no > max_rows) {
-            std::cout << "..." << data.size() - no << " rows" << std::endl;
-            break;
-        }
     }
     std::cout << "===================================" << std::endl;
 }
 
 int main(int argc, char* argv[]) {
+    using namespace boost;
     QueryData       data;
     int             ret_code = 3;
-    AnsiStringArray keys{ "InventoryApplicationFile", "InventoryApplication", "InventoryApplicationShortcut",
-                                      "InventoryDevicePnp", "InventoryDriverBinary", "InventoryDeviceContainer",
-                                      "InventoryDriverPackage",
-                                      "File", "Programs" //Older version AmCache.hve files
-                                    };
+    AnsiStringArray keys{   "ApplicationFile", "Application", "ApplicationShortcut",
+                            "DevicePnp", "DriverBinary", "DeviceContainer", "DriverPackage",
+                        };
+    auto            env = this_process::environment();
+    FilePath        data_dir{ env[ENV_DATA_DIR].to_string() };
+    auto            row_cnt{ 5 };
+
     try {
         registryAndPluginInit();
         SQLiteDBManager::get()->init();
 
+        if (data_dir.empty())
+            throw std::runtime_error(AnsiString("not found environment variable ") + ENV_DATA_DIR);
+
         for (auto const& key : keys) {
-            AnsiString  cmd{ "select * from " + key };
+            AnsiString  cmd{ "select * from Inventory" + key + " limit " + std::to_string(row_cnt) + ";" };
             SQL         sql{ cmd };
 
             if (sql.ok()) {
-                dump(key, sql.rows());
+                AnsiString  tail{ "_Amcache_" + plural(key) + ".csv" };
+                
+                dump(cmd, sql.rows());
+                for (auto const& file : fs::directory_iterator(data_dir)) {
+                    FilePath const    & path{ file.path() };
+
+                    if (ends_with(path.string(), tail)) {
+                        fs::ifstream    inp{ path };
+                        AnsiString      data(fs::file_size(path), 0);
+
+                        inp.read(&data[0], data.length());
+                        compare(parse(data, row_cnt), sql.rows());
+                    }
+                }
             }
             else {
                 std::cerr << key << " failure: " << sql.getMessageString() << std::endl;
