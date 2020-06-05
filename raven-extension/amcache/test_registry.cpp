@@ -3,6 +3,7 @@
 
 #include <boost/process/detail/traits/wchar_t.hpp>  //https://stackoverflow.com/questions/58147787/boostprocessenv-broken-on-ubuntu-19-04
 #include <boost/process/env.hpp>
+#include <boost/process.hpp>
 #include <boost/algorithm/string.hpp>
 
 #include <osquery/registry_interface.h>
@@ -10,9 +11,10 @@
 #include <osquery/sql/sqlite_util.h>
 
 #include "AmcacheTablePlugin.h"
+#include "TempFiles.h"
 
 namespace {
-    char const  ENV_DATA_DIR[]{ "DATA_DIR" };
+    char const  ENV_TEST_DIR[]{ "TEST_DIR" };
 }
 
 //https://raw.githubusercontent.com/tikonen/blog/master/boostcsvreader/reader.cpp
@@ -129,21 +131,29 @@ void dump(AnsiString const &key, QueryData const &data) {
 
 int main(int argc, char* argv[]) {
     using namespace boost;
+    namespace       bp = boost::process;
     QueryData       data;
     int             ret_code = 3;
     AnsiStringArray keys{   "ApplicationFile", "Application", "ApplicationShortcut",
                             "DevicePnp", "DriverBinary", "DeviceContainer", "DriverPackage",
                         };
     auto            env = this_process::environment();
-    FilePath        data_dir{ env[ENV_DATA_DIR].to_string() };
+    FilePath        test_dir{ env[ENV_TEST_DIR].to_string() };
     auto            row_cnt{ 5 };
 
+    if (test_dir.empty()) {
+        std::cerr << "not found environment variable '" << ENV_TEST_DIR << "'\n";
+        return ret_code;
+    }
+
     try {
+        TempDir::Ptr  data_dir{ TempDir::create("test_reg") };
+        int           res = bp::system(bp::exe = test_dir / "AmcacheParser.exe",
+                                       bp::args = { "-f", "%windir%/appcompat/Programs/Amcache.hve",
+                                                    "--csv", data_dir->path().string() });
+
         registryAndPluginInit();
         SQLiteDBManager::get()->init();
-
-        if (data_dir.empty())
-            throw std::runtime_error(AnsiString("not found environment variable ") + ENV_DATA_DIR);
 
         for (auto const& key : keys) {
             AnsiString  cmd{ "select * from Inventory" + key + " limit " + std::to_string(row_cnt) + ";" };
@@ -153,7 +163,7 @@ int main(int argc, char* argv[]) {
                 AnsiString  tail{ "_Amcache_" + plural(key) + ".csv" };
                 
                 dump(cmd, sql.rows());
-                for (auto const& file : fs::directory_iterator(data_dir)) {
+                for (auto const& file : fs::directory_iterator(data_dir->path())) {
                     FilePath const    & path{ file.path() };
 
                     if (ends_with(path.string(), tail)) {
@@ -175,7 +185,6 @@ int main(int argc, char* argv[]) {
     catch (std::exception const& ex) {
         std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
     }
-
 
     return ret_code;
 }
