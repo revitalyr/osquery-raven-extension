@@ -131,9 +131,9 @@ namespace osquery {
         ColumnType type{ ((reg_type == REG_EXPAND_SZ) || (reg_type == REG_SZ)
                         ? TEXT_TYPE
                         : reg_type == REG_DWORD_LITTLE_ENDIAN
-                        ? INTEGER_TYPE
-                        : reg_type == REG_QWORD
                         ? BIGINT_TYPE
+                        : reg_type == REG_QWORD
+                        ? UNSIGNED_BIGINT_TYPE
                         : UNKNOWN_TYPE) };
 
         if (type == UNKNOWN_TYPE)
