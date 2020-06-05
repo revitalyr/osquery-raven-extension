@@ -25,7 +25,7 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
 fi
 
 if [[ "$CMD" == "cleanup" ]]; then
-    rm -rf $GTEST.tar.gz $GTEST googletest
+    rm -rf build
     exit 0
 fi
 

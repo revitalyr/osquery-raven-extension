@@ -140,7 +140,7 @@ void RavenMemLightgrepTest::query(AnsiString const& orig_sql, Pointers const& kn
 
 	try {
 		TearDownGuard	teardown_guard(*this);
-		AnsiString		sql(orig_sql.substr(0, orig_sql.length() - 1) + " AND " + FLD_HITS + "<=" + to_string(known.size()) + ';');
+		AnsiString		sql(orig_sql.substr(0, orig_sql.length() - 1) + ';');
 		osquery::Status	st{ _osq_client->query(sql, *result) };
 
 		LOG(INFO) << sql;

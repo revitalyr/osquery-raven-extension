@@ -12,7 +12,7 @@ goto %CMD%
 
 :build
 setlocal enableDelayedExpansion
-for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api bulk_extractor) do (
+for %%x in (icu gtest lightgrep bulk_extractor\be_api bulk_extractor) do (
 	pushd %%x
 	if exist build_all.bat (
 		cmd /c build_all.bat
@@ -28,7 +28,7 @@ for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api bulk_extractor) do (
 exit /b 0
 
 :cleanup
-for %%x in (icu gtest lightgrep tsk bulk_extractor\be_api bulk_extractor) do (
+for %%x in (icu gtest lightgrep bulk_extractor\be_api bulk_extractor) do (
 	pushd %%x
 	if exist build_all.bat (
 		cmd /c build_all.bat cleanup

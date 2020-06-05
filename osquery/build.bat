@@ -2,8 +2,8 @@
 setlocal EnableDelayedExpansion
 
 set URL=https://github.com/osquery/osquery.git
-rem 4.2.0
-set REV=4743cb94207023f76e2b4c3cd702f550d496d585
+rem 4.3.0
+set REV=e5f9a8dd7a8ba8a69a3ab4f93b6842efa4788c33
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
@@ -21,43 +21,31 @@ git clone %URL% -b master osquery_trunc
 
 pushd osquery_trunc
 git checkout %REV%
-dos2unix ..\*.patch
-patch -p1 < ..\issue6107.patch
-patch -p1 < ..\tables.patch
-patch -p1 < ..\rem_lexical_cast.patch
+dos2unix %mypath%\patches\*.patch
+patch -p1 < %mypath%\patches\extend-and-build-boost-icu-tsk.patch
+patch -p1 < %mypath%\patches\tables.patch
+patch -p1 < %mypath%\patches\rem_lexical_cast.patch
+patch -p1 < %mypath%\patches\build-tsk-windows.patch
+patch -p1 < %mypath%\patches\thrift-squelch-output.patch
 
-xcopy /Y /S ..\tools       tools
-xcopy /Y /S ..\mode        mode
-xcopy /Y /S ..\osquery     osquery
-xcopy /Y /S ..\third-party third-party
+mkdir build
+pushd build
+cmake -G "Visual Studio 16 2019" -A x64 ..
 
-pushd third-party\boost
-cmd /c build.bat
-if %ERRORLEVEL% neq 0 (exit 1)
+rem patch tsk
+pushd ..\libraries\cmake\source\sleuthkit
+patch -p1 < %mypath%\patches\tsk_c4703.patch
+patch -p1 < %mypath%\patches\tsk_exfat_times.patch
 popd
 
-pushd third-party\tsk
-cmd /c build.bat
-if %ERRORLEVEL% neq 0 (exit 1)
-popd
+cmake --build . --config Release -j10
 
-mkdir tools\buckconfigs\windows-x86_64\toolchain
-powershell.exe -NoProfile -ExecutionPolicy Bypass tools\generate_buck_config.ps1 -VsInstall '%VS160COMNTOOLS%\..\..\' -VcToolsVersion '' -Python3Path 'C:\Python36\python.exe' -BuckConfigRoot .\tools\buckconfigs\
-if %ERRORLEVEL% neq 0 (exit 1)
-
-buck build @mode/windows-x86_64/release //osquery:osqueryd
-if %ERRORLEVEL% neq 0 (exit 1)
-
-rem collect libs and includes
-pushd buck-out\release\gen
+rem collect libs
+pushd osquery
 mkdir .lib
-find osquery plugins specs third-party/sqlite third-party/tsk -iname *[.]lib -exec mv -i {} .lib ;
-mkdir .include
-xcopy /S /E /H "osquery\core\plugins\plugins#header-mode-symlink-tree-only,headers" .include
-xcopy /S /E /H  "osquery/utils/system/system_utils#headers,windows-x86_64" .include
-xcopy /S /E /H  "osquery/logger/logger#header-mode-symlink-tree-only,headers" .include
+for /r . %%i in (*.lib) do (move %%~i .lib)
 popd
-
+popd
 popd
 
 exit /b 0

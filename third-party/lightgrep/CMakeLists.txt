@@ -46,3 +46,20 @@ endif()
 
 add_library( lightgrep ${srcs} )
 
+add_executable( enc lightgrep/src/enc/encodings.cpp )
+target_link_libraries( enc
+  ${OSQUERY_DIR}/build/libs/src/icu/libthirdparty_icu.a
+  dl
+  rt
+  c++abi
+  unwind
+)
+set(encodings ../lightgrep/include/lightgrep/encodings.h)
+add_custom_command(OUTPUT ${encodings}
+  BYPRODUCTS ${encodings}
+  DEPENDS enc
+  COMMAND enc > ${encodings}
+  VERBATIM
+)
+add_custom_target(encodings_h ALL DEPENDS ${encodings} enc)
+add_dependencies(lightgrep enc encodings_h)

@@ -7,6 +7,7 @@ RUN apt-get update && apt-get install -y \
     wget \
     curl \
     autoconf \
+    autopoint \
     libtool \
     pkg-config \
     bison \
@@ -37,9 +38,9 @@ RUN \
     echo "en_US.UTF-8 UTF-8" > /etc/locale.gen && \
     locale-gen
 # install cmake
-RUN (bash -c "cd /tmp && wget https://github.com/Kitware/CMake/releases/download/v3.16.4/cmake-3.16.4-Linux-x86_64.sh -O cmake.sh && chmod +x ./cmake.sh && ./cmake.sh --skip-license --prefix=/usr/local && rm -f cmake.sh")
+RUN (bash -c "cd /tmp && wget https://github.com/Kitware/CMake/releases/download/v3.17.1/cmake-3.17.1-Linux-x86_64.sh -O cmake.sh && chmod +x ./cmake.sh && ./cmake.sh --skip-license --prefix=/usr/local && rm -f cmake.sh")
 # install osquery-toolchain
-RUN (bash -c "cd /tmp && wget https://github.com/osquery/osquery-toolchain/releases/download/1.0.0/osquery-toolchain-1.0.0.tar.xz -O osquery-toolchain.tar.xz && tar xvf osquery-toolchain.tar.xz -C /usr/local")
+RUN (bash -c "cd /tmp && wget https://github.com/osquery/osquery-toolchain/releases/download/1.1.0/osquery-toolchain-1.1.0-x86_64.tar.xz -O osquery-toolchain.tar.xz && tar xvf osquery-toolchain.tar.xz -C /usr/local")
 USER dev
 ENV HOME /home/dev
 WORKDIR $HOME

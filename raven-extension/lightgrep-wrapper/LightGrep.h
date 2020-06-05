@@ -4,6 +4,8 @@
 #include <boost/shared_ptr.hpp>
 #include <boost/make_shared.hpp>
 
+#include "lightgrep/api.h"
+
 #include "vm_interface.h"
 
 #include "MemoryRegions.h"
@@ -18,13 +20,15 @@ namespace finder {
 	enum class	Automaton		{ NFA, DFA };
 
 	struct Callback	{
-		virtual void	operator() (MemoryRegion const& region, 
-									uint64_t			start, 
-									uint64_t			end, 
-									uint32_t			keyword_index) = 0;
+		virtual void operator() (
+			MemoryRegion const& region,
+			const LG_SearchHit* const hit,
+			const LG_PatternInfo* info,
+			std::string const& context
+		) = 0;
 	};
 
-	struct		PatternDef {
+	struct PatternDef {
 		AnsiString		_pattern;
 		AnsiStringArray	_encodings;
 		PatternKind		_kind;
@@ -39,21 +43,24 @@ namespace finder {
 	class LightGrep {
 		friend LightGrepPtr	boost::make_shared<LightGrep>();
 
-		ProgramPtr		_program;
-		VmPtr			_vm;
+		LG_HPROGRAM _prog;
 
 	private:
-						LightGrep	();
+						 LightGrep	();
 		ErrorInfo::Ptr	search		(MemoryRegion const		& region, 
 									uint64_t				  start_offset,
 									void					* user_data,
 									LG_HITCALLBACK_FN		  callback_fn);
 	public:
-		ErrorInfo::Ptr	setup		(Patterns const			& patterns,
+		~LightGrep();
+		ErrorInfo::Ptr	setup		(Patterns const& patterns,
+									Automaton				  automaton);
+		ErrorInfo::Ptr	setup		(std::string const&	      pattern_list,
 									Automaton				  automaton);
 		ErrorInfo::Ptr	search		(MemoryRegion const		& region,
 									uint64_t				  start_offset,
-									Callback				& callback);
+									Callback				& callback,
+									size_t					  context_bytes = 0);
 	};
 
 	LightGrepPtr		create();

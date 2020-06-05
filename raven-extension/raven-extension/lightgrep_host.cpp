@@ -40,8 +40,7 @@ TableColumns LightgrepHost::columns() const {
 		std::make_tuple(FLD_KEYWORD,	TEXT_TYPE,	ColumnOptions::DEFAULT | ColumnOptions::REQUIRED),
 		std::make_tuple(FLD_OFFSET,		TEXT_TYPE,	ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_CONTEXT,	TEXT_TYPE,	ColumnOptions::DEFAULT),
-		std::make_tuple(FLD_FILENAME,	TEXT_TYPE,	ColumnOptions::DEFAULT), // or ADDITIONAL?
-		std::make_tuple(FLD_HITS,		INTEGER_TYPE,ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_FILENAME,	TEXT_TYPE,	ColumnOptions::DEFAULT)
 	};
 }
 
@@ -252,13 +251,6 @@ TableRows LightgrepHost::generate(QueryContext& request) {
 		auto const& patterns{ request.constraints[FLD_KEYWORD] };
 		FilePath	fld_file;
 
-		finder::LightGrepPtr lg(finder::create());
-
-		if (!lg) {
-			LOG_ERROR("can't load lightgrep instance");
-			return res;
-		}
-
 		if (!patterns.exists()) {
 			LOG_ERROR("there are no any text to search");
 			return res;
@@ -446,7 +438,6 @@ TableRows LightgrepHost::generate(QueryContext& request) {
 				else
 					r[FLD_KEYWORD] = keywords_file;
 				r[FLD_CONTEXT] = to_string(context);
-				r[FLD_HITS] = INTEGER(res.size() + 1);
 				res.push_back(r);
 			});
 		} else {
@@ -503,7 +494,6 @@ TableRows LightgrepHost::generate(QueryContext& request) {
 					if (f.length()) {
 						r[FLD_FILENAME] = boost::locale::conv::utf_to_utf<char>(f);
 					}
-					r[FLD_HITS] = INTEGER(res.size() + 1);
 					res.push_back(r);
 				});
 			} else {
@@ -517,8 +507,8 @@ TableRows LightgrepHost::generate(QueryContext& request) {
 					else
 						r[FLD_KEYWORD] = keywords_file;
 					r[FLD_CONTEXT] = to_string(context);
-					r[FLD_HITS] = INTEGER(res.size() + 1);
-					});
+					res.push_back(r);
+				});
 			}
 		}
 	}

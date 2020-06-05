@@ -1,7 +1,7 @@
 #!/bin/bash
 
-LIGHTGREP=liblightgrep-1.4
-LIGHTGREP_URL=https://github.com/jonstewart/liblightgrep/archive/v1.4.tar.gz
+COMMIT=ed42d6c0094a9dd120c976fe272666e4166ae914
+URL=https://github.com/strozfriedberg/lightgrep.git
 
 if [[ -z $OS ]]; then
     OS=`uname`
@@ -29,14 +29,12 @@ if [ "$CMD" != "build" ] && [ "$CMD" != "cleanup" ]; then
 fi
 
 CXX="$(whereis clang++)"
-CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++"
+CXXFLAGS="-fPIC -std=c++17 -stdlib=libc++"
 
 if [[ "$OS" == "Linux" ]]; then
     OS="lin"
-    WGET='wget -q -O'
 elif [[ "$OS" == "Darwin" ]]; then
     OS="mac"
-    WGET='curl -s -k -L -o'
 else
     echo "Can't detect OS. uname reported $OS."
     exit 1
@@ -46,12 +44,6 @@ if [[ "$CMD" == "cleanup" ]]; then
     rm -rf lightgrep build $LIGHTGREP $LIGHTGREP.tar.gz
     exit 0
 fi
-
-download() {
-    local url=$1
-    local fn=${2:-${1##*/}}
-    $WGET $fn $url
-}
 
 if [[ "$OS" == "lin" ]]; then
     OSQUERY_TOOLCHAIN_SYSROOT=${OSQUERY_TOOLCHAIN_SYSROOT-/usr/local/osquery-toolchain}
@@ -75,10 +67,13 @@ elif [[ "$OS" == "mac" ]]; then
 fi
 
 set -e
-download $LIGHTGREP_URL $LIGHTGREP.tar.gz
-tar -xzf $LIGHTGREP.tar.gz
-rm $LIGHTGREP.tar.gz
-mv $LIGHTGREP lightgrep
+mkdir lightgrep
+pushd lightgrep
+git init
+git remote add origin ${URL}
+git fetch origin ${COMMIT}
+git reset --hard FETCH_HEAD
+popd
 
 build_lightgrep() {
     mkdir build
