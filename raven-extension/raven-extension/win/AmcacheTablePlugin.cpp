@@ -1,4 +1,5 @@
 //AmcacheTablePlugin.cpp
+#include "stdafx.h"
 #include "AmcacheTablePlugin.h"
 
 #include <osquery/sql/dynamic_table_row.h>
@@ -239,6 +240,7 @@ namespace osquery {
         }
     }
 
+/*
     #define AMCACHE_TABLE( table_name )  \
             struct table_name  : public tables::AmcacheTablePlugin { \
                                 table_name() \
@@ -253,4 +255,5 @@ namespace osquery {
     AMCACHE_TABLE(InventoryDriverBinary);
     AMCACHE_TABLE(InventoryDeviceContainer);
     AMCACHE_TABLE(InventoryDriverPackage);
+*/
 }
