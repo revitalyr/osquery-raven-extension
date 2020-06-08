@@ -16,7 +16,10 @@ link_directories(
 
 if (WIN32)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump.cpp
-                                ${CMAKE_CURRENT_SOURCE_DIR}/win/windows_events_history.cpp)
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/windows_events_history.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/AmcacheTablePlugin.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/WinReg.cpp
+  )
 
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/x64/Release
