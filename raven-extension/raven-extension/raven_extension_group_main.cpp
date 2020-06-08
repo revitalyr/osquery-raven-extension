@@ -17,13 +17,30 @@
 
 using namespace osquery;
 
-REGISTER_EXTERNAL(LightgrepMem, "table", "lightgrep_mem");
-REGISTER_EXTERNAL(LightgrepHost, "table", "lightgrep_host");
-REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
+REGISTER_EXTERNAL(LightgrepMem,   "table", "lightgrep_mem");
+REGISTER_EXTERNAL(LightgrepHost,  "table", "lightgrep_host");
+REGISTER_EXTERNAL(QuickHash,      "table", "quick_hash");
 
 #ifdef _WIN32
-#include "windows_events_history.h"
-REGISTER_EXTERNAL(WindowsEventsHistory, "table", "windows_events_history");
+  #include "windows_events_history.h"
+  #include "AmcacheTablePlugin.h"
+
+  REGISTER_EXTERNAL(WindowsEventsHistory, "table", "windows_events_history");
+
+  #define AMCACHE_TABLE( table_name )  \
+          struct table_name  : public tables::AmcacheTablePlugin { \
+                              table_name() \
+                                  : tables::AmcacheTablePlugin(#table_name) {} \
+          }; \
+          REGISTER_EXTERNAL(table_name, "table", #table_name);
+
+  AMCACHE_TABLE(InventoryApplicationFile);
+  AMCACHE_TABLE(InventoryApplication);
+  AMCACHE_TABLE(InventoryApplicationShortcut);
+  AMCACHE_TABLE(InventoryDevicePnp);
+  AMCACHE_TABLE(InventoryDriverBinary);
+  AMCACHE_TABLE(InventoryDeviceContainer);
+  AMCACHE_TABLE(InventoryDriverPackage);
 #endif
 
 void cleanup()
