@@ -2,7 +2,7 @@ file( GLOB lightgrep_wrapper_tests_SOURCES *.cpp )
 file( GLOB lightgrep_wrapper_tests_RES *.rc )
 
 link_directories(
-  ${OSQUERY_OUTDIR}/osquery/.lib
+  ${OSQUERY_OUTDIR}/osquery/.lib/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
@@ -128,7 +128,6 @@ target_link_libraries( lightgrep_wrapper_tests
 if (WIN32)
   add_compile_definitions(
       U_STATIC_IMPLEMENTATION
-      $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
   )
 
   ENABLE_LANGUAGE(RC)
@@ -144,14 +143,8 @@ if (WIN32)
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     gflags_static
     glog
-    Version
-    Crypt32
-    Netapi32
-    wbemuuid
-    bcrypt
-    Wevtapi
-    shlwapi
   )
+  generate_app_project( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_SOURCES} ${lightgrep_wrapper_tests_RES} )
 elseif (UNIX)
   target_link_libraries( lightgrep_wrapper_tests
     bulkextractor

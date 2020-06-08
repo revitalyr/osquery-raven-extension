@@ -1,0 +1,117 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project InitialTargets="GenerateIncludesAndLibs" DefaultTargets="Build" ToolsVersion="16.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>@_guid@</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>@_target@</RootNamespace>
+    <Platform>x64</Platform>
+    <ConfigurationType>@_cfg_type@</ConfigurationType>
+    <RAVEN_BIN_DIR>@_raven_bin_dir@</RAVEN_BIN_DIR>
+    <THIRDPARTY_DIR>@_3rdparty_dir@</THIRDPARTY_DIR>
+    <OSQUERY_DIR>@_osquery_dir@</OSQUERY_DIR>
+  </PropertyGroup>
+
+  <!-- common configuration -->
+  <Import Project="@_common_props@" />
+
+  <!-- *.cpp -->
+  <ItemGroup>
+    <ClCompile Include="@_sources@" />
+  </ItemGroup>
+
+  <!-- *.rc -->
+  <ImportGroup Condition="'@_resources@'!=''">
+    <Import Project="resources.items" />
+  </ImportGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+
+  <!-- generate_project.cmake @<variable>@ substitution -->
+  <ItemDefinitionGroup Label="IncludesAndLibraries">
+    <ClCompile>
+      <PreprocessorDefinitions>
+        @_compile_defs@;
+        %(PreprocessorDefinitions)
+      </PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>
+        @_include_dirs@;
+        %(AdditionalIncludeDirectories)
+      </AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>
+        @_link_dirs@;
+        %(AdditionalLibraryDirectories)
+      </AdditionalLibraryDirectories>
+      <AdditionalDependencies>
+        @_library@;
+        %(AdditionalDependencies)
+      </AdditionalDependencies>
+    </Link>
+    <ResourceCompile>
+      <PreprocessorDefinitions>
+        @_compile_defs@;
+        %(PreprocessorDefinitions)
+      </PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>
+        @_include_dirs@;
+        %(AdditionalIncludeDirectories)
+      </AdditionalIncludeDirectories>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug' Or '$(Configuration)'=='RelWithDebInfo'">
+    <Link>
+      <AdditionalDependencies>
+        %(AdditionalDependencies)
+      </AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release' Or '$(Configuration)'=='MinSizeRel'">
+    <Link>
+      <AdditionalDependencies>
+        %(AdditionalDependencies)
+      </AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <UsingTask TaskName="AmendLibNames" TaskFactory="CodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll" >
+    <ParameterGroup>
+      <Items ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Results ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+          string[]    to_remove = {"-osquerycpp2", "-eventsregistry", "-time", "-env", "-errno", "-datalogger"};
+          var     lst = new List<ITaskItem>();
+
+          foreach(var item in Items) {
+            string  str_item = item.ToString();
+
+            foreach(var s in to_remove)
+              str_item = str_item.Replace(s, "");
+
+            lst.Add(new TaskItem(str_item));
+          }
+
+          Results = lst.ToArray();
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="GenerateIncludesAndLibs" BeforeTargets="Build">
+    <Error Text="The Configuration is not set." Condition="'$(Configuration)' == ''" />
+    <Error Text="The OSQUERY_DIR property must be set by cmake." Condition="'$(OSQUERY_DIR)' == ''" />
+    <ItemGroup>
+      <temp_boost_include       Include="@(BOOST_INC_ITEMS->'$(BOOST_INC_PREFIX)%(filename)$(BOOST_INC_SUFFIX)')" />
+      <boost_include_paths      Include="@(temp_boost_include->Replace(' ', '/'))" />
+    </ItemGroup>
+    <!--
+    <Message Text="boost_include_paths: @(boost_include_paths)" Importance="High" />
+    -->
+  </Target>
+</Project>
