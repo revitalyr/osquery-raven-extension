@@ -41,9 +41,10 @@ if (WIN32)
     OSQUERY_BUILD_DISTRO=windows10
     _CRT_SECURE_NO_WARNINGS
     _WIN32_WINNT=0x0601
-	WIN32
+    WIN32
     RAPIDJSON_HAS_STDSTRING=1
   )
+  add_compile_options("/std:c++latest")
 
   include_directories(
     ${OSQUERY_DIR}/libraries/cmake/source/thrift/src/lib/cpp/src
