@@ -1,3 +1,4 @@
+#include "tests_pch.h"
 #include <cstdio>
 #include <string>
 
@@ -292,7 +293,7 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 
 	TearDownGuard	teardown_guard(*this);
 	AnsiStringArray	patterns{ rand_str(15, 123), rand_str(25, 1234) };
-	AnsiStringArray	encodings{ u8"UTF-16LE", u8"UTF-32BE", u8"UTF-8" };
+	AnsiStringArray	encodings{ "UTF-16LE", "UTF-32BE", "UTF-8" };
 	AnsiString		fn{ ::testing::UnitTest::GetInstance()->current_test_info()->name() };
 	FilePath		file_path{ _mnt_path / fn };
 	Pointers		pointers;

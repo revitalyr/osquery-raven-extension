@@ -181,11 +181,11 @@ void fill_case(	AnsiStringArray const& str_patterns,
 
 struct ParamHelper {
 	ParamHelper() {
-		AnsiStringArray		encodings{ u8"UTF-8", u8"UTF-16LE", u8"ASCII", u8"UTF-32BE" };
-		AnsiStringArray		simple_strings{ u8"123", u8"abc", u8"ABC" };
-		AnsiString			simple_region{ u8"***** 123 abc ABC aBc *****" };
-		AnsiStringArray		regex_strings{ u8R"(\d{3})", u8R"(\D{3})" };
-		AnsiString			regex_region{ u8"***** 123 abc ABC *****" };
+		AnsiStringArray		encodings{ "UTF-8", "UTF-16LE", "ASCII", "UTF-32BE" };
+		AnsiStringArray		simple_strings{ "123", "abc", "ABC" };
+		AnsiString			simple_region{ "***** 123 abc ABC aBc *****" };
+		AnsiStringArray		regex_strings{ R"(\d{3})", R"(\D{3})" };
+		AnsiString			regex_region{ "***** 123 abc ABC *****" };
 		TestParams* dummy;
 
 		try {
