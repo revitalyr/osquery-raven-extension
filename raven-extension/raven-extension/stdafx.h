@@ -1,5 +1,8 @@
 #pragma once
 #ifdef _WIN32
+#   ifndef _HAS_DEPRECATED_RESULT_OF
+#       define _HAS_DEPRECATED_RESULT_OF 1
+#   endif //_HAS_DEPRECATED_RESULT_OF
 #	ifndef WIN32_LEAN_AND_MEAN
 #		define WIN32_LEAN_AND_MEAN             // Exclude rarely-used stuff from Windows headers
 #	endif // !WIN32_LEAN_AND_MEAN
