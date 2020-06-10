@@ -1,4 +1,5 @@
-//test_registry.cpp
+//AmcacheTablePluginTest.cpp
+#include "tests_pch.h"
 #include <iostream>
 
 #include <boost/process/detail/traits/wchar_t.hpp>  //https://stackoverflow.com/questions/58147787/boostprocessenv-broken-on-ubuntu-19-04
@@ -129,11 +130,10 @@ void dump(AnsiString const &key, QueryData const &data) {
     std::cout << "===================================" << std::endl;
 }
 
-int main(int argc, char* argv[]) {
+TEST(AmcacheTablePluginTest, CompareWithAmcacheParser) {
     using namespace boost;
     namespace       bp = boost::process;
     QueryData       data;
-    int             ret_code = 3;
     AnsiStringArray keys{   "ApplicationFile", "Application", "ApplicationShortcut",
                             "DevicePnp", "DriverBinary", "DeviceContainer", "DriverPackage",
                         };
@@ -141,10 +141,7 @@ int main(int argc, char* argv[]) {
     FilePath        test_dir{ env[ENV_TEST_DIR].to_string() };
     auto            row_cnt{ 5 };
 
-    if (test_dir.empty()) {
-        std::cerr << "not found environment variable '" << ENV_TEST_DIR << "'\n";
-        return ret_code;
-    }
+    ASSERT_FALSE(test_dir.empty()) << "not found environment variable '" << ENV_TEST_DIR << "'";
 
     try {
         TempDir::Ptr  data_dir{ TempDir::create("test_reg") };
@@ -159,32 +156,25 @@ int main(int argc, char* argv[]) {
             AnsiString  cmd{ "select * from Inventory" + key + " limit " + std::to_string(row_cnt) + ";" };
             SQL         sql{ cmd };
 
-            if (sql.ok()) {
-                AnsiString  tail{ "_Amcache_" + plural(key) + ".csv" };
-                
-                dump(cmd, sql.rows());
-                for (auto const& file : fs::directory_iterator(data_dir->path())) {
-                    FilePath const    & path{ file.path() };
+            ASSERT_TURE(sql.ok()) << key << " failure: " << sql.getMessageString();
 
-                    if (ends_with(path.string(), tail)) {
-                        fs::ifstream    inp{ path };
-                        AnsiString      data(fs::file_size(path), 0);
+            AnsiString  tail{ "_Amcache_" + plural(key) + ".csv" };
+            
+            dump(cmd, sql.rows());
+            for (auto const& file : fs::directory_iterator(data_dir->path())) {
+                FilePath const    & path{ file.path() };
 
-                        inp.read(&data[0], data.length());
-                        compare(parse(data, row_cnt), sql.rows());
-                    }
+                if (ends_with(path.string(), tail)) {
+                    fs::ifstream    inp{ path };
+                    AnsiString      data(fs::file_size(path), 0);
+
+                    inp.read(&data[0], data.length());
+                    compare(parse(data, row_cnt), sql.rows());
                 }
             }
-            else {
-                std::cerr << key << " failure: " << sql.getMessageString() << std::endl;
-            }
         }
-
-        ret_code = 0;
     }
     catch (std::exception const& ex) {
-        std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
+        FAIL() << typeid(ex).name() << ": " << ex.what();
     }
-
-    return ret_code;
 }
