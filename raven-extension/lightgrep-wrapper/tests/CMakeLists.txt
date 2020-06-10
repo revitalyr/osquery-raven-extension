@@ -16,6 +16,7 @@ link_directories(
 
 if (WIN32)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/WindowsEventsHistoryTest.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/AmcacheTablePluginTest.cpp)
 endif()
 
 set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} )
