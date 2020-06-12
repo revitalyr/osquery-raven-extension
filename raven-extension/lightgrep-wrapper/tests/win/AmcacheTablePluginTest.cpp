@@ -1,6 +1,7 @@
 //AmcacheTablePluginTest.cpp
 #include "tests_pch.h"
 #include <iostream>
+#include <fstream>
 
 #include <boost/process/detail/traits/wchar_t.hpp>  //https://stackoverflow.com/questions/58147787/boostprocessenv-broken-on-ubuntu-19-04
 #include <boost/process/env.hpp>
@@ -13,9 +14,10 @@
 
 #include "AmcacheTablePlugin.h"
 #include "TempFiles.h"
+#include "bin_obj.h"
 
 namespace {
-    char const  ENV_TEST_DIR[]{ "TEST_DIR" };
+    char const  RESOURCE_NAME[]{ "amcacheparser_exe" };
 }
 
 //https://raw.githubusercontent.com/tikonen/blog/master/boostcsvreader/reader.cpp
@@ -130,23 +132,38 @@ void dump(AnsiString const &key, QueryData const &data) {
     std::cout << "===================================" << std::endl;
 }
 
-TEST(AmcacheTablePluginTest, CompareWithAmcacheParser) {
-    using namespace boost;
-    namespace       bp = boost::process;
-    QueryData       data;
-    AnsiStringArray keys{   "ApplicationFile", "Application", "ApplicationShortcut",
-                            "DevicePnp", "DriverBinary", "DeviceContainer", "DriverPackage",
-                        };
-    auto            env = this_process::environment();
-    FilePath        test_dir{ env[ENV_TEST_DIR].to_string() };
-    auto            row_cnt{ 5 };
+TempFile::Ptr   get_amcache_parser(TempDir::Ptr & test_dir) {
+    TempFile::Ptr    parser_path{ test_dir->get_file("AmcacheParser", "exe") };
+    
+    res_to_file(RESOURCE_NAME, [&parser_path](void* buf, size_t size) -> bool {
+                    std::ofstream   file(parser_path->path().string(), std::ios::binary);
+                    if (!file.write(static_cast<char const*>(buf), size)) {
+                        AnsiString  msg{ "Could not extract resource " };
+                        throw std::runtime_error(msg + "'" + RESOURCE_NAME + "' to '" + parser_path->path().string() + "'");
+                    }
+                    return true;
+                });
 
-    ASSERT_FALSE(test_dir.empty()) << "not found environment variable '" << ENV_TEST_DIR << "'";
+    return parser_path;
+}
+
+TEST(AmcacheTablePluginTest, CompareWithAmcacheParser) {
+    using namespace     boost;
+    namespace           bp = boost::process;
+
+    QueryData           data;
+    AnsiStringArray     keys{   "ApplicationFile", "Application", "ApplicationShortcut",
+                                "DevicePnp", "DriverBinary", "DeviceContainer", "DriverPackage",
+                            };
+    auto                env = this_process::environment();
+    auto                row_cnt{ 5 };
 
     try {
-        TempDir::Ptr  data_dir{ TempDir::create("test_reg") };
-        int           res = bp::system(bp::exe = test_dir / "AmcacheParser.exe",
-                                       bp::args = { "-f", "%windir%/appcompat/Programs/Amcache.hve",
+        TempDir::Ptr    test_dir{ TempDir::create("amcache_test") };
+        auto            parser = get_amcache_parser(test_dir);
+        TempDir::Ptr    data_dir{ TempDir::create("test_reg") };
+        int             res = bp::system(bp::exe = parser->path(),
+                                       bp::args = { "-f", env["windir"].to_string() + "/appcompat/Programs/Amcache.hve",
                                                     "--csv", data_dir->path().string() });
 
         registryAndPluginInit();
@@ -156,7 +173,7 @@ TEST(AmcacheTablePluginTest, CompareWithAmcacheParser) {
             AnsiString  cmd{ "select * from Inventory" + key + " limit " + std::to_string(row_cnt) + ";" };
             SQL         sql{ cmd };
 
-            ASSERT_TURE(sql.ok()) << key << " failure: " << sql.getMessageString();
+            ASSERT_TRUE(sql.ok()) << key << " failure: " << sql.getMessageString();
 
             AnsiString  tail{ "_Amcache_" + plural(key) + ".csv" };
             
