@@ -2,6 +2,9 @@
 #define NTSTRSAFE_NO_UNICODE_STRING_FUNCTIONS
 
 #include <Winreg.h>
+#include <ShlObj_core.h>
+
+#include <fstream>
 
 #include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
@@ -46,6 +49,15 @@ using	NtReadFile_fn = boost::function <NtReadFile_t>;
 using	NtOpenFile_fn = boost::function <NtOpenFile_t>;
 using	NtLoadKeyEx_fn = boost::function <NtLoadKeyEx_t>;
 using	NtClose_fn = boost::function <NtClose_t>;
+
+inline WideString  ansi_2_wide(AnsiString const& s) {
+	return boost::locale::conv::utf_to_utf<wchar_t>(s);
+}
+
+inline AnsiString  wide_2_ansi(WideString const& s) {
+	return boost::locale::conv::utf_to_utf<char>(s);
+}
+
 
 
 struct NtFile {
@@ -94,9 +106,17 @@ int main(int argc, char* argv[]) {
 								: LR"(C:\WINDOWS\appcompat\Programs\Amcache.hve)");
 	auto		NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
 
+	if (!IsUserAnAdmin()) {
+		std::cerr << "!IsUserAnAdmin()\n";
+		return ret_code;
+	}
+
 	try {
 		{
-			NtFile	file{ LR"(\??\)" + path };
+//			NtFile	file{ LR"(\??\)" + path };
+			std::wifstream	file{ path };
+			if (!file.is_open())
+				throw std::runtime_error("could not open " + wide_2_ansi(path));
 		}
 
 		HANDLE              keyHandle;
