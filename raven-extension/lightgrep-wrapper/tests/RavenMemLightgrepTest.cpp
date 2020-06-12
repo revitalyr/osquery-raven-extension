@@ -296,7 +296,7 @@ void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& str_patterns,
 TEST_F(RavenMemLightgrepTest, RegExpSearch) {
 	AnsiString		search_area{ R"("My name's Sawyer. 'The Adventures of Huckleberry Finn', published in 1885.)" };
 	AnsiStringArray	patterns{ R"(([A-Za-z]awyer|[A-Za-z]inn)[^a-zA-Z])" };
-	AnsiStringArray	encodings{ u8"UTF-16LE" };
+	AnsiStringArray	encodings{ "UTF-16LE" };
 	Rows			res;
 	Pointers		pointers;
 
@@ -309,7 +309,7 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 
 	TearDownGuard	teardown_guard(*this);
 	AnsiStringArray	patterns{ rand_str(10, 1234567), rand_str(20, 1234567) };
-	AnsiStringArray	encodings{ u8"UTF-16LE", u8"UTF-32BE" };
+	AnsiStringArray	encodings{ "UTF-16LE", "UTF-32BE" };
 	Pointers		pointers;
 
 	start_memkeeper(patterns, encodings, PatternKind::FixedString, CaseSensitive::Yes, join(patterns, " "), Automaton::DFA, &pointers);
