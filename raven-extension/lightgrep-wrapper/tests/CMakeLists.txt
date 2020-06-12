@@ -42,6 +42,7 @@ include_directories(
   ..
   ../../common/include
   ../../raven-extension
+  ../../raven-extension/${OSS}
 
   ${OSQUERY_DIR}
   ${OSQUERY_DIR}/osquery/include
@@ -60,6 +61,7 @@ include_directories(
   ${OSQUERY_DIR}/libraries/cmake/source/rapidjson/src/include
   ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/common
   ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/i18n
+  ${OSQUERY_DIR}/libraries/cmake/source/boost/src/libs/dll/include
 )
 
 if (WIN32)
