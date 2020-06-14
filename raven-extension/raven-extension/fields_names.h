@@ -9,6 +9,8 @@ constexpr char const	FLD_INDEX[]			{ "index" };
 constexpr char const	FLD_CONTEXT[]		{ "context" };
 constexpr char const	FLD_INPUT_FILE[]	{ "input_file" };
 constexpr char const	FLD_ENCODINGS[]		{ "encodings" };
+constexpr char const	FLD_PROCESS[]		{ "process" };
+constexpr char const	FLD_IMAGE[]			{ "image" };
 
 constexpr char const	FLD_FILE[]			{ "file" };
 constexpr char const	FLD_FILENAME[]		{ "fn" };

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 
 #include <Psapi.h>
+#include <tlhelp32.h>
 
 #include "winpmem.h"
 #include "guards.h"
@@ -204,7 +205,6 @@ bool DumpMemoryToCallback(memcb_t const& cb)
 	return true;
 }
 
-#ifdef DUMP_PROCESS
 std::string GetProcessName(DWORD processID)
 {
 	char szProcessName[MAX_PATH] = "";
@@ -279,14 +279,164 @@ bool DumpProcessToCallback(std::string const& process_name, memcb_t const& f)
 
 	for (i = 0; i < cProcesses; i++) {
 		if (aProcesses[i] != 0) {
-			if (_stricmp(GetProcessName(aProcesses[i]).c_str(), process_name.c_str()) == 0) {
+			if (process_name.empty() || _stricmp(GetProcessName(aProcesses[i]).c_str(), process_name.c_str()) == 0) {
 				DumpProcessMemory(aProcesses[i], f);
-				return true;
+				if (!process_name.empty())
+					return true;
 			}
 		}
 	}
 
-	return false;
+	return true;
 }
 
-#endif
+std::vector<MODULEENTRY32> GetProcessModules(DWORD dwPID)
+{
+	HANDLE hModuleSnap = INVALID_HANDLE_VALUE;
+	std::vector<MODULEENTRY32> modules;
+	MODULEENTRY32 me32;
+	me32.dwSize = sizeof(MODULEENTRY32);
+
+	hModuleSnap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, dwPID);
+	if (hModuleSnap == INVALID_HANDLE_VALUE) {
+		LOG(ERROR) << "CreateToolhelp32Snapshot failed with error:" << GetLastErrorMessage();
+		return modules;
+	}
+	destroy_guard hModuleSnapGuard([&hModuleSnap]() {
+		CloseHandle(hModuleSnap);
+	});
+
+	for (BOOL res = Module32First(hModuleSnap, &me32); res; res = Module32Next(hModuleSnap, &me32)) {
+		modules.push_back(me32);
+	}
+
+	std::sort(modules.begin(), modules.end(), [](MODULEENTRY32 const& a, MODULEENTRY32 const& b) -> bool {
+		return a.modBaseAddr < b.modBaseAddr;
+	});
+
+	for (auto i : modules) {
+		LOG(ERROR) << i.szModule << ": 0x" << std::hex << (SIZE_T*)i.modBaseAddr << std::dec << " " << i.modBaseSize;
+	}
+
+	return modules;
+}
+
+std::vector<std::pair<std::string, std::string>> g_pathKernel2User;
+
+void PrepareKernelPathToUserPath() {
+	g_pathKernel2User.clear();
+	std::vector<char> temp(512, '\0');
+	if (GetLogicalDriveStringsA(temp.size()-1, temp.data())) {
+		char szName[MAX_PATH];
+		char szDrive[3] = " :";
+		auto p = temp.data();
+
+		do {
+			*szDrive = *p;
+
+			if (QueryDosDevice(szDrive, szName, MAX_PATH)) {
+				g_pathKernel2User.push_back(
+					std::make_pair(std::string(szName), szDrive));
+			}
+			while (*p++);
+		} while (*p);
+	}
+}
+
+std::string LookupForModulePath(HANDLE hProcess, void* p, SIZE_T /*size*/)
+{
+	std::string mod_name;
+	char pszFilename[MAX_PATH + 1] = { 0 };
+	if (!GetMappedFileNameA(hProcess, p, pszFilename, MAX_PATH)) {
+		return mod_name;
+	}
+
+	for (auto const& i : g_pathKernel2User) {
+		if (strnicmp(i.first.c_str(), pszFilename, std::min(i.first.length(), strlen(pszFilename))) == 0) {
+			mod_name = pszFilename;
+			mod_name.replace(0, i.first.length(), i.second.c_str());
+			break;
+		}
+	}
+
+	return mod_name;
+}
+
+void DumpProcessMemory2(PROCESSENTRY32 const& pe32, memcb2_t const& f)
+{
+	HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pe32.th32ProcessID);
+	if (hProcess != NULL) {
+		destroy_guard process_close([&hProcess]() {
+			CloseHandle(hProcess);
+		});
+
+		MEMORY_BASIC_INFORMATION info;
+		virtual_info vi;
+		vi.process_name = pe32.szExeFile;
+
+		for (unsigned char* p = NULL;
+			VirtualQueryEx(hProcess, p, &info, sizeof(info)) == sizeof(info);
+			p += info.RegionSize)
+		{
+			//LOG(ERROR) << "0x" << std::hex << (SIZE_T) p << std::dec << " " << info.RegionSize << " " << std::hex << info.Type << " " << info.Protect;
+			if (info.State == MEM_COMMIT &&
+				!(info.Protect & PAGE_GUARD))	//all pages that fail have protection bit PAGE_GUARD set (https://stackoverflow.com/questions/12122323/readprocessmemory-fails-on-some-pages-getlasterror-299)
+			{
+				SIZE_T bytes_read;
+				std::vector<char> buffer;
+				buffer.resize(info.RegionSize);
+				if (ReadProcessMemory(hProcess, p, &buffer[0], info.RegionSize, &bytes_read)) {
+					buffer.resize(bytes_read);
+
+					vi.module_path = LookupForModulePath(hProcess, p, info.RegionSize);
+
+					if (!f((unsigned __int64)p, buffer.data(), (DWORD)buffer.size(), vi)) {
+						LOG(ERROR) << "Process memory dump aborted";
+						return;
+					}
+				}
+				else {
+					LOG(ERROR) << "ReadProcessMemory has failed. Error: " << GetLastErrorMessage();
+				}
+			}
+		}
+	}
+	else {
+		LOG(ERROR) << "OpenProcess has failed (processID=" << pe32.th32ProcessID << "). Error: " << GetLastErrorMessage();
+	}
+}
+
+bool DumpProcessToCallback2(std::string const& process_name, memcb2_t const& f)
+{
+	HANDLE hProcessSnap;
+	HANDLE hProcess;
+	PROCESSENTRY32 pe32;
+
+	hProcessSnap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+	if (hProcessSnap == INVALID_HANDLE_VALUE) {
+		LOG(ERROR) << "CreateToolhelp32Snapshot failed with error:" << GetLastErrorMessage();
+		return false;
+	}
+	destroy_guard hProcessSnapGuard([&hProcessSnap]() {
+		CloseHandle(hProcessSnap);
+	});
+
+	PrepareKernelPathToUserPath();
+
+	pe32.dwSize = sizeof(PROCESSENTRY32);
+	if (!Process32First(hProcessSnap, &pe32)) {
+		LOG(ERROR) << "Process32First failed with error:" << GetLastErrorMessage();
+		return false;
+	}
+
+	do {
+		if (pe32.th32ProcessID > 4 /* skip System processes */ &&
+			pe32.th32ProcessID != GetCurrentProcessId() &&
+			(process_name.empty() || stricmp(process_name.c_str(), pe32.szExeFile) == 0))
+		{
+			//auto modules = GetProcessModules(pe32.th32ProcessID);
+			DumpProcessMemory2(pe32, f);
+		}
+	} while (Process32Next(hProcessSnap, &pe32));
+	return true;
+}

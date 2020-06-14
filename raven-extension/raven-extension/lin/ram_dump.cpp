@@ -71,3 +71,7 @@ bool DumpProcessToCallback(std::string const& process_name, memcb_t const& f) {
     return true;
 }
 
+bool DumpProcessToCallback2(std::string const& process_name, memcb2_t const& f) {
+	// TODO
+	return false;
+}
