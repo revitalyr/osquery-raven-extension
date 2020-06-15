@@ -149,13 +149,13 @@ Status LightgrepVirtualMem::call(const PluginRequest& request, PluginResponse& r
 		finder::LightGrepPtr	lg(finder::create());
 
 		if (!lg)
-			return Status(Error::create_instance, "LightgrepMem: could not create lightgrep instance");
+			return Status(Error::create_instance, "LightgrepVirtualMem: could not create lightgrep instance");
 
 		if (!keywords.exists() && !keywords_file.exists())
-			return Status(Error::no_constraints, "LightgrepMem: there are no any text to search (keywords or keywords_file required fields)");
+			return Status(Error::no_constraints, "LightgrepVirtualMem: there are no any text to search (keywords or keywords_file required fields)");
 
 		if (keywords.exists() && keywords_file.exists())
-			return Status(Error::no_constraints, "LightgrepMem: only one of keywords OR keywords_file fields");
+			return Status(Error::no_constraints, "LightgrepVirtualMem: only one of keywords OR keywords_file fields");
 
 		if (keywords.exists())
 			LOG(INFO) << "keywords: '" << to_string(keywords) << "'";
@@ -183,10 +183,10 @@ Status LightgrepVirtualMem::call(const PluginRequest& request, PluginResponse& r
 				patterns.emplace_back(finder::PatternDef{ keyword, encodings, finder::PatternKind::GREP, finder::CaseSensitive::Yes });
 			}
 			if (patterns.size() == 0) {
-				return Status(Error::no_patterns, "LightgrepMem: patterns are empty");
+				return Status(Error::no_patterns, "LightgrepVirtualMem: patterns are empty");
 			}
 			if (auto err = lg->setup(patterns, finder::Automaton::DFA)) {
-				return Status(Error::setup_failed, "LightgrepMem: " + *err);
+				return Status(Error::setup_failed, "LightgrepVirtualMem: " + *err);
 			}
 		} else {
 			for (auto const& f : keywords_file.getAll(EQUALS)) {
@@ -197,10 +197,10 @@ Status LightgrepVirtualMem::call(const PluginRequest& request, PluginResponse& r
 				}
 			}
 			if (keywords_file_str.empty()) {
-				return Status(Error::no_patterns, "LightgrepMem: keywords_file are empty");
+				return Status(Error::no_patterns, "LightgrepVirtualMem: keywords_file are empty");
 			}
 			if (auto err = lg->setup(keywords_file_str, finder::Automaton::DFA)) {
-				return Status(Error::setup_failed, "LightgrepMem: " + *err);
+				return Status(Error::setup_failed, "LightgrepVirtualMem: " + *err);
 			}
 		}
 
@@ -266,7 +266,7 @@ Status LightgrepVirtualMem::call(const PluginRequest& request, PluginResponse& r
 		};
 
 		if (!DumpProcessToCallback2(process, process_callback)) {
-			return Status(Error::dump_memory, "LightgrepMem: can't dump memory process " DUMP_PROCESS);
+			return Status(Error::dump_memory, "LightgrepVirtualMem: can't dump virtual memory");
 		}
 		if (lightgrep_callback._err) {
 			AnsiString msg{ *lightgrep_callback._err };
@@ -279,7 +279,7 @@ Status LightgrepVirtualMem::call(const PluginRequest& request, PluginResponse& r
 		std::ostringstream	msg;
 		msg << typeid(ex).name() << ": '" << ex.what();
 		LOG(ERROR) << msg.str();
-		return Status(Error::exception, "LightgrepMem: " + msg.str());
+		return Status(Error::exception, "LightgrepVirtualMem: " + msg.str());
 	}
 
 
