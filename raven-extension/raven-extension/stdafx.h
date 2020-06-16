@@ -1,5 +1,6 @@
 #pragma once
 #ifdef _WIN32
+#   define GLOG_NO_ABBREVIATED_SEVERITIES
 #   ifndef _HAS_DEPRECATED_RESULT_OF
 #       define _HAS_DEPRECATED_RESULT_OF 1
 #   endif //_HAS_DEPRECATED_RESULT_OF
