@@ -1,3 +1,4 @@
+#include "stdafx.h"
 #include "base_types.h"
 #include "guards.h"
 #include "ram_dump.h"
