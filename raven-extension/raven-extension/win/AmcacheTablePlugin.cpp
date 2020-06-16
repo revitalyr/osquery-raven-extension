@@ -2,13 +2,14 @@
 #include "stdafx.h"
 #include "AmcacheTablePlugin.h"
 
-#include <osquery/sql/dynamic_table_row.h>
-#include <osquery/registry_factory.h>
-
 #include <winternl.h>
 
 #include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
+
+#include <osquery/sql/dynamic_table_row.h>
+#include <osquery/registry_factory.h>
+#include <glog/logging.h>
 
 namespace {
         //https://github.com/processhacker/processhacker/blob/master/phnt/include/ntregapi.h
@@ -150,6 +151,8 @@ namespace osquery {
         {
             HKEY  h_key;
 
+            LOG(INFO) << table_name;
+
             if (auto status = RegLoadKeyEx(&h_key)) {
                 throw std::runtime_error(status_2_string("RegLoadKeyEx", status));
             }
@@ -205,6 +208,7 @@ namespace osquery {
                     return;
             }
 
+            LOG(INFO) << wide_2_ansi(name) << " reg_type: " << reg_type;
             _columns.push_back(std::make_tuple(col_name,
                                reg_to_col_type(reg_type),
                                ColumnOptions::DEFAULT));
