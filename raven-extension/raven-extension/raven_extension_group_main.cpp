@@ -69,8 +69,12 @@ int main(int argc, char* argv[]) {
 
 	Initializer runner(argc, argv, ToolType::EXTENSION);
 
-	char* p = std::getenv("GLOG_minloglevel");
-	if (p) {
+	__debugbreak();
+	if (char const * p = std::getenv("GLOG_log_dir")) {
+		FLAGS_log_dir = p;
+	}
+
+	if (char const* p = std::getenv("GLOG_minloglevel")) {
 		FLAGS_minloglevel = std::atoi(p);
 	}
 
