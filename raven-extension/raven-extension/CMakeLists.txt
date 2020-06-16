@@ -1,21 +1,10 @@
 file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
-link_directories(
-  ${OSQUERY_OUTDIR}/osquery/.lib
-  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sqlite/src/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/thrift/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
-  ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
-)
+include(libs)
 
 if (WIN32)
-  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump.cpp
+  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump_win.cpp
                                 ${CMAKE_CURRENT_SOURCE_DIR}/win/windows_events_history.cpp
                                 ${CMAKE_CURRENT_SOURCE_DIR}/win/AmcacheTablePlugin.cpp
                                 ${CMAKE_CURRENT_SOURCE_DIR}/win/WinReg.cpp
@@ -80,6 +69,7 @@ target_link_libraries( lightgrep_mem_extension
   lightgrep_wrapper
   common
   common_gen_cpp
+  glog
   thirdparty_boost_chrono
   thirdparty_boost_context
   thirdparty_boost_filesystem
@@ -90,7 +80,6 @@ target_link_libraries( lightgrep_mem_extension
   thirdparty_boost_iostreams
   thirdparty_sleuthkit
   thirdparty_icu
-  glog
   thirdparty_sqlite
   thirdparty_thrift
   thirdparty_sleuthkit
@@ -146,7 +135,6 @@ if (WIN32)
     ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     gflags_static
-    glog
     Version
     Crypt32
     Netapi32
@@ -169,25 +157,25 @@ elseif (UNIX)
     pthread
     z
   )
-endif()
-if (UNIX AND NOT APPLE)
-  include_directories(
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
-  )
-  target_link_libraries( lightgrep_mem_extension
-    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
-    rt
-    unwind
-  )
-elseif (APPLE)
-  include_directories(
-    ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/include
-  )
-  target_link_libraries( lightgrep_mem_extension
-    ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/lib/libtsk.a
-    iconv
-    "-framework CoreFoundation"
-    "-framework IOKit"
-  )
+  if (NOT APPLE)
+    include_directories(
+      ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
+      ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
+    )
+    target_link_libraries( lightgrep_mem_extension
+      ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
+      rt
+      unwind
+    )
+  elseif (APPLE)
+    include_directories(
+      ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/include
+    )
+    target_link_libraries( lightgrep_mem_extension
+      ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/lib/libtsk.a
+      iconv
+      "-framework CoreFoundation"
+      "-framework IOKit"
+    )
+  endif()
 endif()

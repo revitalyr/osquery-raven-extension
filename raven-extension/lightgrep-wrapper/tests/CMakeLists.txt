@@ -1,18 +1,7 @@
 file( GLOB lightgrep_wrapper_tests_SOURCES *.cpp )
 file( GLOB lightgrep_wrapper_tests_RES *.rc )
 
-link_directories(
-  ${OSQUERY_OUTDIR}/osquery/.lib
-  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sqlite/src/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/thrift/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
-  ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
-)
+include(../../cmake/libs.cmake)
 
 if (WIN32)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/WindowsEventsHistoryTest.cpp)
@@ -78,6 +67,7 @@ target_link_libraries( lightgrep_wrapper_tests
   lightgrep_wrapper
   common
   common_gen_cpp
+  glog
   thirdparty_boost_chrono
   thirdparty_boost_context
   thirdparty_boost_filesystem
@@ -88,7 +78,6 @@ target_link_libraries( lightgrep_wrapper_tests
   thirdparty_boost_iostreams
   thirdparty_sleuthkit
   thirdparty_icu
-  glog
   gtest
   thirdparty_sqlite
   thirdparty_thrift
@@ -146,7 +135,6 @@ if (WIN32)
     ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     gflags_static
-    glog
     Version
     Crypt32
     Netapi32
