@@ -10,11 +10,13 @@ include_directories(
 
 add_executable( memkeeper ${memkeeper_SOURCES} )
 
-if (UNIX)
-target_link_libraries( memkeeper
-  dl
-  pthread
-)
+if (WIN32)
+  generate_app_project( memkeeper ${memkeeper_SOURCES} )
+elseif (UNIX)
+  target_link_libraries( memkeeper
+    dl
+    pthread
+  )
 endif()
 
 if (UNIX AND NOT APPLE)

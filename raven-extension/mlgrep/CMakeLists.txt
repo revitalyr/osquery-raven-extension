@@ -21,7 +21,7 @@ elseif (UNIX)
   list(APPEND extension_SOURCES ../../common/res_extract.cpp)
 endif()
 
-list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/ram_dump.cpp)
+list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/ram_dump_file.cpp)
 
 if (UNIX AND NOT APPLE)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/lin/ram_dump.cpp)
@@ -67,7 +67,7 @@ target_link_libraries( mlgrep
 
 if (WIN32)
   add_compile_definitions(
-      $<$<CONFIG:Debug>:DUMP_PROCESS="mlgrep.exe">
+      DUMP_PROCESS_NAME="mlgrep.exe"
   )
   ENABLE_LANGUAGE(RC)
   target_link_options(mlgrep PRIVATE /ignore:4099)
@@ -77,12 +77,9 @@ if (WIN32)
     lightgrep
     be_api
     gflags_static
-    Version
-    Netapi32
-    wbemuuid
-    bcrypt
-    shlwapi
   )
+
+  generate_app_project( mlgrep ${extension_SOURCES} ${extension_RES} )
 elseif (UNIX)
   add_compile_definitions(
       $<$<CONFIG:Debug>:DUMP_PROCESS="memkeeper">

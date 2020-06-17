@@ -9,15 +9,29 @@ if "%CMD%"=="build" (goto build)
 if "%CMD%"=="cleanup" (goto cleanup)
 
 :build
+if defined VS160COMNTOOLS (
+call "%VS160COMNTOOLS%..\..\VC\Auxiliary\Build\vcvarsall.bat" x64)
+if not defined VCINSTALLDIR (
+  echo Error: No Visual Studio 2019 C++ environment found.
+  echo Please run this script from a Visual Studio Command Prompt
+  exit 1
+)
+
 mkdir build
 pushd build
+
 cmake ..
 IF %ERRORLEVEL% neq 0 (exit 1)
-cmake --build . --config Debug
-cmake --build . --config Release
-cmake --build . --config RelWithDebInfo
+
+msbuild /p:Configuration=Debug,Platform=x64 /m lightgrep_mem_extension.sln
 IF %ERRORLEVEL% neq 0 (exit 1)
-echo. && echo. && echo.
+
+msbuild /p:Configuration=Release,Platform=x64 /m lightgrep_mem_extension.sln
+IF %ERRORLEVEL% neq 0 (exit 1)
+
+msbuild /p:Configuration=RelWithDebInfo,Platform=x64 /m lightgrep_mem_extension.sln
+IF %ERRORLEVEL% neq 0 (exit 1)
+
 exit /b 0
 
 :cleanup

@@ -120,7 +120,6 @@ target_link_libraries( lightgrep_wrapper_tests
 if (WIN32)
   add_compile_definitions(
       U_STATIC_IMPLEMENTATION
-      $<$<CONFIG:Debug>:LBT_TRACE_ENABLED>
   )
 
   ENABLE_LANGUAGE(RC)
@@ -135,14 +134,8 @@ if (WIN32)
     ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     gflags_static
-    Version
-    Crypt32
-    Netapi32
-    wbemuuid
-    bcrypt
-    Wevtapi
-    shlwapi
   )
+  generate_app_project( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_SOURCES} ${lightgrep_wrapper_tests_RES} )
 elseif (UNIX)
   target_link_libraries( lightgrep_wrapper_tests
     bulkextractor

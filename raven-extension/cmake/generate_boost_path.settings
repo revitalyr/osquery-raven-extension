@@ -1,0 +1,25 @@
+﻿<Project>
+  <PropertyGroup>
+    <BOOST_INCS>
+      filesystem;core;numeric conversion;type_traits;mpl;preprocessor;throw_exception;assert;predef;system;winapi;iterator;
+      static_assert;detail;io;container_hash;smart_ptr;function;integer;type_index;bind;algorithm;range;concept_check;
+      utility;iostreams;move;chrono;ratio;property_tree;optional;any;multi_index;serialization;tuple;foreach;coroutine2;
+      thread;date_time;exception;context;locale;variant;asio;lexical_cast;array;container;math;dll;fusion;format;
+      interprocess;unordered;intrusive;regex;process;
+    </BOOST_INCS>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <BOOST_INCS>$(BOOST_INCS.Trim())</BOOST_INCS>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <BOOST_INC_ITEMS Include="$(BOOST_INCS.Split(';'))" />
+    <BOOST_INC_ITEMS Include="config" />
+  </ItemGroup>
+
+  <PropertyGroup Label="PrefixesSuffixes">
+    <BOOST_INC_PREFIX>$(OSQUERY_DIR)/libraries/cmake/source/boost/src/libs/</BOOST_INC_PREFIX>
+    <BOOST_INC_SUFFIX>/include</BOOST_INC_SUFFIX>
+  </PropertyGroup>
+</Project>
