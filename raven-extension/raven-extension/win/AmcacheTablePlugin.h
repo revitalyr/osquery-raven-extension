@@ -21,13 +21,15 @@ namespace osquery::tables {
     private:
         winreg::RegKey          _reg_key;
         osquery::TableColumns   _columns;
-        WideString              _table_name;
     protected:
         void                    add_column(WideString const& name, DWORD reg_type);
         osquery::TableColumns   columns() const override;
         osquery::TableRows      generate(osquery::QueryContext& request) override;
     public:
                                 AmcacheTablePlugin(AnsiString const& table_name);
+        osquery::Status         setUp() override;
+
+        static constexpr int    kStatusException = 1234;
     };
 }
 

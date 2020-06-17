@@ -144,61 +144,89 @@ namespace osquery {
         return type;
     }
 
+    inline AnsiString to_string(QueryContext const& request) {
+        AnsiString      result;
+
+        for (auto const& constraint : request.constraints) {
+            result += constraint.first + ": ";
+            for (auto const& item : constraint.second.getAll()) {
+                result += item.op + " " + item.expr;
+            }
+            result += "\n";
+        }
+
+        return result;
+    }
+
     namespace tables {
 
-        AmcacheTablePlugin::AmcacheTablePlugin(AnsiString const& table_name)
-            : _table_name{ ansi_2_wide(table_name) }
-        {
-            HKEY  h_key;
+        AmcacheTablePlugin::AmcacheTablePlugin(AnsiString const& table_name) {
+            DLOG(INFO) << "AmcacheTablePlugin(" << table_name << ")";
+            setName(table_name);
+        }
 
-            LOG(INFO) << table_name;
+        Status AmcacheTablePlugin::setUp() {
+            DLOG(INFO) << "AmcacheTablePlugin::setUp: " << getName();
+            try {
+                HKEY  h_key;
 
-            if (auto status = RegLoadKeyEx(&h_key)) {
-                throw std::runtime_error(status_2_string("RegLoadKeyEx", status));
-            }
+                if (auto status = RegLoadKeyEx(&h_key)) {
+                    throw std::runtime_error(status_2_string("RegLoadKeyEx", status));
+                }
 
-            _reg_key = winreg::RegKey(h_key);
+                _reg_key = winreg::RegKey(h_key);
 
-            WideString      key_name{ L"Root\\" + _table_name };
-            winreg::RegKey  key{ _reg_key.Get(), key_name };
-            DWORD           subKeyCount = 0;
-            DWORD           maxSubKeyNameLen = 0;
-            LONG            retCode = ::RegQueryInfoKeyW(   key.Get(),
-                                                            nullptr,    // no user-defined class
-                                                            nullptr,    // no user-defined class size
-                                                            nullptr,    // reserved
-                                                            &subKeyCount,
-                                                            &maxSubKeyNameLen,
-                                                            nullptr,    // no subkey class length
-                                                            nullptr,    // no value count
-                                                            nullptr,    // no value name max length
-                                                            nullptr,    // no max value length
-                                                            nullptr,    // no security descriptor
-                                                            nullptr     // no last write time
-                                                        );
-            if (retCode != ERROR_SUCCESS) 
-                throw winreg::RegException(retCode, "RegQueryInfoKeyW failed");
+                WideString      key_name{ L"Root\\" + ansi_2_wide(getName()) };
+                winreg::RegKey  key{ _reg_key.Get(), key_name };
+                DWORD           subKeyCount = 0;
+                DWORD           maxSubKeyNameLen = 0;
+                LONG            retCode = ::RegQueryInfoKeyW(key.Get(),
+                                                             nullptr,    // no user-defined class
+                                                             nullptr,    // no user-defined class size
+                                                             nullptr,    // reserved
+                                                             &subKeyCount,
+                                                             &maxSubKeyNameLen,
+                                                             nullptr,    // no subkey class length
+                                                             nullptr,    // no value count
+                                                             nullptr,    // no value name max length
+                                                             nullptr,    // no max value length
+                                                             nullptr,    // no security descriptor
+                                                             nullptr     // no last write time
+                );
 
-            for (auto val : key.EnumValues()) 
-                add_column(val.first, val.second);
-
-            if (subKeyCount > 0) {
-                auto            nameBuffer = std::make_unique<wchar_t[]>(++maxSubKeyNameLen);
-                DWORD           subKeyNameLen = maxSubKeyNameLen;
-
-                retCode = ::RegEnumKeyExW(key.Get(), 0, nameBuffer.get(), &subKeyNameLen, nullptr, nullptr, nullptr, nullptr);
                 if (retCode != ERROR_SUCCESS)
-                    throw winreg::RegException(retCode, "Cannot enumerate subkeys: RegEnumKeyExW failed.");
+                    throw winreg::RegException(retCode, "RegQueryInfoKeyW failed");
 
-                WideString      subkey_name{ nameBuffer.get(), subKeyNameLen };
-                winreg::RegKey  subkey(key.Get(), subkey_name);
-                
-                for (auto const& val : subkey.EnumValues()) 
+                for (auto val : key.EnumValues())
                     add_column(val.first, val.second);
+
+                if (subKeyCount > 0) {
+                    auto            nameBuffer = std::make_unique<wchar_t[]>(++maxSubKeyNameLen);
+                    DWORD           subKeyNameLen = maxSubKeyNameLen;
+
+                    retCode = ::RegEnumKeyExW(key.Get(), 0, nameBuffer.get(), &subKeyNameLen, nullptr, nullptr, nullptr, nullptr);
+                    if (retCode != ERROR_SUCCESS)
+                        throw winreg::RegException(retCode, "Cannot enumerate subkeys: RegEnumKeyExW failed.");
+
+                    WideString      subkey_name{ nameBuffer.get(), subKeyNameLen };
+                    winreg::RegKey  subkey(key.Get(), subkey_name);
+
+                    for (auto const& val : subkey.EnumValues())
+                        add_column(val.first, val.second);
+                }
+
+                if (!_columns.empty())
+                    add_column(L"KeyName", REG_SZ);
+            }
+            catch (std::exception const& ex) {
+                AnsiString  msg{ typeid(ex).name() };
+                Status      result{ kStatusException, (msg += ": ") += ex.what() };
+                
+                LOG(ERROR) << "AmcacheTablePlugin::setUp: " << result.toString();
+                return result;
             }
 
-            if(!_columns.empty())
-                add_column(L"KeyName", REG_SZ);
+            return Status::success();
         }
 
         void AmcacheTablePlugin::add_column(WideString const& name, DWORD reg_type) {
@@ -208,36 +236,48 @@ namespace osquery {
                     return;
             }
 
-            LOG(INFO) << wide_2_ansi(name) << " reg_type: " << reg_type;
+            DLOG(INFO) << wide_2_ansi(name) << " reg_type: " << reg_type;
             _columns.push_back(std::make_tuple(col_name,
                                reg_to_col_type(reg_type),
                                ColumnOptions::DEFAULT));
         }
 
         TableColumns AmcacheTablePlugin::columns() const {
+            if (_columns.empty())
+                const_cast<AmcacheTablePlugin&>(*this).setUp();
+
             return _columns;
         }
 
         TableRows AmcacheTablePlugin::generate(QueryContext& request) {
-            WideString      key_name{ L"Root\\" + _table_name };
+            WideString      key_name{ L"Root\\" + ansi_2_wide(getName()) };
             winreg::RegKey  key{ _reg_key.Get(), key_name };
             TableRows       results;
 
-            for (auto const& subkey_name : key.EnumSubKeys()) {
-                winreg::RegKey  subkey(key.Get(), subkey_name);
-                auto            r = make_table_row();
+            DLOG(INFO) << "AmcacheTablePlugin::generate: " << to_string(request);
 
-                for (auto const& val : key.EnumValues()) {
-                    r[wide_2_ansi(val.first)] = get_value(key, val);
+            try {
+                for (auto const& subkey_name : key.EnumSubKeys()) {
+                    winreg::RegKey  subkey(key.Get(), subkey_name);
+                    auto            r = make_table_row();
+
+                    for (auto const& val : key.EnumValues()) {
+                        r[wide_2_ansi(val.first)] = get_value(key, val);
+                    }
+
+                    r["KeyName"] = wide_2_ansi(subkey_name);
+
+                    for (auto const& val : subkey.EnumValues()) {
+                        r[wide_2_ansi(val.first)] = get_value(subkey, val);
+                    }
+
+                    results.push_back(std::move(r));
                 }
+            }
+            catch (std::exception const& ex) {
+                AnsiString  msg{ typeid(ex).name() };
 
-                r["KeyName"] = wide_2_ansi(subkey_name);
-
-                for (auto const& val : subkey.EnumValues()) {
-                    r[wide_2_ansi(val.first)] = get_value(subkey, val);
-                }
-
-                results.push_back(std::move(r));
+                LOG(ERROR) << "AmcacheTablePlugin::generate: " << ((msg += ": ") += ex.what());
             }
 
             return results;
