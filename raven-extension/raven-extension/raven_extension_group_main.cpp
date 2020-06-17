@@ -5,6 +5,7 @@
 
 #include <osquery/sql/sqlite_util.h>
 #include <osquery/system.h>
+#include <osquery/distributed.h>
 
 #include <cstdlib>
 
@@ -61,40 +62,48 @@ namespace {
 #endif
 
 int main(int argc, char* argv[]) {
+	try {
 #ifdef _WIN32
-	SetConsoleCtrlHandler((PHANDLER_ROUTINE)CtrlHandler, TRUE);
+		SetConsoleCtrlHandler((PHANDLER_ROUTINE)CtrlHandler, TRUE);
 #endif
-	initICUData();
-	atexit(&cleanup);
+		initICUData();
+		atexit(&cleanup);
 
-	Initializer runner(argc, argv, ToolType::EXTENSION);
+		Initializer runner(argc, argv, ToolType::EXTENSION);
 
-	__debugbreak();
-	if (char const * p = std::getenv("GLOG_log_dir")) {
-		FLAGS_log_dir = p;
-	}
+		if (char const* p = std::getenv("GLOG_log_dir")) {
+			FLAGS_log_dir = p;
+		}
 
-	if (char const* p = std::getenv("GLOG_minloglevel")) {
-		FLAGS_minloglevel = std::atoi(p);
-	}
+		if (char const* p = std::getenv("GLOG_minloglevel")) {
+			FLAGS_minloglevel = std::atoi(p);
+		}
 
 #ifdef _DEBUG
-	if (FLAGS_logtostderr) {
-		FLAGS_logtostderr = false;
-		LOG(WARNING) << "'--logtostderr=true' prevents logging to file";
-	}
+		if (FLAGS_logtostderr) {
+			FLAGS_logtostderr = false;
+			LOG(WARNING) << "'--logtostderr=true' prevents logging to file";
+		}
 #endif // _DEBUG
 
-	auto status = startExtension("lightgrep_mem_extension", "1.0");
-	if (!status.ok()) {
-		LOG(ERROR) << status.getMessage();
+		Distributed::getCurrentRequestId();	//force link
+ 
+		auto status = startExtension("lightgrep_mem_extension", "1.0");
+		if (!status.ok()) {
+			LOG(ERROR) << status.getMessage();
+			return -1;
+		}
+
+		LOG(INFO) << "lightgrep_mem_extension started";
+
+		runner.waitForShutdown();
+		runner.shutdown(0);
+	}
+	catch (std::exception const& ex) {
+		LOG(ERROR) << (AnsiString(typeid(ex).name()) + ": " + ex.what());
 		return -1;
 	}
 
-	LOG(INFO) << "lightgrep_mem_extension started";
-
-	runner.waitForShutdown();
-	runner.shutdown(0);
 
 	return 0;
 }
