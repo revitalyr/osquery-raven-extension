@@ -1,5 +1,8 @@
 //AmcacheTablePluginTest.cpp
 #include "tests_pch.h"
+
+#include <ShlObj_core.h>
+
 #include <iostream>
 #include <fstream>
 
@@ -7,17 +10,31 @@
 #include <boost/process/env.hpp>
 #include <boost/process.hpp>
 #include <boost/algorithm/string.hpp>
+#include <boost/dll.hpp>
 
 #include <osquery/registry_interface.h>
 #include <osquery/sql.h>
 #include <osquery/sql/sqlite_util.h>
+#include <osquery/filesystem/fileops.h>
 
 #include "AmcacheTablePlugin.h"
 #include "TempFiles.h"
 #include "bin_obj.h"
 
 namespace {
-    char const  RESOURCE_NAME[]{ "amcacheparser_exe" };
+    char const      RESOURCE_NAME[]     { "amcacheparser_exe" };
+    char const	    OSQUERY_SHELL[]     { "osqueryi" };
+    FilePath	    BIN_PATH            { boost::dll::program_location().parent_path().string() };
+    AnsiString	    PIPE_PATH           { R"(\\.\pipe\shell.em)" };
+    char const	    EXTENSION_BINARY[]  { "lightgrep_mem_extension" };
+
+    AnsiStringArray KEYS                { "ApplicationFile", "Application", "ApplicationShortcut",
+                                          "DevicePnp", "DriverBinary", "DeviceContainer", "DriverPackage",
+                                        };
+
+	TimeSpan	START_EXTENSION_TIMEOUT	{ Seconds(10) };
+	TimeSpan	STOP_EXTENSION_TIMEOUT	{ Seconds(10) };
+	TimeSpan	LOG_EXTENSION_TIMEOUT	{ Seconds(10) };
 }
 
 //https://raw.githubusercontent.com/tikonen/blog/master/boostcsvreader/reader.cpp
@@ -82,79 +99,157 @@ Table parse(AnsiString const& data, size_t row_cnt) {
 
 //------------------------------
 using namespace osquery;
+namespace	    bp = boost::process;
 
-inline AnsiString plural(AnsiString const& s) {
-    using namespace boost;
-    if (ends_with(s, "y"))
-        return erase_last_copy(s, "y") + "ies";
-
-    return s + "s";
-}
-
-void compare(Table const& external, QueryData const& data) {
-    using               NamedVal = std::pair<const std::string, osquery::RowData>;
-    auto                find_name{ [](AnsiString const & name, QueryData::value_type const& row) -> NamedVal {
-                                                for (auto it : row)
-                                                    if (boost::iequals(it.first, name))
-                                                        return it;
-                                                return NamedVal();
-                                            } };
-    auto const        & names{ external[0] };
-
-    for (auto i{ 0 }; i < data.size(); ++i) {
-        auto const    & external_row{ external[i + 1] };
-        auto const    & row{ data[i] };
-
-        for (auto j{ 0 }; j < external_row.size(); ++j) {
-            auto const& name{ names[j] };
-
-            if (auto it{ find_name(name, row) }; it == NamedVal())
-                std::cerr << "'" << name << "' not found\n";
-            else
-                if(external_row[j] != it.second)
-                    std::cerr << "'" << name << "': external '" << external_row[j] << "' != '" << it.second << "'\n";
-        }
+namespace {
+    inline AnsiString get_select_cmd(AnsiString const& key, size_t max_row_cnt = 5) {
+        return { "select * from Inventory" + key + " limit " + std::to_string(max_row_cnt) + ";" };
     }
-}
-
-void dump(AnsiString const &key, QueryData const &data) {
-    size_t      no = 0;
-
-    std::cout << key << ":" << std::endl;
-
-    for (auto const& row : data) {
-        std::cout << "  ";
-        for (auto const& field : row) {
-            std::cout << field.first << "='" << field.second << "', ";
-        }
-        std::cout << std::endl;
-    }
-    std::cout << "===================================" << std::endl;
-}
-
-TempFile::Ptr   get_amcache_parser(TempDir::Ptr & test_dir) {
-    TempFile::Ptr    parser_path{ test_dir->get_file("AmcacheParser", "exe") };
     
-    res_to_file(RESOURCE_NAME, [&parser_path](void* buf, size_t size) -> bool {
-                    std::ofstream   file(parser_path->path().string(), std::ios::binary);
-                    if (!file.write(static_cast<char const*>(buf), size)) {
-                        AnsiString  msg{ "Could not extract resource " };
-                        throw std::runtime_error(msg + "'" + RESOURCE_NAME + "' to '" + parser_path->path().string() + "'");
-                    }
-                    return true;
-                });
+    inline AnsiString plural(AnsiString const& s) {
+        using namespace boost;
+        if (ends_with(s, "y"))
+            return erase_last_copy(s, "y") + "ies";
 
-    return parser_path;
+        return s + "s";
+    }
+
+    void compare(Table const& external, QueryData const& data) {
+        using               NamedVal = std::pair<const std::string, osquery::RowData>;
+        auto                find_name{ [](AnsiString const& name, QueryData::value_type const& row) -> NamedVal {
+                                                    for (auto it : row)
+                                                        if (boost::iequals(it.first, name))
+                                                            return it;
+                                                    return NamedVal();
+                                                } };
+        auto const& names{ external[0] };
+
+        for (auto i{ 0 }; i < data.size(); ++i) {
+            auto const& external_row{ external[i + 1] };
+            auto const& row{ data[i] };
+
+            for (auto j{ 0 }; j < external_row.size(); ++j) {
+                auto const& name{ names[j] };
+
+                if (auto it{ find_name(name, row) }; it == NamedVal())
+                    std::cerr << "'" << name << "' not found\n";
+                else
+                    if (external_row[j] != it.second)
+                        std::cerr << "'" << name << "': external '" << external_row[j] << "' != '" << it.second << "'\n";
+            }
+        }
+    }
+
+    void dump(AnsiString const& key, QueryData const& data) {
+        size_t      no = 0;
+
+        std::cout << key << ":" << std::endl;
+
+        for (auto const& row : data) {
+            std::cout << "  ";
+            for (auto const& field : row) {
+                std::cout << field.first << "='" << field.second << "', ";
+            }
+            std::cout << std::endl;
+        }
+        std::cout << "===================================" << std::endl;
+    }
+
+    AnsiString to_string(TimeSpan const& d) {
+        using namespace boost::chrono;
+        std::ostringstream	strm;
+
+        if (duration_cast<Minutes>(d) == d)
+            strm << duration_cast<minutes>(d);
+        else if (duration_cast<Seconds>(d) == d)
+            strm << duration_cast<seconds>(d);
+        else if (duration_cast<Milliseconds>(d) == d)
+            strm << duration_cast<milliseconds>(d);
+        else if (duration_cast<Microseconds>(d) == d)
+            strm << duration_cast<microseconds>(d);
+        else
+            strm << typeid(d).name() << ": " << d.count();
+
+        return strm.str();
+    }
+
+    TempFile::Ptr   get_amcache_parser(TempDir::Ptr& test_dir) {
+        TempFile::Ptr    parser_path{ test_dir->get_file("AmcacheParser", "exe") };
+
+        res_to_file(RESOURCE_NAME, [&parser_path](void* buf, size_t size) -> bool {
+            std::ofstream   file(parser_path->path().string(), std::ios::binary);
+            if (!file.write(static_cast<char const*>(buf), size)) {
+                AnsiString  msg{ "Could not extract resource " };
+                throw std::runtime_error(msg + "'" + RESOURCE_NAME + "' to '" + parser_path->path().string() + "'");
+            }
+            return true;
+                    });
+
+        return parser_path;
+    }
+
 }
 
-TEST(AmcacheTablePluginTest, CompareWithAmcacheParser) {
+TEST(AmcacheTablePluginTest, CheckNotEmptyResults) {
+    using namespace	    boost;
+    using namespace     osquery;
+    using			    CmdStream = bp::opstream;
+    using			    PATH = std::vector<FilePath>;
+    using			    ClientOSQPtr = std::unique_ptr<osquery::ExtensionManagerClient>;
+    using		        Rows = osquery::QueryData;
+
+    PATH			    path{ BIN_PATH };
+    FilePath		    shell_path{ bp::search_path(OSQUERY_SHELL) };
+    FilePath		    extension_path{ bp::search_path(EXTENSION_BINARY, path) };
+    CmdStream		    osq_cmd;
+
+    ASSERT_TRUE(IsUserAnAdmin());
+    ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << EXTENSION_BINARY << "' relative to '" << BIN_PATH.string() << "'";
+
+    bp::child           osqueryi = bp::child(   shell_path
+                                                , bp::args += {	  "--allow_unsafe"
+                                                    , "--verbose"
+                                                    , "--disable_extensions=false"
+                                                    , "--disable_logging=false"
+                                                    , "--logger_path", extension_path.string()
+                                                    , "--extensions_socket", PIPE_PATH
+                                                    , "--extension", extension_path.string()
+                                                }
+                                                , bp::std_in < osq_cmd
+                                            );
+
+    ASSERT_TRUE(osqueryi.running());
+
+    TimePoint   limit{ TimePoint::clock::now() + START_EXTENSION_TIMEOUT };
+    while (TimePoint::clock::now() < limit) {
+        auto    res{ socketExists(PIPE_PATH) };
+        if (res.ok())
+            break;
+    }
+        
+    ASSERT_TRUE(socketExists(PIPE_PATH).ok()) << PIPE_PATH << " is not ready within " << to_string(START_EXTENSION_TIMEOUT);
+
+    ClientOSQPtr	    osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
+
+    for (auto const& key : KEYS) {
+        AnsiString      sql{ get_select_cmd(key) };
+        Rows            result;
+        Status          st{ osq_client->query(sql, result) };
+
+        limit = TimePoint::clock::now() + START_EXTENSION_TIMEOUT;
+        while ((TimePoint::clock::now() < limit) && !st.ok())
+            st = osq_client->query(sql, result);
+
+        EXPECT_TRUE(st.ok()) << st.getMessage();
+        EXPECT_GT(result.size(), 0) << key;
+    }
+}
+
+TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
     using namespace     boost;
     namespace           bp = boost::process;
 
     QueryData           data;
-    AnsiStringArray     keys{   "ApplicationFile", "Application", "ApplicationShortcut",
-                                "DevicePnp", "DriverBinary", "DeviceContainer", "DriverPackage",
-                            };
     auto                env = this_process::environment();
     auto                row_cnt{ 5 };
 
@@ -162,15 +257,19 @@ TEST(AmcacheTablePluginTest, CompareWithAmcacheParser) {
         TempDir::Ptr    test_dir{ TempDir::create("amcache_test") };
         auto            parser = get_amcache_parser(test_dir);
         TempDir::Ptr    data_dir{ TempDir::create("test_reg") };
-        int             res = bp::system(bp::exe = parser->path(),
-                                       bp::args = { "-f", env["windir"].to_string() + "/appcompat/Programs/Amcache.hve",
-                                                    "--csv", data_dir->path().string() });
+        //int             res = bp::system(bp::exe = parser->path(),
+        //                               bp::args = { "-f", env["windir"].to_string() + "/appcompat/Programs/Amcache.hve",
+        //                                            "--csv", data_dir->path().string() });
 
         registryAndPluginInit();
         SQLiteDBManager::get()->init();
 
-        for (auto const& key : keys) {
-            AnsiString  cmd{ "select * from Inventory" + key + " limit " + std::to_string(row_cnt) + ";" };
+        auto    reg{ RegistryFactory::get().registry("sql") };
+        reg->remove("sql");
+        RegistryFactory::get().setExternal();
+
+        for (auto const& key : KEYS) {
+            AnsiString  cmd{ get_select_cmd(key, row_cnt) };
             SQL         sql{ cmd };
 
             ASSERT_TRUE(sql.ok()) << key << " failure: " << sql.getMessageString();
