@@ -112,15 +112,22 @@ void LightgrepVirtualMem::tearDown() {
 
 TableColumns LightgrepVirtualMem::columns() const {
 	return {
+		std::make_tuple(FLD_PID,			BIGINT_TYPE,			ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_PROCESS,		TEXT_TYPE,				ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_PROCESS_PATH,	TEXT_TYPE,				ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_CMD_LINE,		TEXT_TYPE,				ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_PNAME,			TEXT_TYPE,				ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_IMAGE,			TEXT_TYPE,				ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_OFFSET,			UNSIGNED_BIGINT_TYPE,	ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_OFFSET_END,		UNSIGNED_BIGINT_TYPE,	ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_KEYWORD,		TEXT_TYPE,				ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_INDEX,			INTEGER_TYPE,			ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_CONTEXT,		TEXT_TYPE,				ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_PLATFORM,		INTEGER_TYPE,			ColumnOptions::DEFAULT),
+		std::make_tuple(FLD_USER,			TEXT_TYPE,				ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_ENCODINGS,		TEXT_TYPE,				ColumnOptions::ADDITIONAL),
-		std::make_tuple(FLD_KEYWORDS_FILE,	TEXT_TYPE,				ColumnOptions::DEFAULT | ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_IS_ELEVATED,	INTEGER_TYPE,			ColumnOptions::ADDITIONAL),
+		std::make_tuple(FLD_KEYWORDS_FILE,	TEXT_TYPE,				ColumnOptions::ADDITIONAL),
 	};
 }
 
@@ -232,15 +239,22 @@ Status LightgrepVirtualMem::call(const PluginRequest& request, PluginResponse& r
 				using namespace	finder;
 
 				auto row = make_table_row();
+				row[FLD_PID] = UNSIGNED_BIGINT(_virt_info.pid);
 				row[FLD_PROCESS] = _process.length() ? _process : _virt_info.process_name;
+				row[FLD_PROCESS_PATH] = _virt_info.process_path;
+				row[FLD_CMD_LINE] = _virt_info.cmd_line;
+				row[FLD_PNAME] = _virt_info.parent_process_name;
 				row[FLD_IMAGE] = _virt_info.module_path;
 				row[FLD_OFFSET] = UNSIGNED_BIGINT(_start + hit->Start);
 				row[FLD_OFFSET_END] = UNSIGNED_BIGINT(_start + hit->End);
-				row[FLD_ENCODINGS] = info->EncodingChain;
 				row[FLD_KEYWORD] = info->Pattern;
-				row[FLD_KEYWORDS_FILE] = _keywords_file;
 				row[FLD_INDEX] = INTEGER(info->UserIndex);
 				row[FLD_CONTEXT] = context;
+				row[FLD_PLATFORM] = INTEGER(_virt_info.x86_64);
+				row[FLD_USER] = _virt_info.user;
+				row[FLD_ENCODINGS] = info->EncodingChain;
+				row[FLD_IS_ELEVATED] = INTEGER(_virt_info.is_elevated);
+				row[FLD_KEYWORDS_FILE] = _keywords_file;
 
 				_res.push_back(row);
 

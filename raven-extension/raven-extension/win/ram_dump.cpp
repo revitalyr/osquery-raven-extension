@@ -2,10 +2,12 @@
 
 #include <Psapi.h>
 #include <tlhelp32.h>
+#include <winternl.h>
 
 #include "winpmem.h"
 #include "guards.h"
 #include "ram_dump.h"
+#include "helpers.h"
 
 std::string GetLastErrorMessage()
 {
@@ -362,6 +364,189 @@ std::string LookupForModulePath(HANDLE hProcess, void* p, SIZE_T /*size*/)
 	return mod_name;
 }
 
+/**
+ * All of these structs are needed to interface with
+ * the NtQueryInformationProcess function, which is leveraged
+ * to get the CommandLine data for a process invocation.
+ */
+typedef NTSTATUS(NTAPI* NtQueryInformationProcessPtr)(
+	IN HANDLE ProcessHandle,
+	IN unsigned long ProcessInformationClass,
+	OUT PVOID ProcessInformation,
+	IN ULONG ProcessInformationLength,
+	OUT PULONG ReturnLength OPTIONAL);
+
+typedef ULONG(NTAPI* RtlNtStatusToDosErrorPtr)(NTSTATUS Status);
+
+NtQueryInformationProcessPtr kNtQueryInformationProcess = nullptr;
+
+RtlNtStatusToDosErrorPtr kRtlNtStatusToDosError = nullptr;
+
+const unsigned long kMaxPathSize = 0x1000;
+
+bool getProcessCommandLineLegacy(HANDLE proc,
+	std::string& out,
+	const unsigned long pid) {
+	PROCESS_BASIC_INFORMATION pbi;
+	unsigned long len{ 0 };
+	NTSTATUS status = kNtQueryInformationProcess(
+		proc, ProcessBasicInformation, &pbi, sizeof(pbi), &len);
+
+	SetLastError(kRtlNtStatusToDosError(status));
+	if (NT_ERROR(status) || !pbi.PebBaseAddress) {
+		LOG(ERROR) << "NtQueryInformationProcess failed for " +
+			std::to_string(pid) + " with " + std::to_string(status);
+		return false;
+	}
+
+	size_t bytes_read = 0;
+	PEB peb;
+	if (!ReadProcessMemory(proc, pbi.PebBaseAddress, &peb, sizeof(peb), &bytes_read)) {
+		LOG(ERROR) << "Reading PEB failed for " + std::to_string(pid) +
+			" with " + std::to_string(status);
+		return false;
+	}
+
+	RTL_USER_PROCESS_PARAMETERS upp;
+	if (!ReadProcessMemory(proc, peb.ProcessParameters, &upp, sizeof(upp), &bytes_read)) {
+		LOG(ERROR) << "Reading USER_PROCESS_PARAMETERS failed for " +
+			std::to_string(pid);
+		return false;
+	}
+
+	std::vector<wchar_t> command_line(kMaxPathSize, 0x0);
+	SecureZeroMemory(command_line.data(), kMaxPathSize);
+	if (!ReadProcessMemory(proc,
+		upp.CommandLine.Buffer,
+		command_line.data(),
+		upp.CommandLine.Length,
+		&bytes_read))
+	{
+		LOG(ERROR) << "Failed to read command line for " +
+			std::to_string(pid);
+		return false;
+	}
+	out = string_utils::from_unicode(command_line.data()).c_str();
+	return true;
+}
+
+// On windows 8.1 and later, there's an enum for commandline
+bool getProcessCommandLine(HANDLE& proc,
+	std::string& out,
+	const unsigned long pid) {
+	if (kNtQueryInformationProcess == nullptr) {
+		LOG(ERROR) << "Failed to resolve NtQueryInformationProcess with " +
+			std::to_string(GetLastError());
+		return false;
+	}
+
+	unsigned long size_out = 0;
+	PROCESS_BASIC_INFORMATION proc_info;
+	SecureZeroMemory(&proc_info, sizeof(PROCESS_BASIC_INFORMATION));
+
+	// See the Process Hacker implementation for more details on the hard coded 60
+	// https://github.com/processhacker/processhacker/blob/master/phnt/include/ntpsapi.h#L160
+	auto ret = kNtQueryInformationProcess(proc, 60, NULL, 0, &size_out);
+
+	if (ret != (NTSTATUS)0x80000005L/*STATUS_BUFFER_OVERFLOW*/ && ret != (NTSTATUS)0xC0000023L/*STATUS_BUFFER_TOO_SMALL*/ &&
+		ret != (NTSTATUS)0xC0000004L/*STATUS_INFO_LENGTH_MISMATCH*/) {
+		LOG(ERROR) << "NtQueryInformationProcess failed for " +
+			std::to_string(pid) + " with " +
+			std::to_string(ret);
+		return false;
+	}
+
+	std::vector<char> cmdline(size_out, 0x0);
+	ret =
+		kNtQueryInformationProcess(proc, 60, cmdline.data(), size_out, &size_out);
+
+	if (!NT_SUCCESS(ret)) {
+		LOG(ERROR) << "NtQueryInformationProcess failed for " +
+			std::to_string(pid) + " with " +
+			std::to_string(ret);
+		return false;
+	}
+	auto ustr = reinterpret_cast<PUNICODE_STRING>(cmdline.data());
+	out = string_utils::from_unicode(WideString(ustr->Buffer));
+	return true;
+}
+
+bool genProcessUserTokenInfo(HANDLE& proc, std::string& user) {
+	// Get the process UID and GID from its SID
+	HANDLE tok = nullptr;
+	std::vector<char> tok_user(sizeof(TOKEN_USER), 0x0);
+
+	auto ret = OpenProcessToken(proc, TOKEN_READ, &tok);
+	destroy_guard tok_guard([&tok]() {
+		if (tok != nullptr) {
+			CloseHandle(tok);
+		}
+	});
+	long elevated = 0;
+	if (ret != 0 && tok != nullptr) {
+		unsigned long tokOwnerBuffLen;
+		ret = GetTokenInformation(tok, TokenUser, nullptr, 0, &tokOwnerBuffLen);
+		if (ret == 0 && GetLastError() == ERROR_INSUFFICIENT_BUFFER) {
+			tok_user.resize(tokOwnerBuffLen);
+			ret = GetTokenInformation(
+				tok, TokenUser, tok_user.data(), tokOwnerBuffLen, &tokOwnerBuffLen);
+		}
+		SID_NAME_USE sidNameUse = SidTypeUnknown;
+		DWORD cchName(0), cchDomain(0);
+		ret = LookupAccountSidA(NULL, reinterpret_cast<TOKEN_USER*>(tok_user.data())->User.Sid, NULL, &cchName, NULL, &cchDomain, &sidNameUse);
+		if (ret == 0 && GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
+			LOG(INFO) << "LookupAccountSidA failed with error: " << GetLastError();
+			return false;
+		}
+		std::vector<char> cName(cchName, '\0');
+		std::vector<char> cDomain(cchDomain, '\0');
+		ret = LookupAccountSidA(NULL, reinterpret_cast<TOKEN_USER*>(tok_user.data())->User.Sid, cName.data(), &cchName, cDomain.data(), &cchDomain, &sidNameUse);
+		if (ret == 0) {
+			LOG(INFO) << "LookupAccountSidA failed with error: " << GetLastError();
+			return false;
+		}
+
+		user = std::string(cDomain.data()) + std::string("\\") + std::string(cName.data());
+
+		// Check if the process is using an elevated token
+		TOKEN_ELEVATION elevation;
+		DWORD cb_size = sizeof(TOKEN_ELEVATION);
+		if (GetTokenInformation(tok,
+			TokenElevation,
+			&elevation,
+			sizeof(TOKEN_ELEVATION),
+			&cb_size))
+		{
+			elevated = elevation.TokenIsElevated;
+		}
+	}
+	return (elevated > 0);
+}
+
+std::string getProcessPath(HANDLE& proc)
+{
+	std::string path;
+	auto out = kMaxPathSize;
+	std::vector<WCHAR> wpath(kMaxPathSize, 0x0);
+	SecureZeroMemory(wpath.data(), kMaxPathSize);
+	auto ret = QueryFullProcessImageNameW(proc, 0, wpath.data(), &out);
+	if (ret) {
+		path = string_utils::from_unicode(WideString(wpath.data()));
+	}
+	return path;
+}
+
+std::string getProcessPath(DWORD pid) {
+	HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid);
+	if (hProcess != NULL) {
+		destroy_guard process_close([&hProcess]() {
+			CloseHandle(hProcess);
+		});
+		return getProcessPath(hProcess);
+	}
+	return "";
+}
+
 void DumpProcessMemory2(PROCESSENTRY32 const& pe32, memcb2_t const& f)
 {
 	HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pe32.th32ProcessID);
@@ -373,6 +558,37 @@ void DumpProcessMemory2(PROCESSENTRY32 const& pe32, memcb2_t const& f)
 		MEMORY_BASIC_INFORMATION info;
 		virtual_info vi;
 		vi.process_name = pe32.szExeFile;
+		vi.pid = pe32.th32ProcessID;
+
+		if (kNtQueryInformationProcess == nullptr) {
+			// GetModuleHandle doesn't increment a reference, no need to track
+			// handle
+			kNtQueryInformationProcess =
+				reinterpret_cast<NtQueryInformationProcessPtr>(GetProcAddress(
+					GetModuleHandleA("ntdll.dll"), "NtQueryInformationProcess"));
+
+			kRtlNtStatusToDosError =
+				reinterpret_cast<RtlNtStatusToDosErrorPtr>(GetProcAddress(
+					GetModuleHandleA("ntdll.dll"), "RtlNtStatusToDosError"));
+		}
+
+		std::string cmd{ "" };
+		auto s = getProcessCommandLine(hProcess, cmd, static_cast<unsigned long>(pe32.th32ProcessID));
+		if (!s) {
+			s = getProcessCommandLineLegacy(hProcess, cmd, static_cast<unsigned long>(pe32.th32ProcessID));
+		}
+
+		vi.cmd_line = cmd;
+		vi.is_elevated = genProcessUserTokenInfo(hProcess, vi.user);
+		vi.process_path = getProcessPath(hProcess);
+
+		{
+			BOOL wow64Process = FALSE;
+			IsWow64Process(hProcess, &wow64Process);
+			vi.x86_64 = !wow64Process;
+		}
+
+		vi.parent_process_name = fs::path(getProcessPath(pe32.th32ParentProcessID)).filename().string();
 
 		for (unsigned char* p = NULL;
 			VirtualQueryEx(hProcess, p, &info, sizeof(info)) == sizeof(info);
