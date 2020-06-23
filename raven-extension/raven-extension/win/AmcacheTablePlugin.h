@@ -19,6 +19,7 @@ namespace osquery::tables {
         : public osquery::TablePlugin
     {
     private:
+        AnsiString              _hive;
         winreg::RegKey          _reg_key;
         osquery::TableColumns   _columns;
     protected:
@@ -26,7 +27,7 @@ namespace osquery::tables {
         osquery::TableColumns   columns() const override;
         osquery::TableRows      generate(osquery::QueryContext& request) override;
     public:
-                                AmcacheTablePlugin(AnsiString const& table_name);
+                                AmcacheTablePlugin(AnsiString const& table_name, AnsiString const& hive);
         osquery::Status         setUp() override;
 
         static constexpr int    kStatusException = 1234;
