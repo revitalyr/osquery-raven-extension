@@ -27,83 +27,87 @@ REGISTER_EXTERNAL(QuickHash,      "table", "quick_hash");
   #include "AmcacheTablePlugin.h"
 
   REGISTER_EXTERNAL(WindowsEventsHistory, "table", "windows_events_history");
+  
+  #define PluginClass( table_name )   inventory_##table_name
+  #define AMCACHE_TABLE( inventory, table_name )                                    \
+            struct  PluginClass(table_name)                                         \
+                : public tables::AmcacheTablePlugin {                               \
+                        PluginClass(table_name)()                                   \
+                            : tables::AmcacheTablePlugin("inventory_" #table_name,  \
+                                                        "Inventory" #inventory)     \
+                        {}                                                          \
+          };                                                                        \
+          REGISTER_EXTERNAL(inventory_##table_name, "table", "inventory_" #table_name);
 
-  #define AMCACHE_TABLE( table_name )  \
-          struct table_name  : public tables::AmcacheTablePlugin { \
-                              table_name() \
-                                  : tables::AmcacheTablePlugin(#table_name) {} \
-          }; \
-          REGISTER_EXTERNAL(table_name, "table", #table_name);
-
-  AMCACHE_TABLE(InventoryApplicationFile);
-  AMCACHE_TABLE(InventoryApplication);
-  AMCACHE_TABLE(InventoryApplicationShortcut);
-  AMCACHE_TABLE(InventoryDevicePnp);
-  AMCACHE_TABLE(InventoryDriverBinary);
-  AMCACHE_TABLE(InventoryDeviceContainer);
-  AMCACHE_TABLE(InventoryDriverPackage);
+  AMCACHE_TABLE(ApplicationFile,      application_file);
+  AMCACHE_TABLE(Application,          application);
+  AMCACHE_TABLE(ApplicationShortcut,  application_shortcut);
+  AMCACHE_TABLE(DevicePnp,            device_pnp);
+  AMCACHE_TABLE(DriverBinary,         driver_binary);
+  AMCACHE_TABLE(DeviceContainer,      device_container);
+  AMCACHE_TABLE(DriverPackage,        driver_package);
 #endif
 
 void cleanup()
 {
 #if defined(_WIN32) || defined(__APPLE__)
-	UninstallDriver();
+  UninstallDriver();
 #endif
     clean_extracted_libs();
 }
 
 #ifdef _WIN32
 namespace {
-	BOOL CtrlHandler(DWORD fdwCtrlType) {
-		cleanup();
-		return TRUE;
-	}
+  BOOL CtrlHandler(DWORD fdwCtrlType) {
+    cleanup();
+    return TRUE;
+  }
 }
 #endif
 
 int main(int argc, char* argv[]) {
-	try {
+  try {
 #ifdef _WIN32
-		SetConsoleCtrlHandler((PHANDLER_ROUTINE)CtrlHandler, TRUE);
+    SetConsoleCtrlHandler((PHANDLER_ROUTINE)CtrlHandler, TRUE);
 #endif
-		initICUData();
-		atexit(&cleanup);
+    initICUData();
+    atexit(&cleanup);
 
-		Initializer runner(argc, argv, ToolType::EXTENSION);
+    Initializer runner(argc, argv, ToolType::EXTENSION);
 
-		if (char const* p = std::getenv("GLOG_log_dir")) {
-			FLAGS_log_dir = p;
-		}
+    if (char const* p = std::getenv("GLOG_log_dir")) {
+      FLAGS_log_dir = p;
+    }
 
-		if (char const* p = std::getenv("GLOG_minloglevel")) {
-			FLAGS_minloglevel = std::atoi(p);
-		}
+    if (char const* p = std::getenv("GLOG_minloglevel")) {
+      FLAGS_minloglevel = std::atoi(p);
+    }
 
 #ifdef _DEBUG
-		if (FLAGS_logtostderr) {
-			FLAGS_logtostderr = false;
-			LOG(WARNING) << "'--logtostderr=true' prevents logging to file";
-		}
+    if (FLAGS_logtostderr) {
+      FLAGS_logtostderr = false;
+      LOG(WARNING) << "'--logtostderr=true' prevents logging to file";
+    }
 #endif // _DEBUG
 
-		Distributed::getCurrentRequestId();	//force link
- 
-		auto status = startExtension("lightgrep_mem_extension", "1.0");
-		if (!status.ok()) {
-			LOG(ERROR) << status.getMessage();
-			return -1;
-		}
+    Distributed::getCurrentRequestId(); //force link
 
-		LOG(INFO) << "lightgrep_mem_extension started";
+    auto status = startExtension("lightgrep_mem_extension", "1.0");
+    if (!status.ok()) {
+      LOG(ERROR) << status.getMessage();
+      return -1;
+    }
 
-		runner.waitForShutdown();
-		runner.shutdown(0);
-	}
-	catch (std::exception const& ex) {
-		LOG(ERROR) << (AnsiString(typeid(ex).name()) + ": " + ex.what());
-		return -1;
-	}
+    LOG(INFO) << "lightgrep_mem_extension started";
+
+    runner.waitForShutdown();
+    runner.shutdown(0);
+  }
+  catch (std::exception const& ex) {
+    LOG(ERROR) << (AnsiString(typeid(ex).name()) + ": " + ex.what());
+    return -1;
+  }
 
 
-	return 0;
+  return 0;
 }
