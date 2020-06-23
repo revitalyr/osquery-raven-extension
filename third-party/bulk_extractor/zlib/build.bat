@@ -26,6 +26,7 @@ set path=%mypath%\..\..\bin-utils;%path%
 
 wget %URL%
 gzip -d -c %NAME%.%EXT% | tar -x
+patch zlib-1.2.11\\contrib\\vstudio\\vc14\\zlibstat.vcxproj zlibstat-vcxproj.patch
 del /F /Q %NAME%.%EXT%
 move %NAME% zlib
 
