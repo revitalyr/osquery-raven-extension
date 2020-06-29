@@ -22,6 +22,9 @@
 #include <boost/filesystem/operations.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/algorithm/string/split.hpp>
+#include <boost/asio/thread_pool.hpp>
+#include <boost/asio/post.hpp>
+#include <thread>
 
 #include "ram_dump.h"
 #include "guards.h"
@@ -139,7 +142,9 @@ void fill_proc_info(std::string const& proc_pid, virtual_info& vi) {
     if (readlink((proc_pid + "/exe").c_str(), buf, PATH_MAX) == -1) {
         // read comm name then
         auto pn = f2str((proc_pid + "/comm").c_str());
-        vi.process_path = pn.substr(0, pn.length()-1);
+        if (pn.length()) {
+            vi.process_path = pn.substr(0, pn.length()-1);
+        }
     } else {
         vi.process_path = buf;
     }
@@ -151,22 +156,30 @@ void fill_proc_info(std::string const& proc_pid, virtual_info& vi) {
     }
     // parent_process_name
     auto stat = f2str(proc_pid + "/stat");
-    std::vector<std::string> strs;
-    boost::split(strs, stat, boost::is_any_of(" "));
-    auto ppn = f2str("/proc/" + strs[3] + "/comm");
-    vi.parent_process_name = ppn.substr(0, ppn.length()-1);
+    if (stat.length()) {
+        std::vector<std::string> strs;
+        boost::split(strs, stat, boost::is_any_of(" "));
+        if (strs.size() >= 4) {
+            auto ppn = f2str("/proc/" + strs[3] + "/comm");
+            vi.parent_process_name = ppn.substr(0, ppn.length()-1);
+        }
+    }
     // user
     auto status = f2str(proc_pid + "/status");
-    strs.clear();
-    boost::split(strs, status, boost::is_any_of("\n"));
-    unsigned long real_uid = 0;
-    sscanf(strs[8].c_str(), "Uid:\t%lu", &real_uid);
-    auto *p = getpwuid(real_uid);
-    if (p) {
-        vi.user = p->pw_name;
+    if (status.length()) {
+        std::vector<std::string> strs;
+        boost::split(strs, status, boost::is_any_of("\n"));
+        if (strs.size() >= 9) {
+            unsigned long real_uid = 0;
+            sscanf(strs[8].c_str(), "Uid:\t%lu", &real_uid);
+            auto *p = getpwuid(real_uid);
+            if (p) {
+                vi.user = p->pw_name;
+            }
+            // is_elevated
+            vi.is_elevated = (real_uid == 0);
+        }
     }
-    // is_elevated
-    vi.is_elevated = (real_uid == 0);
     // x86_64
     vi.x86_64 = !is_32bit(proc_pid);
 }
@@ -187,99 +200,93 @@ inline long vm_read(pid_t pid, void* laddr, void *raddr, size_t len) {
     return syscall(SYS_process_vm_readv, pid, local, lcount, remote, rcount, flags);
 }
 
-ssize_t proc_vm_read(std::string const& proc_pid, void *laddr, void* raddr, size_t len) {
-    std::string mem_path = proc_pid + "/mem";
-    int mem_f = open(mem_path.c_str(), O_RDONLY);
-    if (mem_f == -1) {
-        LOG(ERROR) << "open(" << mem_path << ") failed with error: " << errno;
-        return -1;
-    }
-    destroy_guard mem_f_guard([mem_f](){
-        close(mem_f);
-    });
-
-    if (lseek(mem_f, (off_t) raddr, SEEK_SET) == -1) {
-        LOG(ERROR) << "lseek(0x" << std::hex << raddr << ") failed with error: " << errno;
-        return -1;
-    }
-    return read(mem_f, laddr, len);
-}
-
 bool DumpProcessToCallback2(std::string const& process_name, memcb2_t const& f) {
-    std::vector<char> buf(32*1024*1024);
+
+    boost::asio::thread_pool pool(std::thread::hardware_concurrency());
+
     for(fs::directory_iterator p("/proc"), end; p != end; ++p) {
         std::string proc_pid_full = p->path().string();
         std::string proc_pid_fn = p->path().filename().string();
         std::string proc_pid_name = f2str(proc_pid_full + "/comm");
         if (is_numeric(proc_pid_fn.c_str()) &&
-            (process_name.empty() || strncasecmp(process_name.c_str(), proc_pid_name.c_str(),
-             std::min(process_name.length(), proc_pid_name.length()-1)) == 0))
+            (process_name.empty() || (proc_pid_name.length() && strncasecmp(process_name.c_str(), proc_pid_name.c_str(),
+             std::min(process_name.length(), proc_pid_name.length()-1)) == 0)))
         {
-            virtual_info vi = {0};
-            vi.process_name = proc_pid_name.substr(0, proc_pid_name.length()-1);
-            vi.pid = atoi(proc_pid_fn.c_str());
-            fill_proc_info(proc_pid_full, vi);
-            //LOG(INFO) << vi.pid << " " << vi.process_name;
-            std::string maps_path = proc_pid_full + "/maps";
-            std::ifstream maps_fs(maps_path, std::ios_base::binary);
-            if (!maps_fs) {
-                LOG(ERROR) << "open(" << maps_path << ") failed with error: " << errno;
+            auto pid = atoi(proc_pid_fn.c_str());
+            if (pid == getpid()) {
+                // skip self
                 continue;
             }
-            std::string line;
-            while (std::getline(maps_fs, line)) {
-                //LOG(INFO) << "readed(" << proc_pid_fn << "): " << line;
-                auto n1 = line.find_first_of(" ");
-                if (n1 == line.npos) {
-                    continue;
+			boost::asio::post(pool, [proc_pid_full, proc_pid_fn, proc_pid_name, pid, f] {
+                virtual_info vi = {0};
+                vi.process_name = proc_pid_name.substr(0, proc_pid_name.length()-1);
+                vi.pid = pid;
+                fill_proc_info(proc_pid_full, vi);
+                //LOG(INFO) << vi.pid << " " << vi.process_name;
+                std::string maps_path = proc_pid_full + "/maps";
+                std::ifstream maps_fs(maps_path, std::ios_base::binary);
+                if (!maps_fs) {
+                    LOG(ERROR) << "open(" << maps_path << ") failed with error: " << errno;
+                    return;
                 }
-                // 55f835607000-55f835634000
-                unsigned long long addr_start = 0, addr_end = 0;
-                {
-                    auto s = line.substr(0, n1);
-                    auto n = s.find_first_of('-');
-                    if (n == std::string::npos) {
+
+                std::vector<char> buf(READ_BUF_SIZE);
+                std::string line;
+                while (std::getline(maps_fs, line)) {
+                    //LOG(INFO) << "readed(" << proc_pid_fn << "): " << line;
+                    auto n1 = line.find_first_of(" ");
+                    if (n1 == line.npos) {
                         continue;
                     }
-                    char *addr_str = s.data();
-                    addr_str[n] = '\0';
-                    addr_start = unhex(addr_str);
-                    addr_end   = unhex(addr_str + n + 1);
-                }
-                // /usr/lib/x86_64-linux-gnu/ld-2.30.so
-                std::string desc;
-                {
-                    auto n2 = line.rfind(' ');
-                    if (n2 == line.npos) {
-                        continue;
+                    // 55f835607000-55f835634000
+                    unsigned long long addr_start = 0, addr_end = 0;
+                    {
+                        auto s = line.substr(0, n1);
+                        auto n = s.find_first_of('-');
+                        if (n == std::string::npos) {
+                            continue;
+                        }
+                        char *addr_str = s.data();
+                        addr_str[n] = '\0';
+                        addr_start = unhex(addr_str);
+                        addr_end   = unhex(addr_str + n + 1);
                     }
-                    if (line[n2+1] == '/' || line[n2+1] == '[') {
-                        desc = line.substr(n2+1);
+                    // /usr/lib/x86_64-linux-gnu/ld-2.30.so
+                    std::string desc;
+                    {
+                        auto n2 = line.rfind(' ');
+                        if (n2 == line.npos) {
+                            continue;
+                        }
+                        if (line[n2+1] == '/' || line[n2+1] == '[') {
+                            desc = line.substr(n2+1);
+                        }
                     }
-                }
-                //LOG(INFO) << std::hex << "0x" << addr_start << "-0x" << addr_end << std::dec << " " << desc;
-                vi.module_path = desc;
+                    //LOG(INFO) << std::hex << "0x" << addr_start << "-0x" << addr_end << std::dec << " " << desc;
+                    vi.module_path = desc;
 
-                auto addr = addr_start;
-                size_t to_read = addr_end - addr_start;
-                while (to_read) {
-                    // read mem
-                    auto sz = std::min(buf.size(), to_read);
-                    auto nread = vm_read((pid_t) vi.pid, buf.data(), (void*) addr, sz);
-                    if (nread == -1) {
-                        //LOG(ERROR) << "process_vm_read(" << vi.pid << ", 0x" << std::hex << addr << std::dec << ", " << sz << ") failed with error: " << errno;
-                        break;
-                    }
+                    auto addr = addr_start;
+                    size_t to_read = addr_end - addr_start;
+                    while (to_read) {
+                        // read mem
+                        auto sz = std::min(buf.size(), to_read);
+                        auto nread = vm_read((pid_t) pid, buf.data(), (void*) addr, sz);
+                        if (nread == -1) {
+                            //LOG(ERROR) << "process_vm_read(" << vi.pid << ", 0x" << std::hex << addr << std::dec << ", " << sz << ") failed with error: " << errno;
+                            break;
+                        }
 
-                    if (!f(addr_start, buf.data(), (DWORD) nread, vi)) {
-                        LOG(ERROR) << "Process memory dump aborted";
-                        return false;
+                        if (!f(addr_start, buf.data(), (DWORD) nread, vi)) {
+                            LOG(ERROR) << "Process memory dump aborted";
+                            return;
+                        }
+                        addr += nread;
+                        to_read -= nread;
                     }
-                    addr += nread;
-                    to_read -= nread;
                 }
-            }
-       }
+            });
+        }
     }
+	pool.join();
 	return true;
 }
