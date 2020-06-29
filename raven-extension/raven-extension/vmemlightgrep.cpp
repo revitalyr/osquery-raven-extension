@@ -260,20 +260,36 @@ Status LightgrepVirtualMem::call(const PluginRequest& request, PluginResponse& r
 
 				//LOG(INFO) << "Row: '" << to_string(*row) << "'";
 			}
-		} lightgrep_callback{ res, process, keywords_file_enc };
+		};
 
+		std::mutex res_guard;
 		auto process_callback = [&](unsigned long long start, void* data, DWORD bytes, virtual_info const& info) -> bool {
-			lightgrep_callback._start = start;
-			lightgrep_callback._virt_info = info;
+			TableRows cbres;
+			LGCB lgcb(cbres, process, keywords_file_enc);
+			// fill callback-related info
+			lgcb._start = start;
+			lgcb._virt_info = info;
 
-			if ((lightgrep_callback._err = lg->search(
+			if ((lgcb._err = lg->search(
 					finder::MemoryRegion(static_cast<char*>(data), static_cast<char*>(data) + bytes),
 					0,
-					lightgrep_callback,
+					lgcb,
 					context_bytes)))
 			{
-				LOG(ERROR) << (*lightgrep_callback._err);
+				LOG(ERROR) << (*lgcb._err);
 				return false;
+			}
+
+			if (lgcb._err) {
+				AnsiString msg{ *lgcb._err };
+				LOG(ERROR) << msg;
+				return false;
+			}
+
+			// merge results
+			std::lock_guard<std::mutex> lock(res_guard);
+			for (auto i = cbres.begin(); i != cbres.end(); ++i) {
+				res.push_back(std::move(*i));
 			}
 
 			return true; // continue
@@ -281,11 +297,6 @@ Status LightgrepVirtualMem::call(const PluginRequest& request, PluginResponse& r
 
 		if (!DumpProcessToCallback2(process, process_callback)) {
 			return Status(Error::dump_memory, "LightgrepVirtualMem: can't dump virtual memory");
-		}
-		if (lightgrep_callback._err) {
-			AnsiString msg{ *lightgrep_callback._err };
-			LOG(ERROR) << msg;
-			return Status(Error::lightgrep_callback, "lightgrep error: " + msg);
 		}
 		response = tableRowsToPluginResponse(res);
 	}

@@ -4,6 +4,10 @@
 #include <tlhelp32.h>
 #include <winternl.h>
 
+#include <boost/asio/thread_pool.hpp>
+#include <boost/asio/post.hpp>
+#include <thread>
+
 #include "winpmem.h"
 #include "guards.h"
 #include "ram_dump.h"
@@ -590,29 +594,33 @@ void DumpProcessMemory2(PROCESSENTRY32 const& pe32, memcb2_t const& f)
 
 		vi.parent_process_name = fs::path(getProcessPath(pe32.th32ParentProcessID)).filename().string();
 
-		for (unsigned char* p = NULL;
-			VirtualQueryEx(hProcess, p, &info, sizeof(info)) == sizeof(info);
-			p += info.RegionSize)
+		std::vector<char> buf(READ_BUF_SIZE, 0);
+		for (unsigned char* region_base = NULL;
+			VirtualQueryEx(hProcess, region_base, &info, sizeof(info)) == sizeof(info);
+			region_base += info.RegionSize)
 		{
 			//LOG(ERROR) << "0x" << std::hex << (SIZE_T) p << std::dec << " " << info.RegionSize << " " << std::hex << info.Type << " " << info.Protect;
 			if (info.State == MEM_COMMIT &&
 				!(info.Protect & PAGE_GUARD))	//all pages that fail have protection bit PAGE_GUARD set (https://stackoverflow.com/questions/12122323/readprocessmemory-fails-on-some-pages-getlasterror-299)
 			{
-				SIZE_T bytes_read;
-				std::vector<char> buffer;
-				buffer.resize(info.RegionSize);
-				if (ReadProcessMemory(hProcess, p, &buffer[0], info.RegionSize, &bytes_read)) {
-					buffer.resize(bytes_read);
-
-					vi.module_path = LookupForModulePath(hProcess, p, info.RegionSize);
-
-					if (!f((unsigned __int64)p, buffer.data(), (DWORD)buffer.size(), vi)) {
-						LOG(ERROR) << "Process memory dump aborted";
-						return;
+				auto addr = region_base;
+				auto to_read = info.RegionSize;
+				while (to_read) {
+					auto sz = std::min(buf.size(), to_read);
+					SIZE_T bytes_read = 0;
+					if (ReadProcessMemory(hProcess, addr, &buf[0], sz, &bytes_read)) {
+						vi.module_path = LookupForModulePath(hProcess, addr, bytes_read);
+						if (!f((unsigned __int64)addr, buf.data(), (DWORD)bytes_read, vi)) {
+							LOG(ERROR) << "Process memory dump aborted";
+							return;
+						}
+						addr += bytes_read;
+						to_read -= bytes_read;
+					} else {
+						LOG(ERROR) << "ReadProcessMemory has failed. Error: " << GetLastErrorMessage();
+						addr += sz;
+						to_read -= sz;
 					}
-				}
-				else {
-					LOG(ERROR) << "ReadProcessMemory has failed. Error: " << GetLastErrorMessage();
 				}
 			}
 		}
@@ -627,6 +635,8 @@ bool DumpProcessToCallback2(std::string const& process_name, memcb2_t const& f)
 	HANDLE hProcessSnap;
 	HANDLE hProcess;
 	PROCESSENTRY32 pe32;
+
+	boost::asio::thread_pool pool(std::thread::hardware_concurrency());
 
 	hProcessSnap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
 	if (hProcessSnap == INVALID_HANDLE_VALUE) {
@@ -651,8 +661,13 @@ bool DumpProcessToCallback2(std::string const& process_name, memcb2_t const& f)
 			(process_name.empty() || stricmp(process_name.c_str(), pe32.szExeFile) == 0))
 		{
 			//auto modules = GetProcessModules(pe32.th32ProcessID);
-			DumpProcessMemory2(pe32, f);
+			boost::asio::post(pool, [pe32, f] {
+				DumpProcessMemory2(pe32, f);
+			});
 		}
 	} while (Process32Next(hProcessSnap, &pe32));
+
+	pool.join();
+
 	return true;
 }
