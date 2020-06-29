@@ -1,0 +1,40 @@
+set( OSQUERY_LIBDIR ${OSQUERY_OUTDIR}/osquery )
+
+link_directories(
+  ${OSQUERY_LIBDIR}/core/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/distributed/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/utils/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/devtools/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/logger/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/core/sql/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/extensions/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/osquery/sql/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/registry/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/database/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/config/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/dispatcher/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/events/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/process/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/numeric_monitoring/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/hashing/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/tables/system/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/filesystem/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/osquery/sql/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/core/plugins/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/utils/system/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/utils/info/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/utils/json/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/extensions/thrift/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/utils/conversions/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/utils/status/${OSQUERY_CONFIG}
+  ${OSQUERY_LIBDIR}/sql/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/sqlite/src/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/thrift/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
+  ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
+)
