@@ -135,7 +135,7 @@ if (WIN32)
     lightgrep
     be_api
     thirdparty_sleuthkit_cpp
-    hirdparty_sleuthkit_c
+    thirdparty_sleuthkit_c
     osquery_utils_system_errno
     ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
