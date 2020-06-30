@@ -84,8 +84,6 @@ target_link_libraries( lightgrep_mem_extension
   thirdparty_boost_exception
   thirdparty_boost_thread
   thirdparty_boost_iostreams
-  thirdparty_sleuthkit_cpp
-  thirdparty_sleuthkit_c
   thirdparty_icu
   glog
   thirdparty_sqlite
@@ -136,6 +134,8 @@ if (WIN32)
   target_link_libraries( lightgrep_mem_extension
     lightgrep
     be_api
+    thirdparty_sleuthkit_cpp
+    hirdparty_sleuthkit_c
     osquery_utils_system_errno
     ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
@@ -160,6 +160,7 @@ elseif (UNIX)
     lightgrep
     tre
     be_api
+    thirdparty_sleuthkit
     gflags
     dl
     pthread
@@ -168,13 +169,7 @@ elseif (UNIX)
 endif()
 if (UNIX AND NOT APPLE)
   include_directories(
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
     ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
-  )
-  target_link_libraries( lightgrep_mem_extension
-    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
-    rt
-    unwind
   )
 elseif (APPLE)
   include_directories(
