@@ -105,7 +105,11 @@ elseif (UNIX)
     z
   )
 endif()
-if (APPLE)
+if (UNIX AND NOT APPLE)
+  target_link_libraries( mlgrep
+      rt
+  )
+elseif (APPLE)
   include_directories(
     ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/include
   )
