@@ -1,5 +1,6 @@
 
 link_directories(
+  ${OSQUERY_OUTDIR}/osquery/.lib/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/osquery/core
   ${OSQUERY_OUTDIR}/osquery/distributed
   ${OSQUERY_OUTDIR}/osquery/utils
