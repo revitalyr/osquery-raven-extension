@@ -64,7 +64,7 @@ target_link_libraries( mlgrep
   thirdparty_boost_exception
   thirdparty_boost_thread
   thirdparty_boost_iostreams
-  thirdparty_sleuthkit
+  thirdparty_sleuthkit_cpp
   thirdparty_icu
   glog
   libssl.${LIBEXT}

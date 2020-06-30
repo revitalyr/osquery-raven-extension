@@ -8,7 +8,6 @@ link_directories(
   ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/sqlite/src/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/thrift/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
   ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
@@ -85,12 +84,12 @@ target_link_libraries( lightgrep_mem_extension
   thirdparty_boost_exception
   thirdparty_boost_thread
   thirdparty_boost_iostreams
-  thirdparty_sleuthkit
+  thirdparty_sleuthkit_cpp
+  thirdparty_sleuthkit_c
   thirdparty_icu
   glog
   thirdparty_sqlite
   thirdparty_thrift
-  thirdparty_sleuthkit
   ${GROUP_START}
   osquery_core
   osquery_distributed
