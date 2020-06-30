@@ -63,6 +63,10 @@ elseif (UNIX)
   )
 endif()
 
+link_directories(
+  ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/lib64
+)
+
 target_link_libraries( lightgrep_wrapper_tests
   lightgrep_wrapper
   common
@@ -78,6 +82,7 @@ target_link_libraries( lightgrep_wrapper_tests
   thirdparty_boost_iostreams
   thirdparty_sleuthkit
   thirdparty_icu
+  icuin
   gtest
   thirdparty_sqlite
   thirdparty_thrift
