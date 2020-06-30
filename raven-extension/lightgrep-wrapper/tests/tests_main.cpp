@@ -11,6 +11,14 @@
 
 #include "TestEnv.h"
 
+namespace osquery {
+
+void registerForeignTables() {
+  // this is a hacky way to avoid including all tables to plugin_sdk library
+}
+
+} // namespace osquery
+
 enum class ExitCode {
 	Ok,
 	Failure,

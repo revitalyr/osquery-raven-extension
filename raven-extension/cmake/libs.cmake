@@ -1,32 +1,38 @@
 
 link_directories(
-  ${OSQUERY_OUTDIR}/osquery/.lib/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/osquery/core
-  ${OSQUERY_OUTDIR}/osquery/distributed
-  ${OSQUERY_OUTDIR}/osquery/utils
-  ${OSQUERY_OUTDIR}/osquery/devtools
-  ${OSQUERY_OUTDIR}/osquery/logger
-  ${OSQUERY_OUTDIR}/osquery/core/sql
-  ${OSQUERY_OUTDIR}/osquery/extensions
-  ${OSQUERY_OUTDIR}/osquery/extensions/thrift
-  ${OSQUERY_OUTDIR}/osquery/sql
-  ${OSQUERY_OUTDIR}/osquery/registry
-  ${OSQUERY_OUTDIR}/osquery/database
-  ${OSQUERY_OUTDIR}/osquery/config
-  ${OSQUERY_OUTDIR}/osquery/dispatcher
-  ${OSQUERY_OUTDIR}/osquery/events
-  ${OSQUERY_OUTDIR}/osquery/process
-  ${OSQUERY_OUTDIR}/osquery/numeric_monitoring
-  ${OSQUERY_OUTDIR}/osquery/hashing
-  ${OSQUERY_OUTDIR}/osquery/tables/system
-  ${OSQUERY_OUTDIR}/osquery/filesystem
-  ${OSQUERY_OUTDIR}/osquery/core/plugins
-  ${OSQUERY_OUTDIR}/osquery/utils/system
-  ${OSQUERY_OUTDIR}/osquery/utils/conversions
-  ${OSQUERY_OUTDIR}/osquery/utils/status
-  ${OSQUERY_OUTDIR}/osquery/utils/info
-  ${OSQUERY_OUTDIR}/osquery/utils/json
-  ${OSQUERY_OUTDIR}/plugins/config/parsers
+  ${OSQUERY_OUTDIR}/osquery/core/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/distributed/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/utils/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/devtools/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/logger/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/core/sql/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/extensions/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/extensions/thrift/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/sql/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/registry/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/database/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/config/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/dispatcher/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/events/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/process/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/numeric_monitoring/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/hashing/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/tables/system/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/filesystem/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/remote/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/remote/enroll/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/remote/transports/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/remote/serializers/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/core/plugins/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/utils/system/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/utils/conversions/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/utils/status/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/utils/info/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/utils/json/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/osquery/carver/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/plugins/config/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/plugins/remote/enroll/${OSQUERY_CONFIG}
 
   ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
@@ -38,4 +44,6 @@ link_directories(
   ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/sqlite/src
   ${OSQUERY_OUTDIR}/libs/src/googletest/submodule/googlemock/gtest/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/zstd/${OSQUERY_CONFIG}
+  ${OSQUERY_OUTDIR}/libs/src/libarchive/${OSQUERY_CONFIG}
 )

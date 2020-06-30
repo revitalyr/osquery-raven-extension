@@ -26,12 +26,12 @@ namespace {
     );
 
     #define init_unicode_string(us_ptr, wide_str) { (us_ptr)->Length = \
-	    											(us_ptr)->MaximumLength = USHORT(wide_str.length() * sizeof(wchar_t));	\
-		    										(us_ptr)->Buffer = PWSTR(wide_str.c_str()); }
+                                                    (us_ptr)->MaximumLength = USHORT(wide_str.length() * sizeof(wchar_t));  \
+                                                    (us_ptr)->Buffer = PWSTR(wide_str.c_str()); }
     struct ObjectAttributes {
-        OBJECT_ATTRIBUTES	_oa;
-        UNICODE_STRING		_us;
-        WideString			_data;
+        OBJECT_ATTRIBUTES   _oa;
+        UNICODE_STRING      _us;
+        WideString          _data;
 
         ObjectAttributes(WideString const& data)
             : _data{ data }
@@ -50,8 +50,8 @@ namespace {
         ReadOnly        = 0x2000,
     };
 
-    using	    NtLoadKeyEx_t = decltype(NtLoadKeyEx);
-    using	    boost::dll::load_mode::search_system_folders;
+    using       NtLoadKeyEx_t = decltype(NtLoadKeyEx);
+    using       boost::dll::load_mode::search_system_folders;
 
     inline WideString  ansi_2_wide(AnsiString const& s) {
         return boost::locale::conv::utf_to_utf<wchar_t>(s);
@@ -100,26 +100,26 @@ namespace {
     NTSTATUS    RegLoadKeyEx(HKEY               * h_key,
                              AnsiString const   & key = "",
                              fs::path const     & path = R"(C:\WINDOWS\appcompat\Programs\Amcache.hve)") {
-        auto	            NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
+        auto                NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
         HANDLE              keyHandle;
-        IO_STATUS_BLOCK		iosb;
-        ObjectAttributes	target_key(LR"(\Registry\A\)" + ansi_2_wide(key));
-        ObjectAttributes	source_file(LR"(\??\)" + path.wstring());
-		ULONG               flags =	  static_cast<ULONG>(LoadKeyFlags::AppKey)
-									| static_cast<ULONG>(LoadKeyFlags::ReadOnly);
-		ACCESS_MASK         desired_access =  FILE_READ_DATA
-											| GENERIC_READ
-											| KEY_QUERY_VALUE
-											| KEY_ENUMERATE_SUB_KEYS
-											| KEY_READ;
-        auto                status = NtLoadKeyEx(   &target_key._oa,	//TargetKey
-                                                    &source_file._oa,	//SourceFile
-                                                    flags,				//Flags
-                                                    nullptr,			//TrustClassKey
-                                                    nullptr,			//Event
-                                                    desired_access,		//DesiredAccess
-                                                    &keyHandle,			//RootHandle
-                                                    &iosb);				//IoStatus
+        IO_STATUS_BLOCK     iosb;
+        ObjectAttributes    target_key(LR"(\Registry\A\)" + ansi_2_wide(key));
+        ObjectAttributes    source_file(LR"(\??\)" + path.wstring());
+        ULONG               flags =   static_cast<ULONG>(LoadKeyFlags::AppKey)
+                                    | static_cast<ULONG>(LoadKeyFlags::ReadOnly);
+        ACCESS_MASK         desired_access =  FILE_READ_DATA
+                                            | GENERIC_READ
+                                            | KEY_QUERY_VALUE
+                                            | KEY_ENUMERATE_SUB_KEYS
+                                            | KEY_READ;
+        auto                status = NtLoadKeyEx(   &target_key._oa,    //TargetKey
+                                                    &source_file._oa,   //SourceFile
+                                                    flags,              //Flags
+                                                    nullptr,            //TrustClassKey
+                                                    nullptr,            //Event
+                                                    desired_access,     //DesiredAccess
+                                                    &keyHandle,         //RootHandle
+                                                    &iosb);             //IoStatus
         *h_key = static_cast<HKEY>(keyHandle);
 
         return status; 
@@ -160,13 +160,15 @@ namespace osquery {
 
     namespace tables {
 
-        AmcacheTablePlugin::AmcacheTablePlugin(AnsiString const& table_name) {
-            DLOG(INFO) << "AmcacheTablePlugin(" << table_name << ")";
+        AmcacheTablePlugin::AmcacheTablePlugin(AnsiString const& table_name, AnsiString const& hive) 
+            : _hive{ hive }
+        {
+            DLOG(INFO) << "AmcacheTablePlugin(" << table_name << ", " << hive << ")";
             setName(table_name);
         }
 
         Status AmcacheTablePlugin::setUp() {
-            DLOG(INFO) << "AmcacheTablePlugin::setUp: " << getName();
+            DLOG(INFO) << "AmcacheTablePlugin::setUp: " << getName() << ", " << _hive;
             try {
                 HKEY  h_key;
 
@@ -176,7 +178,7 @@ namespace osquery {
 
                 _reg_key = winreg::RegKey(h_key);
 
-                WideString      key_name{ L"Root\\" + ansi_2_wide(getName()) };
+                WideString      key_name{ L"Root\\" + ansi_2_wide(_hive) };
                 winreg::RegKey  key{ _reg_key.Get(), key_name };
                 DWORD           subKeyCount = 0;
                 DWORD           maxSubKeyNameLen = 0;
@@ -250,7 +252,7 @@ namespace osquery {
         }
 
         TableRows AmcacheTablePlugin::generate(QueryContext& request) {
-            WideString      key_name{ L"Root\\" + ansi_2_wide(getName()) };
+            WideString      key_name{ L"Root\\" + ansi_2_wide(_hive) };
             winreg::RegKey  key{ _reg_key.Get(), key_name };
             TableRows       results;
 

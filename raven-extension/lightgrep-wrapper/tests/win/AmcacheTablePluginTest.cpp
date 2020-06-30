@@ -21,20 +21,30 @@
 #include "TempFiles.h"
 #include "bin_obj.h"
 
+using namespace     boost;
+namespace           bp = boost::process;
+
 namespace {
     char const      RESOURCE_NAME[]     { "amcacheparser_exe" };
-    char const	    OSQUERY_SHELL[]     { "osqueryi" };
-    FilePath	    BIN_PATH            { boost::dll::program_location().parent_path().string() };
-    AnsiString	    PIPE_PATH           { R"(\\.\pipe\shell.em)" };
-    char const	    EXTENSION_BINARY[]  { "lightgrep_mem_extension" };
+    char const      OSQUERY_SHELL[]     { "osqueryi" };
+    FilePath        BIN_PATH            { boost::dll::program_location().parent_path().string() };
+    AnsiString      PIPE_PATH           { R"(\\.\pipe\shell.em)" };
+    char const      EXTENSION_BINARY[]  { "lightgrep_mem_extension" };
+    auto            ENV                 { this_process::environment() };
 
-    AnsiStringArray KEYS                { "ApplicationFile", "Application", "ApplicationShortcut",
-                                          "DevicePnp", "DriverBinary", "DeviceContainer", "DriverPackage",
+    AnsiStringArray KEYS                { "application_file", "application", "application_shortcut",
+                                          "device_pnp", "driver_binary", "device_container", "driver_package",
                                         };
-
-	TimeSpan	START_EXTENSION_TIMEOUT	{ Seconds(10) };
-	TimeSpan	STOP_EXTENSION_TIMEOUT	{ Seconds(10) };
-	TimeSpan	LOG_EXTENSION_TIMEOUT	{ Seconds(10) };
+    auto            as_seconds          { [] (AnsiString const & env_name, size_t def_val) ->Seconds {
+                                                size_t  val{ ENV.count(env_name) 
+                                                                ? std::stoi(ENV.at(env_name).to_vector()[0]) 
+                                                                : def_val };
+                                                return Seconds(val); 
+                                            }
+                                        };
+    TimeSpan        START_EXTENSION_TIMEOUT { as_seconds("RAVEN_START_TIMEOUT", 10) };
+    TimeSpan        STOP_EXTENSION_TIMEOUT  { Seconds(10) };
+    TimeSpan        LOG_EXTENSION_TIMEOUT   { Seconds(10) };
 }
 
 //https://raw.githubusercontent.com/tikonen/blog/master/boostcsvreader/reader.cpp
@@ -99,11 +109,11 @@ Table parse(AnsiString const& data, size_t row_cnt) {
 
 //------------------------------
 using namespace osquery;
-namespace	    bp = boost::process;
+namespace       bp = boost::process;
 
 namespace {
     inline AnsiString get_select_cmd(AnsiString const& key, size_t max_row_cnt = 5) {
-        return { "select * from Inventory" + key + " limit " + std::to_string(max_row_cnt) + ";" };
+        return { "select * from inventory_" + key + " limit " + std::to_string(max_row_cnt) + ";" };
     }
     
     inline AnsiString plural(AnsiString const& s) {
@@ -157,7 +167,7 @@ namespace {
 
     AnsiString to_string(TimeSpan const& d) {
         using namespace boost::chrono;
-        std::ostringstream	strm;
+        std::ostringstream  strm;
 
         if (duration_cast<Minutes>(d) == d)
             strm << duration_cast<minutes>(d);
@@ -191,23 +201,24 @@ namespace {
 }
 
 TEST(AmcacheTablePluginTest, CheckNotEmptyResults) {
-    using namespace	    boost;
+    using namespace     boost;
     using namespace     osquery;
-    using			    CmdStream = bp::opstream;
-    using			    PATH = std::vector<FilePath>;
-    using			    ClientOSQPtr = std::unique_ptr<osquery::ExtensionManagerClient>;
-    using		        Rows = osquery::QueryData;
+    using               CmdStream = bp::opstream;
+    using               PATH = std::vector<FilePath>;
+    using               ClientOSQPtr = std::unique_ptr<osquery::ExtensionManagerClient>;
+    using               Rows = osquery::QueryData;
 
-    PATH			    path{ BIN_PATH };
-    FilePath		    shell_path{ bp::search_path(OSQUERY_SHELL) };
-    FilePath		    extension_path{ bp::search_path(EXTENSION_BINARY, path) };
-    CmdStream		    osq_cmd;
+    PATH                path{ BIN_PATH };
+    FilePath            shell_path{ bp::search_path(OSQUERY_SHELL) };
+    FilePath            extension_path{ bp::search_path(EXTENSION_BINARY, path) };
+    CmdStream           osq_cmd;
 
     ASSERT_TRUE(IsUserAnAdmin());
+    ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
     ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << EXTENSION_BINARY << "' relative to '" << BIN_PATH.string() << "'";
 
     bp::child           osqueryi = bp::child(   shell_path
-                                                , bp::args += {	  "--allow_unsafe"
+                                                , bp::args += {   "--allow_unsafe"
                                                     , "--verbose"
                                                     , "--disable_extensions=false"
                                                     , "--disable_logging=false"
@@ -229,7 +240,7 @@ TEST(AmcacheTablePluginTest, CheckNotEmptyResults) {
         
     ASSERT_TRUE(socketExists(PIPE_PATH).ok()) << PIPE_PATH << " is not ready within " << to_string(START_EXTENSION_TIMEOUT);
 
-    ClientOSQPtr	    osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
+    ClientOSQPtr        osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 
     for (auto const& key : KEYS) {
         AnsiString      sql{ get_select_cmd(key) };
@@ -246,11 +257,7 @@ TEST(AmcacheTablePluginTest, CheckNotEmptyResults) {
 }
 
 TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
-    using namespace     boost;
-    namespace           bp = boost::process;
-
     QueryData           data;
-    auto                env = this_process::environment();
     auto                row_cnt{ 5 };
 
     try {
@@ -258,7 +265,7 @@ TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
         auto            parser = get_amcache_parser(test_dir);
         TempDir::Ptr    data_dir{ TempDir::create("test_reg") };
         //int             res = bp::system(bp::exe = parser->path(),
-        //                               bp::args = { "-f", env["windir"].to_string() + "/appcompat/Programs/Amcache.hve",
+        //                               bp::args = { "-f", ENV["windir"].to_string() + "/appcompat/Programs/Amcache.hve",
         //                                            "--csv", data_dir->path().string() });
 
         registryAndPluginInit();

@@ -83,9 +83,11 @@ target_link_libraries( lightgrep_wrapper_tests
   thirdparty_sleuthkit
   thirdparty_icu
   icuin
+  thirdparty_zstd
   gtest
   thirdparty_sqlite
   thirdparty_thrift
+  thirdparty_libarchive.lib
   ${GROUP_START}
   osquery_core
   osquery_distributed
@@ -107,7 +109,13 @@ target_link_libraries( lightgrep_wrapper_tests
   osquery_hashing
   osquery_tables_system_systemtable
   osquery_filesystem
+  osquery_remote_transports_transportstls
+  osquery_remote_serializers_serializerjson
+  osquery_remote_enroll_tlsenroll
+  osquery_remote_httpclient
+  osquery_remote_requests
   osquery_core_plugins
+  osquery_carver
   osquery_utils_system_time
   osquery_utils_info
   osquery_utils_json
@@ -117,6 +125,8 @@ target_link_libraries( lightgrep_wrapper_tests
   osquery_utils_conversions
   osquery_utils_status
   plugins_config_parsers
+  plugins_config_tlsconfig
+  plugins_remote_enroll_tlsenroll
   ${GROUP_END}
   libssl.${LIBEXT}
   libcrypto.${LIBEXT}
