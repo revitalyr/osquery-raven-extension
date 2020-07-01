@@ -19,4 +19,11 @@ namespace raven {
     AnsiString  status_2_string (AnsiString const& title, long err);
     WideString  ansi_2_wide     (AnsiString const & s);
     AnsiString  wide_2_ansi     (WideString const & s);
+
+    template <typename A>
+    inline typename std::enable_if <std::is_array<A>::value, DWORD>::type
+    array_size(const A&) {
+        return std::extent<A>::value;
+    }
+
 }

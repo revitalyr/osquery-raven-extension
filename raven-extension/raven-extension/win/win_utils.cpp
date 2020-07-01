@@ -53,17 +53,11 @@ namespace {
     using       RtlNtStatusToDosError_t = decltype(RtlNtStatusToDosError);
     using       boost::dll::load_mode::search_system_folders;
 
-   template <typename A>
-    inline typename std::enable_if <std::is_array<A>::value, DWORD>::type
-        array_size(const A&) {
-        return std::extent<A>::value;
-    }
-
     NTSTATUS    RegLoadKeyEx(HKEY* h_key, AnsiString const& key, FilePath const& path) {
         auto                NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
         HANDLE              keyHandle;
         IO_STATUS_BLOCK     iosb;
-        ObjectAttributes    target_key(LR"(\Registry\A\)" + ansi_2_wide(key));
+        ObjectAttributes    target_key(/*LR"(\Registry\A\)" + */ansi_2_wide(key));
         ObjectAttributes    source_file(LR"(\??\)" + path.wstring());
         ULONG               flags =   static_cast<ULONG>(LoadKeyFlags::AppKey)
                                     | static_cast<ULONG>(LoadKeyFlags::ReadOnly);
