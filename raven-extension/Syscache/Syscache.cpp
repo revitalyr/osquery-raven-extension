@@ -3,11 +3,16 @@
 
 #include "stdafx.h"
 
+#include "offreg.h"
 #include "win_utils.h"
 #include "TempFiles.h"
 
 using namespace std;
 using namespace raven;
+
+#define MAX_KEY_NAME 255		// Maximum length for Registry key name
+#define MAX_VALUE_NAME 16383	// Maximum length for Registry value name
+#define MAX_DATA 1024000		// Maximum length for Registry value data
 
 namespace {
     //CRegKey     load_hive(FilePath const& path) {
@@ -84,11 +89,37 @@ int main(int argc, char* argv[]) {
         //}
 
         //CRegKey     hive{ load_hive(syscache_temp->path(), "DefaultObjectStore") };
-        CRegKey     hive{ load_hive(fullpath, "DefaultObjectStore") };
 
-        //hive.EnumKey
+        ORHKEY  orhkey;
+        if (auto status = OROpenHive(fullpath.c_str(), &orhkey)) {
+            throw std::runtime_error(status_2_string("OROpenHive", status));
+        }
 
         cout << " ok!\n";
+
+        DWORD	    nSubkeys;
+        DWORD	    nValues;
+        FILETIME    lastWriteTime;
+
+        if (auto status = ORQueryInfoKey(orhkey, NULL, NULL, &nSubkeys,
+            NULL, NULL, &nValues, NULL,
+            NULL, NULL, &lastWriteTime); status != ERROR_SUCCESS)
+        {
+            throw std::runtime_error(status_2_string("ORQueryInfoKey", status));
+        }
+
+
+        for (DWORD i{ 0 }; i < nSubkeys; ++i) {
+            TCHAR       buf[MAX_KEY_NAME];
+            DWORD       buf_len = array_size(buf) - 1;
+
+            if (auto status = OREnumKey(orhkey, i, buf, &buf_len,
+                NULL, NULL, NULL); status != ERROR_SUCCESS) {
+                throw std::runtime_error(status_2_string("OREnumKey", status));
+            }
+
+            cout << buf << "\n";
+        }
     }
     catch (std::exception const& ex) {
         cerr << (AnsiString(typeid(ex).name()) + ": " + ex.what());
