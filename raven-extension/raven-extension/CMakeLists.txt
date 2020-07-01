@@ -2,7 +2,7 @@ file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
 link_directories(
-  ${OSQUERY_OUTDIR}/osquery/.lib
+  ${OSQUERY_OUTDIR}/osquery/.lib/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
@@ -125,11 +125,12 @@ target_link_libraries( lightgrep_mem_extension
 )
 
 if (WIN32)
-  add_compile_definitions(
-      $<$<CONFIG:Debug>:DUMP_PROCESS="memkeeper.exe">
-  )
   ENABLE_LANGUAGE(RC)
   target_link_options(lightgrep_mem_extension PRIVATE /ignore:4099)
+
+  add_compile_definitions(
+    DUMP_PROCESS_NAME="memkeeper.exe"
+  )
 
   target_link_libraries( lightgrep_mem_extension
     lightgrep
@@ -143,17 +144,12 @@ if (WIN32)
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     gflags_static
     glog
-    Version
-    Crypt32
-    Netapi32
-    wbemuuid
-    bcrypt
-    Wevtapi
-    shlwapi
   )
+
+  generate_app_project( lightgrep_mem_extension ${extension_SOURCES} ${extension_RES} )
 elseif (UNIX)
   add_compile_definitions(
-      $<$<CONFIG:Debug>:DUMP_PROCESS="memkeeper">
+    $<$<CONFIG:Debug>:DUMP_PROCESS="memkeeper">
   )
   target_link_libraries( lightgrep_mem_extension
     bulkextractor

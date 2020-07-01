@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <ResourceCompile Include="@_resources@" />
+  </ItemGroup>
+</Project>

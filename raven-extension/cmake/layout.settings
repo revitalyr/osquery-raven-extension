@@ -1,0 +1,28 @@
+﻿<Project>
+  <PropertyGroup>
+
+    <DEFINES>
+    </DEFINES>
+
+    <INCLUDE_DIRS>
+      @(boost_include_paths);
+    </INCLUDE_DIRS>
+
+    <LIBRARY_DIRS>
+      $(RAVEN_BIN_DIR);
+      $(LIBRARY_DIRS);
+    </LIBRARY_DIRS>
+
+    <LIBRARIES>
+      Version.lib;
+      Crypt32.lib;
+      Netapi32.lib;
+      wbemuuid.lib;
+      Bcrypt.lib;
+      Wevtapi.lib;
+      Shlwapi.lib;
+      $(LIBRARIES)
+    </LIBRARIES>
+
+  </PropertyGroup>
+</Project>
