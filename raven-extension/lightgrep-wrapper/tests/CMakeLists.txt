@@ -78,6 +78,8 @@ target_link_libraries( lightgrep_wrapper_tests
   thirdparty_boost_iostreams
   thirdparty_icu
   thirdparty_zstd
+  thirdparty_sleuthkit_cpp
+  thirdparty_sleuthkit_c
   gtest
   thirdparty_sqlite
   thirdparty_thrift
@@ -137,8 +139,6 @@ if (WIN32)
   target_link_libraries( lightgrep_wrapper_tests
     lightgrep
     be_api
-    thirdparty_sleuthkit_cpp
-    thirdparty_sleuthkit_c
     osquery_utils_system_errno
     ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
@@ -153,7 +153,6 @@ elseif (UNIX)
     lightgrep
     tre
     be_api
-    thirdparty_sleuthkit
     gflags
     dl
     pthread

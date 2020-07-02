@@ -59,6 +59,7 @@ target_link_libraries( mlgrep
   thirdparty_boost_thread
   thirdparty_boost_iostreams
   thirdparty_icu
+  thirdparty_sleuthkit_cpp
   glog
   libssl.${LIBEXT}
   libcrypto.${LIBEXT}
@@ -75,7 +76,6 @@ if (WIN32)
     common
     lightgrep
     be_api
-    thirdparty_sleuthkit_cpp
     gflags_static
   )
 
@@ -90,7 +90,6 @@ elseif (UNIX)
     lightgrep
     tre
     be_api
-    thirdparty_sleuthkit
     dl
     pthread
     z
