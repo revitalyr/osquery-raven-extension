@@ -27,9 +27,15 @@
     <ClCompile Include="..\common\RavenUtils.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="ORegKey.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Syscache.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>
