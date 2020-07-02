@@ -2,8 +2,8 @@
 setlocal EnableDelayedExpansion
 
 set URL=https://github.com/osquery/osquery.git
-rem 4.3.0
-set REV=e5f9a8dd7a8ba8a69a3ab4f93b6842efa4788c33
+rem 4.4.0
+set REV=4734cd44f4749db4f00d9f9ec3093e3bf191f69c
 
 set CMD=%1
 if "%CMD%"=="" (goto build)
@@ -25,7 +25,6 @@ dos2unix %mypath%\patches\*.patch
 patch -p1 < %mypath%\patches\extend-and-build-boost-icu-tsk.patch
 patch -p1 < %mypath%\patches\tables.patch
 patch -p1 < %mypath%\patches\rem_lexical_cast.patch
-patch -p1 < %mypath%\patches\build-tsk-windows.patch
 patch -p1 < %mypath%\patches\thrift-squelch-output.patch
 
 mkdir build

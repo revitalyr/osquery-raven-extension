@@ -64,7 +64,6 @@ target_link_libraries( mlgrep
   thirdparty_boost_exception
   thirdparty_boost_thread
   thirdparty_boost_iostreams
-  thirdparty_sleuthkit
   thirdparty_icu
   glog
   libssl.${LIBEXT}
@@ -82,6 +81,7 @@ if (WIN32)
     common
     lightgrep
     be_api
+    thirdparty_sleuthkit_cpp
     gflags_static
   )
 
@@ -96,20 +96,15 @@ elseif (UNIX)
     lightgrep
     tre
     be_api
+    thirdparty_sleuthkit
     dl
     pthread
     z
   )
 endif()
 if (UNIX AND NOT APPLE)
-  include_directories(
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
-  )
   target_link_libraries( mlgrep
-    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
-    rt
-    unwind
+      rt
   )
 elseif (APPLE)
   include_directories(

@@ -26,6 +26,7 @@ set_env_or_default( LIGHTGREP_DIR  ${3RDPARTY_DIR}/lightgrep)
 set_env_or_default( OSQUERY_OUTDIR ${OSQUERY_DIR}/build)
 
 include(${OSQUERY_DIR}/cmake/globals.cmake)
+include(${OSQUERY_DIR}/cmake/utilities.cmake)
 include(${OSQUERY_DIR}/cmake/flags.cmake)
 
 set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/cmake)

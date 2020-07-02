@@ -8,7 +8,6 @@ link_directories(
   ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/sqlite/src/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/libs/src/thrift/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
   ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
   ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
@@ -83,7 +82,6 @@ target_link_libraries( lightgrep_wrapper_tests
   thirdparty_boost_exception
   thirdparty_boost_thread
   thirdparty_boost_iostreams
-  thirdparty_sleuthkit
   thirdparty_icu
   glog
   gtest
@@ -136,6 +134,7 @@ if (WIN32)
   target_link_libraries( lightgrep_wrapper_tests
     lightgrep
     be_api
+    thirdparty_sleuthkit_cpp
     osquery_utils_system_errno
     ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
@@ -151,23 +150,14 @@ elseif (UNIX)
     lightgrep
     tre
     be_api
+    thirdparty_sleuthkit
     gflags
     dl
     pthread
     z
   )
 endif()
-if (UNIX AND NOT APPLE)
-  include_directories(
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
-  )
-  target_link_libraries( lightgrep_wrapper_tests
-    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
-    rt
-    unwind
-  )
-elseif (APPLE)
+if (APPLE)
   include_directories(
     ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/include
   )
