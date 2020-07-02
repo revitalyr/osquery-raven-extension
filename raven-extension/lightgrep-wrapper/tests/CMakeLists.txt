@@ -81,7 +81,7 @@ target_link_libraries( lightgrep_wrapper_tests
   gtest
   thirdparty_sqlite
   thirdparty_thrift
-  thirdparty_libarchive.lib
+  thirdparty_libarchive
   ${GROUP_START}
   osquery_core
   osquery_distributed

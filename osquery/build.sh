@@ -47,11 +47,6 @@ build_osquery() {
         cmake -DCMAKE_OSX_DEPLOYMENT_TARGET=10.11 ..
     fi
     cmake --build . -j4
-    # collect libs
-    pushd osquery
-    mkdir .lib
-    find . -type d -name .lib -prune -o -iname '*.a' -exec mv -i {} .lib/ \;
-    popd
     popd
     popd
 }
