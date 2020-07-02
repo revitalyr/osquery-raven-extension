@@ -62,7 +62,6 @@ if (WIN32)
     WIN32
     RAPIDJSON_HAS_STDSTRING=1
   )
-  add_compile_options("/std:c++latest")
 
   include_directories(
     ${OSQUERY_DIR}/libraries/cmake/source/thrift/src/lib/cpp/src
