@@ -10,7 +10,14 @@
 using namespace std;
 using namespace raven;
 
+using WideStringArray = std::vector<WideString>;
+using Lines = WideStringArray;
+
 namespace {
+    constexpr char const * TABLES[]             { "IndexTable", "LruList", "ObjectTable" };
+    constexpr char const * INDEXTABLE_FIELDS[]  { "_IndexName_" };
+    constexpr char const * LRULIST_FIELDS[]     { "CurrentLru" };
+    constexpr char const * OBJECTTABLE_FIELDS[] { "_ObjectId_", "_ObjectLru_", "_FileId_", "_Usn_", "_UsnJournalId_" };
 //---------------------------------------------------
     struct TokenWithPrivileges {
         TokenWithPrivileges() {
@@ -46,18 +53,30 @@ namespace {
 
 void EnumTree(ORegKey const & orkey, size_t level) {
     WideString  offset(level * 2, ' ');
-    DWORD	    nSubkeys;
-    DWORD	    nValues;
-    FILETIME    lastWriteTime;
+    DWORD	    subkeys_cnt;
+    DWORD	    values_cnt;
+    FILETIME    last_write_time;
 
-    orkey.query_info(&nSubkeys, &nValues, &lastWriteTime);
+    orkey.query_info(&subkeys_cnt, &values_cnt, &last_write_time);
 
-    nSubkeys = min(nSubkeys, DWORD(10));
-    for (DWORD i{ 0 }; i < nSubkeys; ++i) {
-        WideString  sub_name = orkey.get_sub_name(i);
-        
-        wcout << offset << sub_name << L"\n";
-        EnumTree(ORegKey(orkey, sub_name), level + 1);
+    if (values_cnt) {
+        wcout << offset << L"values: " << values_cnt << L"\n";
+        values_cnt = min(values_cnt, DWORD(5));
+        for (DWORD i{ 0 }; i < values_cnt; ++i) {
+            auto const  nv = orkey.get_value(i);
+            wcout << offset << nv._name << "=" << nv._value << L"\n";
+        }
+    }
+
+    if (subkeys_cnt) {
+        wcout << offset << L"subkeys: " << subkeys_cnt << L"\n";
+        subkeys_cnt = min(subkeys_cnt, DWORD(10));
+        for (DWORD i{ 0 }; i < subkeys_cnt; ++i) {
+            auto const  sub_name = orkey.get_sub_name(i);
+
+            wcout << offset << sub_name << L"\n";
+            EnumTree(ORegKey(orkey, sub_name), level + 1);
+        }
     }
 }
 
