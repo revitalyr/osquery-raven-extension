@@ -1,7 +1,7 @@
 file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
-include(../cmake/libs.cmake)
+include(../cmake/osquery_dirs.cmake)
 
 if (WIN32)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/win/ram_dump_win.cpp)
