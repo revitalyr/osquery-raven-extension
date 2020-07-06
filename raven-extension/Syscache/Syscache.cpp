@@ -11,7 +11,8 @@ using namespace std;
 using namespace raven;
 
 using WideStringArray = std::vector<WideString>;
-using Lines = WideStringArray;
+using Row = std::vector<NamedValue>;
+using Rows = std::vector<Row>;
 
 namespace {
     constexpr char const * TABLES[]             { "IndexTable", "LruList", "ObjectTable" };
@@ -49,6 +50,13 @@ namespace {
         CTokenPrivileges    privileges_;
         CSid                user_;
     };
+}
+
+Row & gather_row(ORegKey const& orkey, size_t sub_no, AnsiString const & prefix, Row & row) {
+    for (auto const it : orkey) {
+        std::wcout << it._name << L"=" << it._value << L"\n";
+    }
+    return row;
 }
 
 void EnumTree(ORegKey const & orkey, size_t level) {
@@ -115,7 +123,10 @@ int main(int argc, char* argv[]) {
 
         cout << " ok!\n";
 
-        EnumTree(orkey, 0);
+        //EnumTree(orkey, 0);
+        Row     row;
+
+        gather_row(orkey, 0, "", row);
     }
     catch (std::exception const& ex) {
         cerr << (AnsiString(typeid(ex).name()) + ": " + ex.what());
