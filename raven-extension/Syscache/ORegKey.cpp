@@ -111,3 +111,66 @@ NamedValue  ORegKey::get_value(DWORD val_no) const {
 
     return NamedValue { buf, conv.str() };
 }
+
+ORegKey::const_iterator  ORegKey::begin() const {
+    return const_iterator(*this);
+}
+
+ORegKey::const_iterator  ORegKey::end() const {
+    return const_iterator();
+}
+
+bool ORegKey::operator==(ORegKey const& other) const {
+    return this->_orhkey == other._orhkey;
+}
+
+//---------------------------------------------------------------------
+oregkey_iterator::oregkey_iterator() {
+}
+
+oregkey_iterator::oregkey_iterator(ORegKey const& orkey) {
+    _path.push( { orkey, L"" } );
+    oregkey().query_info(&_subkeys_cnt, &_values_cnt, &_last_write_time);
+    increment();
+}
+
+ORegKey& oregkey_iterator::oregkey() {
+    return const_cast<ORegKey&>(_path.top()._orkey);
+}
+
+ORegKey& oregkey_iterator::oregkey() const {
+    return const_cast<oregkey_iterator*>(this)->oregkey();
+}
+
+void oregkey_iterator::increment() {
+    if (_value_no < _values_cnt) {
+        _current = oregkey().get_value(_value_no++);
+    }
+    else {
+        if (_subkey_no < _subkeys_cnt) {
+            WideString  sub_name{ oregkey().get_sub_name(_subkey_no++) };
+            WideString  path_name{ _path.top()._name + L":" + sub_name };
+
+            _path.push({ ORegKey(oregkey(), sub_name), path_name });
+            oregkey().query_info(&_subkeys_cnt, &_values_cnt, &_last_write_time);
+            return increment();
+        }
+        else {
+            _path.pop();
+            oregkey().query_info(&_subkeys_cnt, &_values_cnt, &_last_write_time);
+            if (!_path.empty())
+                increment();
+            else
+                _current._name = _current._value = L"";
+        }
+    }
+}
+
+bool oregkey_iterator::equal(oregkey_iterator const& other) const {
+    return (_path.size() == other._path.size()) && (oregkey() == other.oregkey());
+}
+
+NamedValue & oregkey_iterator::dereference() const {
+    return const_cast<NamedValue&>(_current);
+}
+
