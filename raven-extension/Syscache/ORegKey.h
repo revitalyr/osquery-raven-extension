@@ -38,25 +38,28 @@ private:
     struct Node {
         ORegKey     _orkey;
         WideString  _name;
+        DWORD       _subkeys_cnt{ 0 };
+        DWORD       _subkey_no{ 0 };
+        DWORD       _values_cnt{ 0 };
+        DWORD       _value_no{ 0 };
+        FILETIME    _last_write_time{ 0 };
     };
-    using   Stack = std::stack<Node>;
-    friend  class boost::iterator_core_access;
 
-    Stack       _path;
-    NamedValue  _current;
-    DWORD       _subkeys_cnt    { 0 };
-    DWORD       _subkey_no      { 0 };
-    DWORD       _values_cnt     { 0 };
-    DWORD       _value_no       { 0 };
-    FILETIME    _last_write_time{ 0 };
+    using           Stack = std::stack<Node>;
+    friend          class boost::iterator_core_access;
+    Stack           _path;
+    NamedValue      _current;
 
-    void        increment();
-    bool        equal(oregkey_iterator const& other) const;
-    NamedValue& dereference() const;
+    Node          & node();
+    void            update_node();
 
+    //boost::iterator_*
+    void            increment();
+    bool            equal(oregkey_iterator const& other) const;
+    NamedValue    & dereference() const;
 public:
-                oregkey_iterator();
-    explicit    oregkey_iterator(ORegKey const& orkey);
-    ORegKey   & oregkey() const;
-    ORegKey   & oregkey();
+                    oregkey_iterator();
+    explicit        oregkey_iterator(ORegKey const& orkey);
+    ORegKey       & oregkey() const;
+    ORegKey       & oregkey();
 };

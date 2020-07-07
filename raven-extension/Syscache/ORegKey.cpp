@@ -130,40 +130,58 @@ oregkey_iterator::oregkey_iterator() {
 
 oregkey_iterator::oregkey_iterator(ORegKey const& orkey) {
     _path.push( { orkey, L"" } );
-    oregkey().query_info(&_subkeys_cnt, &_values_cnt, &_last_write_time);
+
+    Node  & n{ node() };
+    oregkey().query_info(&n._subkeys_cnt, &n._values_cnt, &n._last_write_time);
     increment();
 }
 
 ORegKey& oregkey_iterator::oregkey() {
-    return const_cast<ORegKey&>(_path.top()._orkey);
+    return const_cast<ORegKey&>(node()._orkey);
 }
 
 ORegKey& oregkey_iterator::oregkey() const {
     return const_cast<oregkey_iterator*>(this)->oregkey();
 }
 
+oregkey_iterator::Node& oregkey_iterator::node() {
+    return _path.top();
+}
+
 void oregkey_iterator::increment() {
-    if (_value_no < _values_cnt) {
-        _current = oregkey().get_value(_value_no++);
+    Node  & n{ node() };
+
+    if (n._value_no < n._values_cnt) {
+        _current = oregkey().get_value(n._value_no++);
+
+        if (_path.size() == 1)
+            return;
+
+        _current._name = _path.top()._name + L"[" + _current._name + L"]";
+    }
+
+    if (n._subkey_no < n._subkeys_cnt) {
+        WideString  sub_name{ oregkey().get_sub_name(n._subkey_no++) };
+        WideString  path_name{ _path.top()._name + L":" + sub_name };
+
+        _path.push({ ORegKey(oregkey(), sub_name), path_name });
+        update_node();
+        increment();
     }
     else {
-        if (_subkey_no < _subkeys_cnt) {
-            WideString  sub_name{ oregkey().get_sub_name(_subkey_no++) };
-            WideString  path_name{ _path.top()._name + L":" + sub_name };
-
-            _path.push({ ORegKey(oregkey(), sub_name), path_name });
-            oregkey().query_info(&_subkeys_cnt, &_values_cnt, &_last_write_time);
-            return increment();
-        }
-        else {
-            _path.pop();
-            oregkey().query_info(&_subkeys_cnt, &_values_cnt, &_last_write_time);
-            if (!_path.empty())
-                increment();
-            else
-                _current._name = _current._value = L"";
-        }
+        _path.pop();
+        update_node();
+        if (!_path.empty())
+            increment();
+        else
+            _current._name = _current._value = L"";
     }
+}
+
+void oregkey_iterator::update_node()
+{
+    Node& nn{ node() };
+    oregkey().query_info(&nn._subkeys_cnt, &nn._values_cnt, &nn._last_write_time);
 }
 
 bool oregkey_iterator::equal(oregkey_iterator const& other) const {
