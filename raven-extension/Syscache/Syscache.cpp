@@ -10,6 +10,7 @@
 using namespace std;
 using namespace raven;
 
+using StreamBuf = std::ostringstream;
 using WideStringArray = std::vector<WideString>;
 using Row = std::vector<NamedValue>;
 using Rows = std::vector<Row>;
@@ -50,12 +51,122 @@ namespace {
         CTokenPrivileges    privileges_;
         CSid                user_;
     };
+
+    struct Fringer {
+        StreamBuf & _buf;
+        AnsiString  _close;
+
+        Fringer(StreamBuf& buf, AnsiString const& open, AnsiString const& close) 
+            : _buf{buf}
+            , _close{close}
+        {
+            _buf << open;
+        }
+        ~Fringer() {
+            _buf << _close;
+        }
+    };
+
+    StreamBuf   & quote(StreamBuf& buf, AnsiString const & text) {
+        Fringer fringer{buf, "\"", "\""};
+        buf << text;
+        return buf;
+    }
+
+    AnsiString  to_json(NamedValue const& nv) {
+        StreamBuf   buf;
+        {
+            Fringer fringer{buf, "{", "}"};
+
+            quote(buf, wide_2_ansi(nv._name)) << ":";
+            quote(buf, wide_2_ansi(nv._value));
+        }
+        return buf.str();
+    }
+
+    struct BranchToJSON {
+        struct Node {
+            ORegKey     _orkey;
+            DWORD       _subkeys_cnt{ 0 };
+            DWORD       _subkey_no{ 0 };
+            DWORD       _values_cnt{ 0 };
+            FILETIME    _last_write_time{ 0 };
+        };
+
+        using           Stack = std::stack<Node>;
+        Stack           _path;
+
+                    BranchToJSON(ORegKey const& orkey) {
+                                _path.push({ orkey });
+                                update_node();
+                            }
+
+        void        update_node() {
+                                Node    & n{ _path.top() };
+                                n._orkey.query_info(&n._subkeys_cnt, &n._values_cnt, &n._last_write_time);
+                            }
+
+
+        void        process_values(StreamBuf& buf) {
+            Node      & n{ _path.top() };
+
+            if (n._values_cnt > 0) {
+                Fringer fringer{buf, "[", "]"};
+
+                for (auto val_no{ 0 }; val_no < n._values_cnt; ++val_no) {
+                    buf << (val_no > 0 ? "," :"") << to_json(n._orkey.get_value(val_no));
+                }
+            }
+        }
+
+        bool        process_branch(StreamBuf& buf) {
+            Node      & n{ _path.top() };
+
+            process_values(buf);
+
+            if (n._subkeys_cnt > 0) {
+                if (buf.tellp() > 1)
+                    buf << ",";
+
+                Fringer fringer{buf, "{", "}"};
+
+                for (auto sub_no{0}; sub_no < n._subkeys_cnt; ++sub_no) {
+                    WideString  sub_name{ n._orkey.get_sub_name(sub_no) };
+
+                    quote(buf, wide_2_ansi(sub_name)) << ":";
+                    _path.push({ ORegKey(n._orkey, sub_name) });
+                    update_node();
+
+                    if (!process_branch(buf))
+                        return false;
+                }
+            }
+            else
+                return false;
+
+            return true;
+        }
+
+        AnsiString  get_next() {
+            StreamBuf   buf;
+            Fringer     fringer{buf, "{", "}"};
+
+            process_branch(buf);
+
+            return buf.str();
+        }
+    };
 }
 
-Row & gather_row(ORegKey const& orkey, size_t sub_no, AnsiString const & prefix, Row & row) {
-    for (auto const it : orkey) {
-        std::wcout << it._name << L"=" << it._value << L"\n";
-    }
+Row & gather_row(ORegKey const& orkey, Row & row) {
+    //for (auto const it : orkey) {
+    //    std::wcout << it._name << L"=" << it._value << L"\n";
+    //}
+
+    BranchToJSON    processor(orkey);
+    
+    std::cout << processor.get_next() << "\n";
+
     return row;
 }
 
@@ -124,9 +235,10 @@ int main(int argc, char* argv[]) {
         cout << " ok!\n";
 
         //EnumTree(orkey, 0);
-        Row     row;
+        Row         row;
+        WideString  sub_name{ orkey.get_sub_name(0) };
 
-        gather_row(orkey, 0, "", row);
+        gather_row({ orkey, sub_name }, row);
     }
     catch (std::exception const& ex) {
         cerr << (AnsiString(typeid(ex).name()) + ": " + ex.what());
