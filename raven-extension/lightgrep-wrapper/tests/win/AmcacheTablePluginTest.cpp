@@ -200,6 +200,40 @@ namespace {
 
 }
 
+TEST(AmcacheTablePluginTest, UseWindirEnvironmentVariable) {
+    using osquery::tables::AmcacheTablePlugin;
+        
+    try {
+        AmcacheTablePlugin  use_system_defined_windir("dummy", "InventoryApplicationFile");
+        auto                status{use_system_defined_windir.setUp()};
+        
+        EXPECT_TRUE(status.ok()) << status.getMessage();
+    }
+    catch (std::exception const& ex) {
+        FAIL() << typeid(ex).name() << ": " << ex.what();
+    }
+
+    try {
+        AmcacheTablePlugin  bad_windir("dummy", "InventoryApplicationFile");
+
+//        ENV["WINDIR"] = "non-existent path";
+        for (auto it : boost::this_process::environment()) {
+            if (boost::iequals(it.get_name(), "WINDIR")) {
+                it.assign("non-existent path");
+                break;
+            }
+        }
+
+
+        auto                status{bad_windir.setUp()};
+
+        EXPECT_FALSE(status.ok()) << status.getMessage();
+    }
+    catch (std::exception const& ex) {
+        FAIL() << typeid(ex).name() << ": " << ex.what();
+    }
+}
+
 TEST(AmcacheTablePluginTest, CheckNotEmptyResults) {
     using namespace     boost;
     using namespace     osquery;
