@@ -1,7 +1,7 @@
 file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
-include(../cmake/libs.cmake)
+include(../cmake/osquery_dirs.cmake)
 
 if (WIN32)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/win/ram_dump_win.cpp)
@@ -58,8 +58,8 @@ target_link_libraries( mlgrep
   thirdparty_boost_exception
   thirdparty_boost_thread
   thirdparty_boost_iostreams
-  thirdparty_sleuthkit
   thirdparty_icu
+  thirdparty_sleuthkit_cpp
   glog
   libssl.${LIBEXT}
   libcrypto.${LIBEXT}
@@ -96,14 +96,8 @@ elseif (UNIX)
   )
 endif()
 if (UNIX AND NOT APPLE)
-  include_directories(
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
-  )
   target_link_libraries( mlgrep
-    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
-    rt
-    unwind
+      rt
   )
 elseif (APPLE)
   include_directories(

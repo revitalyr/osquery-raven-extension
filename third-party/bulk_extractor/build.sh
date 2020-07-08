@@ -26,7 +26,7 @@ if [[ "$OS" == "Linux" ]]; then
     EXT="so"
 
     export CFLAGS="-fPIC"
-    export CXXFLAGS="-fPIC -std=c++14 -stdlib=libc++"
+    export CXXFLAGS="-fPIC -std=c++14"
     export LDFLAGS="-ldl -lunwind -lc++abi"
     OSQUERY_TOOLCHAIN_SYSROOT=${OSQUERY_TOOLCHAIN_SYSROOT-/usr/local/osquery-toolchain}
     if [[ -e "$OSQUERY_TOOLCHAIN_SYSROOT/usr/bin/clang++" ]]; then

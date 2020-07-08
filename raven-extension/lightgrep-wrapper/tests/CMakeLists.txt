@@ -1,7 +1,7 @@
 file( GLOB lightgrep_wrapper_tests_SOURCES *.cpp )
 file( GLOB lightgrep_wrapper_tests_RES *.rc )
 
-include(../../cmake/libs.cmake)
+include(../../cmake/osquery_dirs.cmake)
 
 if (WIN32)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/WindowsEventsHistoryTest.cpp)
@@ -65,10 +65,6 @@ elseif (UNIX)
   )
 endif()
 
-link_directories(
-  ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/lib64
-)
-
 target_link_libraries( lightgrep_wrapper_tests
   lightgrep_wrapper
   common
@@ -82,14 +78,14 @@ target_link_libraries( lightgrep_wrapper_tests
   thirdparty_boost_exception
   thirdparty_boost_thread
   thirdparty_boost_iostreams
-  thirdparty_sleuthkit
   thirdparty_icu
-  icuin
   thirdparty_zstd
+  thirdparty_sleuthkit_cpp
+  thirdparty_sleuthkit_c
   gtest
   thirdparty_sqlite
   thirdparty_thrift
-  thirdparty_libarchive.lib
+  thirdparty_libarchive
   ${GROUP_START}
   osquery_core
   osquery_distributed
@@ -165,17 +161,7 @@ elseif (UNIX)
     z
   )
 endif()
-if (UNIX AND NOT APPLE)
-  include_directories(
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
-  )
-  target_link_libraries( lightgrep_wrapper_tests
-    ${OSQUERY_OUTDIR}/libs/src/sleuthkit/libthirdparty_sleuthkit.a
-    rt
-    unwind
-  )
-elseif (APPLE)
+if (APPLE)
   include_directories(
     ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/include
   )

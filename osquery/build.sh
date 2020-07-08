@@ -1,8 +1,8 @@
 #!/bin/bash
 
 URL=https://github.com/osquery/osquery.git
-# 4.3.0
-REV=e5f9a8dd7a8ba8a69a3ab4f93b6842efa4788c33
+# 4.4.0
+REV=4734cd44f4749db4f00d9f9ec3093e3bf191f69c
 
 WGET=
 CWD=$(pwd)
@@ -47,11 +47,6 @@ build_osquery() {
         cmake -DCMAKE_OSX_DEPLOYMENT_TARGET=10.11 ..
     fi
     cmake --build . -j4
-    # collect libs
-    pushd osquery
-    mkdir .lib
-    find . -type d -name .lib -prune -o -iname '*.a' -exec mv -i {} .lib/ \;
-    popd
     popd
     popd
 }

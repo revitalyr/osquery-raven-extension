@@ -14,7 +14,7 @@
 #include <glog/logging.h>
 
 namespace {
-        //https://github.com/processhacker/processhacker/blob/master/phnt/include/ntregapi.h
+    // https://github.com/processhacker/processhacker/blob/master/phnt/include/ntregapi.h
     NTSYSCALLAPI
     NTSTATUS(NTAPI NtLoadKeyEx) (
         _In_ POBJECT_ATTRIBUTES TargetKey,
@@ -134,7 +134,7 @@ namespace {
                                                     &iosb);             //IoStatus
         *h_key = static_cast<HKEY>(keyHandle);
 
-        return status; 
+        return status;
     }
 
 }
@@ -239,7 +239,7 @@ namespace osquery {
 
                 msg << typeid(ex).name() << ": " << ex.what() << " (path=" << path.string() << ")";
                 Status      result{ kStatusException, msg.str() };
-                
+
                 LOG(ERROR) << "AmcacheTablePlugin::setUp: " << result.toString();
                 return result;
             }
@@ -254,7 +254,7 @@ namespace osquery {
                     return;
             }
 
-            DLOG(INFO) << wide_2_ansi(name) << " reg_type: " << reg_type;
+            //DLOG(INFO) << wide_2_ansi(name) << " reg_type: " << reg_type;
             _columns.push_back(std::make_tuple(col_name,
                                reg_to_col_type(reg_type),
                                ColumnOptions::DEFAULT));
@@ -272,7 +272,7 @@ namespace osquery {
             winreg::RegKey  key{ _reg_key.Get(), key_name };
             TableRows       results;
 
-            DLOG(INFO) << "AmcacheTablePlugin::generate: " << to_string(request);
+            //DLOG(INFO) << "AmcacheTablePlugin::generate: " << to_string(request);
 
             try {
                 for (auto const& subkey_name : key.EnumSubKeys()) {
