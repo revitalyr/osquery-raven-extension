@@ -6,6 +6,8 @@ include(../../cmake/libs.cmake)
 if (WIN32)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/WindowsEventsHistoryTest.cpp)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/AmcacheTablePluginTest.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/AmcacheTablePlugin.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/WinReg.cpp)
 endif()
 
 set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} )
