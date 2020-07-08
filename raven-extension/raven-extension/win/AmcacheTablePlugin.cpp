@@ -6,6 +6,8 @@
 
 #include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
+#include <boost/process.hpp>
+#include <boost/algorithm/string.hpp>
 
 #include <osquery/sql/dynamic_table_row.h>
 #include <osquery/registry_factory.h>
@@ -61,6 +63,16 @@ namespace {
         return boost::locale::conv::utf_to_utf<char>(s);
     }
 
+    inline FilePath get_env(AnsiString const & env_name, FilePath const &def_val) {
+        for (auto it : boost::this_process::environment()) {
+            if (boost::iequals(it.get_name(), env_name)) {
+                return it.to_string();
+            }
+        }
+
+        return def_val;
+    }
+
     inline AnsiString   get_value(winreg::RegKey const& key, std::pair<std::wstring, DWORD> const & val_def) {
         switch (val_def.second) {
             case REG_SZ: [[fallthrough]];
@@ -98,8 +110,8 @@ namespace {
     }
 
     NTSTATUS    RegLoadKeyEx(HKEY               * h_key,
-                             AnsiString const   & key = "",
-                             fs::path const     & path = R"(C:\WINDOWS\appcompat\Programs\Amcache.hve)") {
+                             AnsiString const   & key,
+                             FilePath const     & path) {
         auto                NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
         HANDLE              keyHandle;
         IO_STATUS_BLOCK     iosb;
@@ -169,10 +181,12 @@ namespace osquery {
 
         Status AmcacheTablePlugin::setUp() {
             DLOG(INFO) << "AmcacheTablePlugin::setUp: " << getName() << ", " << _hive;
-            try {
-                HKEY  h_key;
+            FilePath    path { get_env("WINDIR", "C:\\WINDOWS") / R"(appcompat\Programs\Amcache.hve)" };
 
-                if (auto status = RegLoadKeyEx(&h_key)) {
+            try {
+                HKEY        h_key;
+
+                if (auto status = RegLoadKeyEx(&h_key, "", path)) {
                     throw std::runtime_error(status_2_string("RegLoadKeyEx", status));
                 }
 
@@ -221,8 +235,10 @@ namespace osquery {
                     add_column(L"KeyName", REG_SZ);
             }
             catch (std::exception const& ex) {
-                AnsiString  msg{ typeid(ex).name() };
-                Status      result{ kStatusException, (msg += ": ") += ex.what() };
+                std::ostringstream  msg;
+
+                msg << typeid(ex).name() << ": " << ex.what() << " (path=" << path.string() << ")";
+                Status      result{ kStatusException, msg.str() };
                 
                 LOG(ERROR) << "AmcacheTablePlugin::setUp: " << result.toString();
                 return result;
@@ -285,21 +301,4 @@ namespace osquery {
             return results;
         }
     }
-
-/*
-    #define AMCACHE_TABLE( table_name )  \
-            struct table_name  : public tables::AmcacheTablePlugin { \
-                                table_name() \
-                                    : tables::AmcacheTablePlugin(#table_name) {} \
-            }; \
-            REGISTER(table_name, "table", #table_name);
-
-    AMCACHE_TABLE(InventoryApplicationFile);
-    AMCACHE_TABLE(InventoryApplication);
-    AMCACHE_TABLE(InventoryApplicationShortcut);
-    AMCACHE_TABLE(InventoryDevicePnp);
-    AMCACHE_TABLE(InventoryDriverBinary);
-    AMCACHE_TABLE(InventoryDeviceContainer);
-    AMCACHE_TABLE(InventoryDriverPackage);
-*/
 }
