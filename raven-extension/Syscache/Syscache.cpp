@@ -3,6 +3,8 @@
 
 #include "stdafx.h"
 
+#include <ShlObj_core.h>
+
 #include "win_utils.h"
 #include "TempFiles.h"
 #include "ORegKey.h"
@@ -191,8 +193,7 @@ void throw_last_error(AnsiString const& title) {
 
 void copy_protected_file(FilePath const& src, FilePath const& dst) {
     using               FileHandle = std::unique_ptr<void, BOOL(*)(void*)>;
-    DWORD               desired_access{ FILE_READ_DATA };
-    DWORD               share_mode{ FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE };
+    DWORD               share_mode{ FILE_SHARE_READ };
     SECURITY_ATTRIBUTES*security_attributes{ nullptr };
     DWORD               creation_distribution{ OPEN_EXISTING };
     DWORD               flags_and_attributes{ FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_POSIX_SEMANTICS };
@@ -201,6 +202,8 @@ void copy_protected_file(FilePath const& src, FilePath const& dst) {
     DWORD               red, written;
     CAccessToken        token;
     CTokenPrivileges    privileges;
+
+    SetLastError(0);
 
     if (!token.GetProcessToken(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY)) {
         throw_last_error("token.GetProcessToken()");
@@ -216,14 +219,13 @@ void copy_protected_file(FilePath const& src, FilePath const& dst) {
         throw_last_error("token.EnableDisablePrivileges()");
     }
 
-    FileHandle          h_src( CreateFile(src.c_str(), FILE_READ_DATA, share_mode, security_attributes, OPEN_EXISTING, flags_and_attributes, template_file),
-                              ::CloseHandle);
-    if(!h_src)
+    FileHandle  h_src( CreateFile(src.c_str(), FILE_READ_DATA, share_mode, security_attributes, OPEN_EXISTING, flags_and_attributes, template_file), ::CloseHandle);
+    if(h_src.get() == INVALID_HANDLE_VALUE)
         throw_last_error("open " + src.string());
 
     FileHandle          h_dst( CreateFile(dst.c_str(), FILE_WRITE_DATA, share_mode, security_attributes, CREATE_ALWAYS, flags_and_attributes, template_file),
                               ::CloseHandle);
-    if(!h_dst)
+    if(h_dst.get() == INVALID_HANDLE_VALUE)
         throw_last_error("open " + dst.string());
 
     std::cout << "copy " << src.string() << " into " << dst << "\n";
@@ -233,41 +235,49 @@ void copy_protected_file(FilePath const& src, FilePath const& dst) {
             throw_last_error("write " + dst.string());
     }
 
-    if(red != 0)
+    if((red != 0) || (GetLastError() != 0))
         throw_last_error("read " + src.string());
 }
 
 int main(int argc, char* argv[]) {
     FilePath    fullpath{ argc > 1 ? argv[1] : R"(C:\System Volume Information\Syscache.hve)" };
 
-    fullpath = R"(\\?\)" / fullpath;
     setlocale(LC_CTYPE, "");
-    cout << "open " << fullpath.string() << "\n";
+
+    if (!IsUserAnAdmin()) {
+        std::cerr << "Not admin account";
+        return -1;
+    }
 
     try {
         //TempDir::Ptr        temp_dir{ TempDir::create("syscache_temp") };
         //TempFile::Ptr       syscache_temp{ temp_dir->get_file("Syscache", "hve") };
         //FilePath            target_dir{syscache_temp->path()};
-        FilePath            target{"c:/temp" / fullpath.filename() };
+        FilePath            target{R"(c:\temp)" / fullpath.filename() };
+        auto                copy_if{[&fullpath, &target](AnsiString const &ext) { 
+                                                                                    FilePath    new_target{ target.string() + ext };
 
-        //token_.EnableDisablePrivileges(take_ownership_);
-        //token_.EnableDisablePrivileges(restore_);
-        if(!fs::exists(target))
-            copy_protected_file(fullpath, target);
-        if(!fs::exists(target.string() + ".LOG1"))
-            copy_protected_file(fullpath, target.string() + ".LOG1");
-        if(!fs::exists(target.string() + ".LOG2"))
-            copy_protected_file(fullpath, target.string() + ".LOG2");
+                                                                                    if (!fs::exists(new_target)) {
+                                                                                        FilePath    source{fullpath.string() + ext};
+                                                                                        FilePath    new_source = R"(\\?\)" / source;
+                                                                                        copy_protected_file(new_source, new_target);
 
+                                                                                    }
+                                                                                }};
+        copy_if("");
+        copy_if(".LOG1");
+        copy_if(".LOG2");
+
+        cout << "open " << target.string() << "\n";
         ORegKey orkey(target);
 
-        //EnumTree(orkey, 0);
-        //cout << "g_subkeys_cnt: " << g_subkeys_cnt << ", g_values_cnt: " << g_values_cnt << "\n";
+        EnumTree(orkey, 0);
+        cout << "g_subkeys_cnt: " << g_subkeys_cnt << ", g_values_cnt: " << g_values_cnt << "\n";
 
-        Row         row;
-        WideString  sub_name{ orkey.get_sub_name(0) };
+        //Row         row;
+        //WideString  sub_name{ orkey.get_sub_name(0) };
 
-        gather_row({ orkey, sub_name }, row);
+        //gather_row({ orkey, sub_name }, row);
     }
     catch (std::exception const& ex) {
         cerr << (AnsiString(typeid(ex).name()) + ": " + ex.what());
