@@ -15,42 +15,15 @@ using WideStringArray = std::vector<WideString>;
 using Row = std::vector<NamedValue>;
 using Rows = std::vector<Row>;
 
+#define LIMIT_VALUES_CNT    DWORD(0)
+#define LIMIT_SUBKEYS_CNT   DWORD(1000000)
+
 namespace {
     constexpr char const * TABLES[]             { "IndexTable", "LruList", "ObjectTable" };
     constexpr char const * INDEXTABLE_FIELDS[]  { "_IndexName_" };
     constexpr char const * LRULIST_FIELDS[]     { "CurrentLru" };
     constexpr char const * OBJECTTABLE_FIELDS[] { "_ObjectId_", "_ObjectLru_", "_FileId_", "_Usn_", "_UsnJournalId_" };
 //---------------------------------------------------
-    struct TokenWithPrivileges {
-        TokenWithPrivileges() {
-            token_.GetEffectiveToken(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY);
-            token_.GetUser(&user_);
-        }
-
-        ~TokenWithPrivileges() {
-            //token_.EnableDisablePrivileges(take_ownership_);
-            //token_.EnableDisablePrivileges(restore_);
-        }
-
-        bool EnablePrivileges() {
-            for (auto name : { SE_BACKUP_NAME, SE_RESTORE_NAME }) {
-                if (!privileges_.Add(name, true)) {
-                    std::wcerr << L"can't set privilege " << name;
-                    return false;
-                }
-            }
-
-            return token_.EnableDisablePrivileges(privileges_);
-        }
-
-        const CSid& GetUser() const {
-            return user_;
-        }
-    private:
-        CAccessToken        token_;
-        CTokenPrivileges    privileges_;
-        CSid                user_;
-    };
 
     struct Fringer {
         StreamBuf & _buf;
@@ -170,6 +143,9 @@ Row & gather_row(ORegKey const& orkey, Row & row) {
     return row;
 }
 
+DWORD       g_subkeys_cnt{ 0 };
+DWORD	    g_values_cnt{ 0 };
+
 void EnumTree(ORegKey const & orkey, size_t level) {
     WideString  offset(level * 2, ' ');
     DWORD	    subkeys_cnt;
@@ -177,10 +153,13 @@ void EnumTree(ORegKey const & orkey, size_t level) {
     FILETIME    last_write_time;
 
     orkey.query_info(&subkeys_cnt, &values_cnt, &last_write_time);
+    
+    g_subkeys_cnt += subkeys_cnt;
+    g_values_cnt += values_cnt;
 
     if (values_cnt) {
-        wcout << offset << L"values: " << values_cnt << L"\n";
-        values_cnt = min(values_cnt, DWORD(5));
+        //wcout << offset << L"values: " << values_cnt << L"\n";
+        values_cnt = min(values_cnt, LIMIT_VALUES_CNT);
         for (DWORD i{ 0 }; i < values_cnt; ++i) {
             auto const  nv = orkey.get_value(i);
             wcout << offset << nv._name << "=" << nv._value << L"\n";
@@ -188,57 +167,119 @@ void EnumTree(ORegKey const & orkey, size_t level) {
     }
 
     if (subkeys_cnt) {
-        wcout << offset << L"subkeys: " << subkeys_cnt << L"\n";
-        subkeys_cnt = min(subkeys_cnt, DWORD(10));
+        //wcout << offset << L"subkeys: " << subkeys_cnt << L"\n";
+        subkeys_cnt = min(subkeys_cnt, LIMIT_SUBKEYS_CNT);
         for (DWORD i{ 0 }; i < subkeys_cnt; ++i) {
             auto const  sub_name = orkey.get_sub_name(i);
 
-            wcout << offset << sub_name << L"\n";
+            //wcout << offset << sub_name << L"\n";
             EnumTree(ORegKey(orkey, sub_name), level + 1);
         }
     }
 }
 
-int main(int argc, char* argv[]) {
-    FilePath            fullpath{ argc > 1 ? argv[1]
-                                           : R"(C:\System Volume Information\Syscache.hve)" };
+void throw_last_error(AnsiString const& title) {
+    throw std::runtime_error(status_2_string(title, GetLastError()));
+}
+
+void copy_protected_file(FilePath const& src, FilePath const& dst) {
+    using               FileHandle = std::unique_ptr<void, BOOL(*)(void*)>;
     DWORD               desired_access{ FILE_READ_DATA };
     DWORD               share_mode{ FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE };
     SECURITY_ATTRIBUTES*security_attributes{ nullptr };
     DWORD               creation_distribution{ OPEN_EXISTING };
     DWORD               flags_and_attributes{ FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_POSIX_SEMANTICS };
     HANDLE              template_file{ nullptr };
+    BYTE                buf[1024 * 100];
+    DWORD               red, written;
+    CAccessToken        token;
+    CTokenPrivileges    privileges;
 
+    if (!token.GetProcessToken(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY)) {
+        throw_last_error("token.GetProcessToken()");
+    }
+
+    for (auto name : { SE_BACKUP_NAME, SE_RESTORE_NAME }) {
+        if (!privileges.Add(name, true)) {
+            throw_last_error(wide_2_ansi(WideString(L"can't set privilege ") + name));
+        }
+    }
+
+    if (!token.EnableDisablePrivileges(privileges)){
+        throw_last_error("token.EnableDisablePrivileges()");
+    }
+
+    FileHandle          h_src( CreateFile(src.c_str(), FILE_READ_DATA, share_mode, security_attributes, OPEN_EXISTING, flags_and_attributes, template_file),
+                              ::CloseHandle);
+    if(!h_src)
+        throw_last_error("open " + src.string());
+
+    FileHandle          h_dst( CreateFile(dst.c_str(), FILE_WRITE_DATA, share_mode, security_attributes, CREATE_ALWAYS, flags_and_attributes, template_file),
+                              ::CloseHandle);
+    if(!h_dst)
+        throw_last_error("open " + dst.string());
+
+    std::cout << "copy " << src.string() << " into " << dst << "\n";
+
+    while (ReadFile(h_src.get(), buf, array_size(buf) - 1, &red, nullptr) && (red > 0)) {
+        if(!WriteFile(h_dst.get(), buf, red, &written, nullptr) || (red != written))
+            throw_last_error("write " + dst.string());
+    }
+
+    if(red != 0)
+        throw_last_error("read " + src.string());
+}
+
+int main(int argc, char* argv[]) {
+    FilePath    fullpath{ argc > 1 ? argv[1] : R"(C:\System Volume Information\Syscache.hve)" };
+
+    fullpath = R"(\\?\)" / fullpath;
     setlocale(LC_CTYPE, "");
-    cout << "open " << fullpath.string();
+    cout << "open " << fullpath.string() << "\n";
 
     try {
-        TokenWithPrivileges token;
-        TempDir::Ptr        temp_dir{ TempDir::create("syscache_temp") };
+        //TempDir::Ptr        temp_dir{ TempDir::create("syscache_temp") };
         //TempFile::Ptr       syscache_temp{ temp_dir->get_file("Syscache", "hve") };
+        //FilePath            target_dir{syscache_temp->path()};
+        FilePath            target{"c:/temp" / fullpath.filename() };
 
-        if (!token.EnablePrivileges()) {
-            cout << "token.EnablePrivileges() failed\n";
-            return 2;
-        }
-
+        //token_.EnableDisablePrivileges(take_ownership_);
+        //token_.EnableDisablePrivileges(restore_);
+        if(!fs::exists(target))
+            copy_protected_file(fullpath, target);
+        if(!fs::exists(target.string() + ".LOG1"))
+            copy_protected_file(fullpath, target.string() + ".LOG1");
+        if(!fs::exists(target.string() + ".LOG2"))
+            copy_protected_file(fullpath, target.string() + ".LOG2");
         //{
         //    fs::ifstream  src(fullpath, std::ios::binary);
-        //    fs::ofstream  dst(syscache_temp->path(), std::ios::binary);
+        //    fs::ofstream  dst(target_dir, std::ios::binary);
+
+        //    if (!src) {
+        //        cerr << status_2_string("open " + fullpath.string(), GetLastError());
+        //        return 3;
+        //    }
+
+        //    if (!dst) {
+        //        cerr << status_2_string("open " + target_dir.string(), GetLastError());
+        //        return 4;
+        //    }
 
         //    dst << src.rdbuf();
         //}
 
 
-        ORegKey orkey(fullpath);
+        ORegKey orkey(target);
 
-        cout << " ok!\n";
+        EnumTree(orkey, 0);
+        cout << "g_subkeys_cnt: " << g_subkeys_cnt << ", g_values_cnt: " << g_values_cnt << "\n";
 
-        //EnumTree(orkey, 0);
+        /*
         Row         row;
         WideString  sub_name{ orkey.get_sub_name(0) };
 
         gather_row({ orkey, sub_name }, row);
+        */
     }
     catch (std::exception const& ex) {
         cerr << (AnsiString(typeid(ex).name()) + ": " + ex.what());
