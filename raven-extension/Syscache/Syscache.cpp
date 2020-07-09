@@ -57,6 +57,12 @@ namespace {
         return buf.str();
     }
 
+    struct JsonWriter {
+        struct Array {
+
+        };
+    };
+
     struct BranchToJSON {
         struct Node {
             ORegKey     _orkey;
@@ -80,27 +86,28 @@ namespace {
                             }
 
 
-        void        process_values(StreamBuf& buf) {
+        bool        process_values(StreamBuf& buf) {
             Node      & n{ _path.top() };
+            bool        has_values{ n._values_cnt > 0 };
 
-            if (n._values_cnt > 0) {
+            if (has_values) {
                 Fringer fringer{buf, "[", "]"};
 
                 for (auto val_no{ 0 }; val_no < n._values_cnt; ++val_no) {
-                    buf << (val_no > 0 ? "," :"") << to_json(n._orkey.get_value(val_no));
+                    buf << (val_no > 0 ? "," : "") << to_json(n._orkey.get_value(val_no));
                 }
             }
+
+            return has_values;
         }
 
         bool        process_branch(StreamBuf& buf) {
             Node      & n{ _path.top() };
 
-            process_values(buf);
+            if (process_values(buf))
+                buf << ",";
 
             if (n._subkeys_cnt > 0) {
-                if (buf.tellp() > 1)
-                    buf << ",";
-
                 Fringer fringer{buf, "{", "}"};
 
                 for (auto sub_no{0}; sub_no < n._subkeys_cnt; ++sub_no) {
@@ -251,35 +258,16 @@ int main(int argc, char* argv[]) {
             copy_protected_file(fullpath, target.string() + ".LOG1");
         if(!fs::exists(target.string() + ".LOG2"))
             copy_protected_file(fullpath, target.string() + ".LOG2");
-        //{
-        //    fs::ifstream  src(fullpath, std::ios::binary);
-        //    fs::ofstream  dst(target_dir, std::ios::binary);
-
-        //    if (!src) {
-        //        cerr << status_2_string("open " + fullpath.string(), GetLastError());
-        //        return 3;
-        //    }
-
-        //    if (!dst) {
-        //        cerr << status_2_string("open " + target_dir.string(), GetLastError());
-        //        return 4;
-        //    }
-
-        //    dst << src.rdbuf();
-        //}
-
 
         ORegKey orkey(target);
 
-        EnumTree(orkey, 0);
-        cout << "g_subkeys_cnt: " << g_subkeys_cnt << ", g_values_cnt: " << g_values_cnt << "\n";
+        //EnumTree(orkey, 0);
+        //cout << "g_subkeys_cnt: " << g_subkeys_cnt << ", g_values_cnt: " << g_values_cnt << "\n";
 
-        /*
         Row         row;
         WideString  sub_name{ orkey.get_sub_name(0) };
 
         gather_row({ orkey, sub_name }, row);
-        */
     }
     catch (std::exception const& ex) {
         cerr << (AnsiString(typeid(ex).name()) + ": " + ex.what());
