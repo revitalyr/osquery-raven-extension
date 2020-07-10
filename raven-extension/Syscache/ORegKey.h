@@ -15,13 +15,18 @@ struct NamedValue {
 class   oregkey_iterator;
 
 struct  ORegKey {
+    struct Info {
+        DWORD       n_subkeys       { 0 };
+        DWORD       n_values        { 0 };
+        FILETIME    last_write_time { 0 };
+    };
     ORHKEY          _orhkey;
 
                     ORegKey(FilePath const & path);
                     ORegKey(ORegKey const & parent, WideString const & sub_key);
                     ~ORegKey();
 
-    void            query_info(DWORD * n_subkeys, DWORD * n_values, FILETIME * last_write_time) const;
+    Info            query_info() const;
     WideString      get_sub_name(DWORD sub_no) const;
     NamedValue      get_value(DWORD val_no) const;
 
@@ -36,13 +41,11 @@ class oregkey_iterator
 {
 private:
     struct Node {
-        ORegKey     _orkey;
-        WideString  _name;
-        DWORD       _subkeys_cnt{ 0 };
-        DWORD       _subkey_no{ 0 };
-        DWORD       _values_cnt{ 0 };
-        DWORD       _value_no{ 0 };
-        FILETIME    _last_write_time{ 0 };
+        ORegKey         _orkey;
+        WideString      _name;
+        ORegKey::Info   _info;
+        DWORD           _subkey_no{ 0 };
+        DWORD           _value_no{ 0 };
     };
 
     using           Stack = std::stack<Node>;
