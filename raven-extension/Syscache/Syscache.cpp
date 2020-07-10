@@ -59,23 +59,15 @@ namespace {
         return buf.str();
     }
 
-    struct JsonWriter {
-        struct Array {
-
-        };
-    };
-
     struct BranchToJSON {
         struct Node {
-            ORegKey     _orkey;
-            DWORD       _subkeys_cnt{ 0 };
-            DWORD       _subkey_no{ 0 };
-            DWORD       _values_cnt{ 0 };
-            FILETIME    _last_write_time{ 0 };
+            ORegKey         _orkey;
+            ORegKey::Info   _info;
+            DWORD           _subkey_no{ 0 };
         };
 
-        using           Stack = std::stack<Node>;
-        Stack           _path;
+        using       Stack = std::stack<Node>;
+        Stack       _path;
 
                     BranchToJSON(ORegKey const& orkey) {
                                 _path.push({ orkey });
@@ -84,18 +76,19 @@ namespace {
 
         void        update_node() {
                                 Node    & n{ _path.top() };
-                                n._orkey.query_info(&n._subkeys_cnt, &n._values_cnt, &n._last_write_time);
+                                n._info = n._orkey.query_info();
                             }
 
 
         bool        process_values(StreamBuf& buf) {
             Node      & n{ _path.top() };
-            bool        has_values{ n._values_cnt > 0 };
+            bool        has_values{ n._info.n_values > 0 };
 
             if (has_values) {
+                quote(buf, "Values") << ": ";
                 Fringer fringer{buf, "[", "]"};
 
-                for (auto val_no{ 0 }; val_no < n._values_cnt; ++val_no) {
+                for (auto val_no{ 0 }; val_no < n._info.n_values; ++val_no) {
                     buf << (val_no > 0 ? "," : "") << to_json(n._orkey.get_value(val_no));
                 }
             }
@@ -104,50 +97,67 @@ namespace {
         }
 
         bool        process_branch(StreamBuf& buf) {
-            Node      & n{ _path.top() };
+            Node      & n           { _path.top() };
+            bool        result      { true };
+            bool        need_comma  { process_values(buf) };
 
-            if (process_values(buf))
-                buf << ",";
+            if (n._info.n_subkeys > 0) {
 
-            if (n._subkeys_cnt > 0) {
-                Fringer fringer{buf, "{", "}"};
+                if (need_comma)
+                    buf << ",";
 
-                for (auto sub_no{0}; sub_no < n._subkeys_cnt; ++sub_no) {
+                for (auto sub_no{0}; sub_no < n._info.n_subkeys; ++sub_no) {
                     WideString  sub_name{ n._orkey.get_sub_name(sub_no) };
 
                     quote(buf, wide_2_ansi(sub_name)) << ":";
+
+                    Fringer fringer{buf, "{", "}"};
                     _path.push({ ORegKey(n._orkey, sub_name) });
                     update_node();
 
-                    if (!process_branch(buf))
-                        return false;
+                    if ((result = process_branch(buf)) == false) 
+                        break;
                 }
             }
             else
-                return false;
+                result = false;
 
-            return true;
+            return result;
         }
 
-        AnsiString  get_next() {
-            StreamBuf   buf;
-            Fringer     fringer{buf, "{", "}"};
-
+        StreamBuf & get_next(StreamBuf & buf) {
+            Fringer fringer{buf, "{", "}"};
             process_branch(buf);
 
-            return buf.str();
+            return buf;
         }
     };
 }
 
 Row & gather_row(ORegKey const& orkey, Row & row) {
-    //for (auto const it : orkey) {
-    //    std::wcout << it._name << L"=" << it._value << L"\n";
-    //}
+    StreamBuf       buf;
+    WideString      col_name{ L"subkey" };
+    ORegKey::Info   info{ orkey.query_info() };
 
-    BranchToJSON    processor(orkey);
-    
-    std::cout << processor.get_next() << "\n";
+    row.resize(0);
+    row.reserve(info.n_values + info.n_subkeys);
+
+    for (auto i{ 0 }; i < info.n_values; ++i) {
+        row.emplace_back(orkey.get_value(i));
+    }
+
+    for (auto i{ 0 }; i < info.n_subkeys; ++i) {
+        WideString      name{ orkey.get_sub_name(i) };
+        ORegKey         subkey{ orkey, name };
+        BranchToJSON    processor(subkey);
+        {
+            Fringer     fringer{buf, "{", "}"};
+
+            quote(buf, wide_2_ansi(name)) << ": ";
+            processor.get_next(buf);
+        }
+        row.push_back({ col_name + to_wstring(i), ansi_2_wide(buf.str()) });
+    }
 
     return row;
 }
@@ -156,29 +166,23 @@ DWORD       g_subkeys_cnt{ 0 };
 DWORD	    g_values_cnt{ 0 };
 
 void EnumTree(ORegKey const & orkey, size_t level) {
-    WideString  offset(level * 2, ' ');
-    DWORD	    subkeys_cnt;
-    DWORD	    values_cnt;
-    FILETIME    last_write_time;
-
-    orkey.query_info(&subkeys_cnt, &values_cnt, &last_write_time);
+    WideString      offset(level * 2, ' ');
+    ORegKey::Info   info = orkey.query_info();
     
-    g_subkeys_cnt += subkeys_cnt;
-    g_values_cnt += values_cnt;
+    g_subkeys_cnt += info.n_subkeys;
+    g_values_cnt += info.n_values;
 
-    if (values_cnt) {
+    if (info.n_values) {
         //wcout << offset << L"values: " << values_cnt << L"\n";
-        values_cnt = min(values_cnt, LIMIT_VALUES_CNT);
-        for (DWORD i{ 0 }; i < values_cnt; ++i) {
+        for (DWORD i{ 0 }; i < min(info.n_values, LIMIT_VALUES_CNT); ++i) {
             auto const  nv = orkey.get_value(i);
             wcout << offset << nv._name << "=" << nv._value << L"\n";
         }
     }
 
-    if (subkeys_cnt) {
+    if (info.n_subkeys) {
         //wcout << offset << L"subkeys: " << subkeys_cnt << L"\n";
-        subkeys_cnt = min(subkeys_cnt, LIMIT_SUBKEYS_CNT);
-        for (DWORD i{ 0 }; i < subkeys_cnt; ++i) {
+        for (DWORD i{ 0 }; i < min(info.n_subkeys, LIMIT_SUBKEYS_CNT); ++i) {
             auto const  sub_name = orkey.get_sub_name(i);
 
             //wcout << offset << sub_name << L"\n";
@@ -253,17 +257,16 @@ int main(int argc, char* argv[]) {
         //TempDir::Ptr        temp_dir{ TempDir::create("syscache_temp") };
         //TempFile::Ptr       syscache_temp{ temp_dir->get_file("Syscache", "hve") };
         //FilePath            target_dir{syscache_temp->path()};
-        FilePath            target{R"(c:\temp)" / fullpath.filename() };
-        auto                copy_if{[&fullpath, &target](AnsiString const &ext) { 
-                                                                                    FilePath    new_target{ target.string() + ext };
+        FilePath            target_dir{ R"(c:\temp)" };
+        FilePath            target{ target_dir / fullpath.filename() };
+        auto                copy_if{[ &fullpath, &target](AnsiString const &ext) { 
+                                        FilePath    new_target{ target.string() + ext };
 
-                                                                                    if (!fs::exists(new_target)) {
-                                                                                        FilePath    source{fullpath.string() + ext};
-                                                                                        FilePath    new_source = R"(\\?\)" / source;
-                                                                                        copy_protected_file(new_source, new_target);
-
-                                                                                    }
-                                                                                }};
+                                        if (!fs::exists(new_target)) {
+                                            FilePath    source{fullpath.string() + ext};
+                                            FilePath    new_source = R"(\\?\)" / source;
+                                            copy_protected_file(new_source, new_target);
+                                        }}};
         copy_if("");
         copy_if(".LOG1");
         copy_if(".LOG2");
@@ -271,13 +274,21 @@ int main(int argc, char* argv[]) {
         cout << "open " << target.string() << "\n";
         ORegKey orkey(target);
 
-        EnumTree(orkey, 0);
-        cout << "g_subkeys_cnt: " << g_subkeys_cnt << ", g_values_cnt: " << g_values_cnt << "\n";
+        //EnumTree(orkey, 0);
+        //cout << "g_subkeys_cnt: " << g_subkeys_cnt << ", g_values_cnt: " << g_values_cnt << "\n";
 
-        //Row         row;
-        //WideString  sub_name{ orkey.get_sub_name(0) };
+        Row             row;
+        ORegKey         obj_store{ orkey, orkey.get_sub_name(0) };
+        ORegKey::Info   info = obj_store.query_info();
 
-        //gather_row({ orkey, sub_name }, row);
+        for (auto i{ 0 }; i < info.n_subkeys; ++i) {
+            WideString  table_name{ obj_store.get_sub_name(i) };
+            std::wcout << L"\n" << table_name << L"\n";
+            gather_row({ obj_store, table_name }, row);
+            for (auto nv : row) {
+                std::wcout << nv._name << L"=" << nv._value << L"\n";
+            }
+        }
     }
     catch (std::exception const& ex) {
         cerr << (AnsiString(typeid(ex).name()) + ": " + ex.what());
