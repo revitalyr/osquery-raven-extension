@@ -91,17 +91,36 @@ namespace raven {
         return CRegKey(h_key);
     }
 
-    AnsiString  status_2_string(AnsiString const& title, long err) {
+    AnsiString  error_2_string(AnsiString const& title, DWORD last_error) {
+        static const int    nMax = 256;
+        WCHAR               pszMessage[nMax];
+        AnsiString          result;
+
+        char        buf[1024] = { 0 };
+
+        snprintf(buf, array_size(buf) - 1, "error 0x%08X (%ld): ", last_error, last_error);
+        result = title + ": " + buf;
+
+        if (FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, last_error,
+            MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),(LPTSTR)&pszMessage, nMax, NULL)) {
+
+            result += wide_2_ansi(pszMessage);
+        }
+
+        return result;
+    }
+
+    AnsiString  status_2_string(AnsiString const& title, long status) {
         AnsiString  result;
         DWORD       dwLangId{ MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL) };
         LPWSTR      szMessage = NULL;
         char        buf[1024] = { 0 };
 
-        snprintf(buf, array_size(buf) - 1, "error 0x%08X (%ld): ", err, err);
+        snprintf(buf, array_size(buf) - 1, "error 0x%08X (%ld): ", status, status);
         result = title + ": " + buf;
 
         if (FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_FROM_HMODULE,
-            LoadLibrary(L"NTDLL.DLL"), err, dwLangId, (LPWSTR)&szMessage, 0, nullptr) > 0) {
+            LoadLibrary(L"NTDLL.DLL"), status, dwLangId, (LPWSTR)&szMessage, 0, nullptr) > 0) {
             AnsiString  s = wide_2_ansi(szMessage);
             LocalFree(szMessage);
             result += s;
