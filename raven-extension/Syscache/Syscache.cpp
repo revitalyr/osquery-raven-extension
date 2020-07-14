@@ -135,7 +135,6 @@ namespace {
 }
 
 Row & gather_row(ORegKey const& orkey, Row & row) {
-    StreamBuf       buf;
     WideString      col_name{ L"subkey" };
     ORegKey::Info   info{ orkey.query_info() };
 
@@ -149,6 +148,7 @@ Row & gather_row(ORegKey const& orkey, Row & row) {
     for (auto i{ 0 }; i < info.n_subkeys; ++i) {
         WideString      name{ orkey.get_sub_name(i) };
         ORegKey         subkey{ orkey, name };
+        StreamBuf       buf;
         BranchToJSON    processor(subkey);
         {
             Fringer     fringer{buf, "{", "}"};
