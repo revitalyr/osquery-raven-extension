@@ -28,8 +28,9 @@ Comments:
 Also you can read boost::spirit info at the and of this file        
 */
 
-#include <boost/spirit/core.hpp>
-#include <boost/spirit.hpp>
+#include <boost/spirit/home/classic/core.hpp>
+#include <boost/spirit/home/classic/utility/chset.hpp>
+//#include <boost/spirit.hpp>
 #include <boost/bind.hpp>
 
 namespace reg_parser
@@ -46,10 +47,11 @@ struct IResultProcessor
 };
 
 template<class charT>
-inline bool ParseRegFileImpl(const charT* buffer,
+//inline 
+bool ParseRegFileImpl(const charT* buffer,
                                     IResultProcessor<charT>* resultProc)
 {
-    using namespace boost::spirit;
+    using namespace boost::spirit::classic;
     typedef rule<scanner<const charT*> > RuleType;
     typedef chlit<charT> ch_t;  // Single character
      typedef chset<charT> chs_t; // Character set
