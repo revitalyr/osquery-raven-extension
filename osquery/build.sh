@@ -39,6 +39,7 @@ build_osquery() {
     git checkout $REV
     patch -p1 < ../patches/tables.patch
     patch -p1 < ../patches/extend-and-build-boost-icu-tsk.patch
+    patch -p1 < ../patches/set_flag.patch
     mkdir build
     pushd build
     if [[ "$OS" == "lin" ]]; then
