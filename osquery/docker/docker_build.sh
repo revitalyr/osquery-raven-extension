@@ -45,7 +45,7 @@ if [ -z "${OSQUERY_BUILD}" ]; then
     docker images | grep osquery-build-${BRANCH_NAME} | tr -s ' ' | cut -d ' ' -f 2 | xargs -I {} docker rmi osquery-build-${BRANCH_NAME}:{}
     # make new one
     rm -f osquery.tar
-    tar -cvf osquery.tar ../build.sh ../patches ../osquery ../libraries
+    tar -cvf osquery.tar ../build.sh ../patches
     docker build --force-rm=true -f Dockerfile.osquery-build -t osquery-build-${BRANCH_NAME}:${LAST_COMMIT} .
     rm -f osquery.tar
 fi
