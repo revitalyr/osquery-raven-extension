@@ -3,16 +3,21 @@
 
 #include "stdafx.h"
 
+#include <boost/interprocess/file_mapping.hpp>
+#include <boost/interprocess/mapped_region.hpp>
+
 #include <ShlObj_core.h>
 
+#include "BranchToJSON.h"
 #include "win_utils.h"
 #include "TempFiles.h"
 #include "ORegKey.h"
+#include "RegFileParser.hpp"
 
 using namespace std;
 using namespace raven;
+using namespace reg_parser;
 
-using StreamBuf = std::ostringstream;
 using WideStringArray = std::vector<WideString>;
 using Row = std::vector<NamedValue>;
 using Rows = std::vector<Row>;
@@ -26,140 +31,71 @@ namespace {
     constexpr char const * LRULIST_FIELDS[]     { "CurrentLru" };
     constexpr char const * OBJECTTABLE_FIELDS[] { "_ObjectId_", "_ObjectLru_", "_FileId_", "_Usn_", "_UsnJournalId_" };
 //---------------------------------------------------
+    struct Verifier
+        : public IRegFileObserver<TCHAR>
+    {
+        ORegKey         _obj_store;
+        Row             _row;
+        ORegKey::Info   _info;
+        DWORD           _subkey_no;
 
-    struct Fringer {
-        StreamBuf & _buf;
-        AnsiString  _close;
+            Verifier(ORegKey obj_store)
+                : _obj_store{ obj_store }
+                , _info{ _obj_store.query_info() }
+                , _subkey_no{ 0 }
+            {
+            }
+            ~Verifier() override 
+            {}
 
-        Fringer(StreamBuf& buf, AnsiString const& open, AnsiString const& close) 
-            : _buf{buf}
-            , _close{close}
-        {
-            _buf << open;
-        }
-        ~Fringer() {
-            _buf << _close;
-        }
-    };
+        void OnKeyFound(const TCHAR* begin, const TCHAR* end) override {
+                std::wcout << __func__ << L": " << WideString(begin, end) << std::endl;
+            }
+        void OnValueFound(const TCHAR* nameBegin, const TCHAR* nameEnd, const TCHAR* dataBegin, const TCHAR* dataEnd) override {
+                std::wcout << __func__  << L": " << WideString(nameBegin, nameEnd) 
+                                        << L"=" << WideString(dataBegin, dataEnd) << std::endl;
 
-    StreamBuf   & quote(StreamBuf& buf, AnsiString const & text) {
-        Fringer fringer{buf, "\"", "\""};
-        buf << text;
-        return buf;
-    }
-
-    AnsiString  to_json(NamedValue const& nv) {
-        StreamBuf   buf;
-        {
-            Fringer fringer{buf, "{", "}"};
-
-            quote(buf, wide_2_ansi(nv._name)) << ":";
-            quote(buf, wide_2_ansi(nv._value));
-        }
-        return buf.str();
-    }
-
-    struct BranchToJSON {
-        struct Node {
-            ORegKey         _orkey;
-            ORegKey::Info   _info;
-            DWORD           _subkey_no{ 0 };
-        };
-
-        using       Stack = std::stack<Node>;
-        Stack       _path;
-
-                    BranchToJSON(ORegKey const& orkey) {
-                                _path.push({ orkey });
-                                update_node();
-                            }
-
-        void        update_node() {
-                                Node    & n{ _path.top() };
-                                n._info = n._orkey.query_info();
-                            }
-
-
-        bool        process_values(StreamBuf& buf) {
-            Node      & n{ _path.top() };
-            bool        has_values{ n._info.n_values > 0 };
-
-            if (has_values) {
-                quote(buf, "Values") << ": ";
-                Fringer fringer{buf, "[", "]"};
-
-                for (auto val_no{ 0 }; val_no < n._info.n_values; ++val_no) {
-                    buf << (val_no > 0 ? "," : "") << to_json(n._orkey.get_value(val_no));
+                if (_subkey_no < _info.n_subkeys) {
+                    WideString  table_name{ _obj_store.get_sub_name(_subkey_no++) };
+                    std::wcout << L"\n" << table_name << L"\n";
+                    gather_row({ _obj_store, table_name }, _row);
+                    for (auto nv : _row) {
+                        std::wcout << nv._name << L"=" << nv._value << L"\n";
+                    }
                 }
+                else
+                    throw std::runtime_error("exceeding " + to_string(_info.n_subkeys) + " subkeys");
             }
 
-            return has_values;
-        }
+        Row& gather_row(ORegKey const& orkey, Row& row) {
+            WideString      col_name{ L"subkey" };
+            ORegKey::Info   info{ orkey.query_info() };
 
-        bool        process_branch(StreamBuf& buf) {
-            Node      & n           { _path.top() };
-            bool        result      { true };
-            bool        need_comma  { process_values(buf) };
+            row.resize(0);
+            row.reserve(info.n_values + info.n_subkeys);
 
-            if (n._info.n_subkeys > 0) {
-
-                if (need_comma)
-                    buf << ",";
-
-                for (auto sub_no{0}; sub_no < n._info.n_subkeys; ++sub_no) {
-                    WideString  sub_name{ n._orkey.get_sub_name(sub_no) };
-
-                    quote(buf, wide_2_ansi(sub_name)) << ":";
-
-                    Fringer fringer{buf, "{", "}"};
-                    _path.push({ ORegKey(n._orkey, sub_name) });
-                    update_node();
-
-                    if ((result = process_branch(buf)) == false) 
-                        break;
-                }
+            for (DWORD i{ 0 }; i < info.n_values; ++i) {
+                row.emplace_back(orkey.get_value(i));
             }
-            else
-                result = false;
 
-            return result;
+            for (DWORD i{ 0 }; i < info.n_subkeys; ++i) {
+                WideString      name{ orkey.get_sub_name(i) };
+                ORegKey         subkey{ orkey, name };
+                StreamBuf       buf;
+                BranchToJSON    processor(subkey);
+                {
+                    Fringer     fringer{ buf, "{", "}" };
+
+                    quote(buf, wide_2_ansi(name)) << ": ";
+                    processor.get_next(buf);
+                }
+                row.push_back({ col_name + to_wstring(i), ansi_2_wide(buf.str()) });
+            }
+
+            return row;
         }
 
-        StreamBuf & get_next(StreamBuf & buf) {
-            Fringer fringer{buf, "{", "}"};
-            process_branch(buf);
-
-            return buf;
-        }
     };
-}
-
-Row & gather_row(ORegKey const& orkey, Row & row) {
-    WideString      col_name{ L"subkey" };
-    ORegKey::Info   info{ orkey.query_info() };
-
-    row.resize(0);
-    row.reserve(info.n_values + info.n_subkeys);
-
-    for (auto i{ 0 }; i < info.n_values; ++i) {
-        row.emplace_back(orkey.get_value(i));
-    }
-
-    for (auto i{ 0 }; i < info.n_subkeys; ++i) {
-        WideString      name{ orkey.get_sub_name(i) };
-        ORegKey         subkey{ orkey, name };
-        StreamBuf       buf;
-        BranchToJSON    processor(subkey);
-        {
-            Fringer     fringer{buf, "{", "}"};
-
-            quote(buf, wide_2_ansi(name)) << ": ";
-            processor.get_next(buf);
-        }
-        row.push_back({ col_name + to_wstring(i), ansi_2_wide(buf.str()) });
-    }
-
-    return row;
 }
 
 DWORD       g_subkeys_cnt{ 0 };
@@ -207,6 +143,9 @@ void copy_protected_file(FilePath const& src, FilePath const& dst) {
     CAccessToken        token;
     CTokenPrivileges    privileges;
 
+    if (!IsUserAnAdmin()) 
+        throw std::runtime_error("Not admin account");
+
     SetLastError(0);
 
     if (!token.GetProcessToken(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY)) {
@@ -244,26 +183,27 @@ void copy_protected_file(FilePath const& src, FilePath const& dst) {
 }
 
 int main(int argc, char* argv[]) {
-    FilePath    fullpath{ argc > 1 ? argv[1] : R"(C:\System Volume Information\Syscache.hve)" };
-
-    setlocale(LC_CTYPE, "");
-
-    if (!IsUserAnAdmin()) {
-        std::cerr << "Not admin account";
+    if (argc != 3) {
+        std::cerr << "Usage: " << argv[0] << " <path to Syscache.hve> <path to corresponding .reg>";
         return -1;
     }
+
+    FilePath    syscache_path{ argv[1] };
+    FilePath    reg_text_path{ argv[2] };
+
+    setlocale(LC_CTYPE, "");
 
     try {
         //TempDir::Ptr        temp_dir{ TempDir::create("syscache_temp") };
         //TempFile::Ptr       syscache_temp{ temp_dir->get_file("Syscache", "hve") };
         //FilePath            target_dir{syscache_temp->path()};
         FilePath            target_dir{ R"(c:\temp)" };
-        FilePath            target{ target_dir / fullpath.filename() };
-        auto                copy_if{[ &fullpath, &target](AnsiString const &ext) { 
+        FilePath            target{ target_dir / syscache_path.filename() };
+        auto                copy_if{[ &syscache_path, &target](AnsiString const &ext) { 
                                         FilePath    new_target{ target.string() + ext };
 
                                         if (!fs::exists(new_target)) {
-                                            FilePath    source{fullpath.string() + ext};
+                                            FilePath    source{syscache_path.string() + ext};
                                             FilePath    new_source = R"(\\?\)" / source;
                                             copy_protected_file(new_source, new_target);
                                         }}};
@@ -276,19 +216,15 @@ int main(int argc, char* argv[]) {
 
         //EnumTree(orkey, 0);
         //cout << "g_subkeys_cnt: " << g_subkeys_cnt << ", g_values_cnt: " << g_values_cnt << "\n";
+        cout << "load " << reg_text_path.string() << "\n";
+        using namespace  boost::interprocess;
+        file_mapping            reg_text{ reg_text_path.string().c_str(), read_only };
+        mapped_region	        reg_text_map{ reg_text, read_only, 0, fs::file_size(reg_text_path) };
+        Verifier                verifier{ {orkey, orkey.get_sub_name(0)} };
+        CRegFileParser<TCHAR>   reg_parser(&verifier);
 
-        Row             row;
-        ORegKey         obj_store{ orkey, orkey.get_sub_name(0) };
-        ORegKey::Info   info = obj_store.query_info();
-
-        for (auto i{ 0 }; i < info.n_subkeys; ++i) {
-            WideString  table_name{ obj_store.get_sub_name(i) };
-            std::wcout << L"\n" << table_name << L"\n";
-            gather_row({ obj_store, table_name }, row);
-            for (auto nv : row) {
-                std::wcout << nv._name << L"=" << nv._value << L"\n";
-            }
-        }
+        if (!reg_parser.Parse((TCHAR*)reg_text_map.get_address()))
+            throw std::exception("Parsing fail.");
     }
     catch (std::exception const& ex) {
         cerr << (AnsiString(typeid(ex).name()) + ": " + ex.what());
