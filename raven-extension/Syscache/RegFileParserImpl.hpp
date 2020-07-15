@@ -30,7 +30,6 @@ Also you can read boost::spirit info at the and of this file
 
 #include <boost/spirit/home/classic/core.hpp>
 #include <boost/spirit/home/classic/utility/chset.hpp>
-//#include <boost/spirit.hpp>
 #include <boost/bind.hpp>
 
 namespace reg_parser
