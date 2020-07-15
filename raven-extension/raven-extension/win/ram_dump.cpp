@@ -601,7 +601,7 @@ void DumpProcessMemory2(PROCESSENTRY32 const& pe32, memcb2_t const& f)
 		{
 			//LOG(ERROR) << "0x" << std::hex << (SIZE_T) p << std::dec << " " << info.RegionSize << " " << std::hex << info.Type << " " << info.Protect;
 			if (info.State == MEM_COMMIT &&
-				!(info.Protect & PAGE_GUARD))	//all pages that fail have protection bit PAGE_GUARD set (https://stackoverflow.com/questions/12122323/readprocessmemory-fails-on-some-pages-getlasterror-299)
+				!(info.Protect & (PAGE_GUARD | PAGE_NOACCESS)))
 			{
 				auto addr = region_base;
 				auto to_read = info.RegionSize;
