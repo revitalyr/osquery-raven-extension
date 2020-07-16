@@ -18,31 +18,73 @@ using namespace std;
 using namespace raven;
 using namespace reg_parser;
 
-using WideStringArray = std::vector<WideString>;
-using Row = std::vector<NamedValue>;
+using Name = AnsiString;
+using Value = AnsiString;
+using Row = std::map<Name, Value>;
 using Rows = std::vector<Row>;
 
 #define LIMIT_VALUES_CNT    DWORD(0)
 #define LIMIT_SUBKEYS_CNT   DWORD(1000000)
 
 namespace {
-    constexpr char const * TABLES[]             { "IndexTable", "LruList", "ObjectTable" };
-    constexpr char const * INDEXTABLE_FIELDS[]  { "_IndexName_" };
-    constexpr char const * LRULIST_FIELDS[]     { "CurrentLru" };
-    constexpr char const * OBJECTTABLE_FIELDS[] { "_ObjectId_", "_ObjectLru_", "_FileId_", "_Usn_", "_UsnJournalId_" };
+    struct DefTable {
+        AnsiString      _tbl_name;
+        AnsiStringArray _fields; 
+    };
+    DefTable const TABLES[]{ /**/
+        { "ObjectTable",  
+          { "_ObjectId_", "_ObjectLru_", "_FileId_", "_Usn_", "_UsnJournalId_", "AeFileID", "AeProgramID" }
+        },
+        /*
+        {
+          "IndexTable", 
+          { "_IndexName_" }
+        },
+        {
+          "LruList", 
+          { "CurrentLru" }
+        }
+        */
+    };
 //---------------------------------------------------
+    struct Table 
+        : public DefTable
+    {
+        ORegKey         _orkey;
+        ORegKey::Info   _info;
+
+        Table(AnsiString const& tbl_name, AnsiStringArray const& fields, ORegKey obj_store) 
+            : _orkey { obj_store, ansi_2_wide(tbl_name) }
+            , _info{ _orkey.query_info() }
+        {
+            _tbl_name = tbl_name;
+            _fields = fields;
+        }
+
+        Row& get_row(DWORD row_no, Row& row) {
+            ORegKey sub_key{ _orkey, _orkey.get_sub_name(row_no) };
+            row.clear();
+
+            for (DWORD i{ 0 }, N{ sub_key.query_info().n_values }; i < N; ++i) {
+                NamedValue  nv{ sub_key.get_value(i) };
+                WideString  value{ nv._type == REG_BINARY ? nv.decode_16LE() : nv.str_value() };
+                row[wide_2_ansi(nv._name)] = wide_2_ansi(value);
+            }
+
+            return row;
+        }
+    };
+
     struct Verifier
         : public IRegFileObserver<TCHAR>
     {
-        ORegKey         _obj_store;
+        Table           _table;
         Row             _row;
-        ORegKey::Info   _info;
-        DWORD           _subkey_no;
+        DWORD           _row_no;
 
-            Verifier(ORegKey obj_store)
-                : _obj_store{ obj_store }
-                , _info{ _obj_store.query_info() }
-                , _subkey_no{ 0 }
+            Verifier(AnsiString const& tbl_name, AnsiStringArray const& fields, ORegKey obj_store)
+                : _table{ tbl_name, fields, obj_store }
+                , _row_no{ 0 }
             {
             }
             ~Verifier() override 
@@ -54,47 +96,11 @@ namespace {
         void OnValueFound(const TCHAR* nameBegin, const TCHAR* nameEnd, const TCHAR* dataBegin, const TCHAR* dataEnd) override {
                 std::wcout << __func__  << L": " << WideString(nameBegin, nameEnd) 
                                         << L"=" << WideString(dataBegin, dataEnd) << std::endl;
-
-                if (_subkey_no < _info.n_subkeys) {
-                    WideString  table_name{ _obj_store.get_sub_name(_subkey_no++) };
-                    std::wcout << L"\n" << table_name << L"\n";
-                    gather_row({ _obj_store, table_name }, _row);
-                    for (auto nv : _row) {
-                        std::wcout << nv._name << L"=" << nv._value << L"\n";
-                    }
+                _table.get_row(_row_no++, _row);
+                for (auto nv : _row) {
+                    std::cout << nv.first << "=" << nv.second << "\n";
                 }
-                else
-                    throw std::runtime_error("exceeding " + to_string(_info.n_subkeys) + " subkeys");
             }
-
-        Row& gather_row(ORegKey const& orkey, Row& row) {
-            WideString      col_name{ L"subkey" };
-            ORegKey::Info   info{ orkey.query_info() };
-
-            row.resize(0);
-            row.reserve(info.n_values + info.n_subkeys);
-
-            for (DWORD i{ 0 }; i < info.n_values; ++i) {
-                row.emplace_back(orkey.get_value(i));
-            }
-
-            for (DWORD i{ 0 }; i < info.n_subkeys; ++i) {
-                WideString      name{ orkey.get_sub_name(i) };
-                ORegKey         subkey{ orkey, name };
-                StreamBuf       buf;
-                BranchToJSON    processor(subkey);
-                {
-                    Fringer     fringer{ buf, "{", "}" };
-
-                    quote(buf, wide_2_ansi(name)) << ": ";
-                    processor.get_next(buf);
-                }
-                row.push_back({ col_name + to_wstring(i), ansi_2_wide(buf.str()) });
-            }
-
-            return row;
-        }
-
     };
 }
 
@@ -110,10 +116,10 @@ void EnumTree(ORegKey const & orkey, size_t level) {
 
     if (info.n_values) {
         //wcout << offset << L"values: " << values_cnt << L"\n";
-        for (DWORD i{ 0 }; i < min(info.n_values, LIMIT_VALUES_CNT); ++i) {
-            auto const  nv = orkey.get_value(i);
-            wcout << offset << nv._name << "=" << nv._value << L"\n";
-        }
+        //for (DWORD i{ 0 }; i < min(info.n_values, LIMIT_VALUES_CNT); ++i) {
+        //    auto const  nv = orkey.get_value(i);
+        //    wcout << offset << nv._name << "=" << nv._value << L"\n";
+        //}
     }
 
     if (info.n_subkeys) {
@@ -220,7 +226,7 @@ int main(int argc, char* argv[]) {
         using namespace  boost::interprocess;
         file_mapping            reg_text{ reg_text_path.string().c_str(), read_only };
         mapped_region	        reg_text_map{ reg_text, read_only, 0, fs::file_size(reg_text_path) };
-        Verifier                verifier{ {orkey, orkey.get_sub_name(0)} };
+        Verifier                verifier{ TABLES[0]._tbl_name, TABLES[0]._fields, {orkey, orkey.get_sub_name(0)} };
         CRegFileParser<TCHAR>   reg_parser(&verifier);
 
         if (!reg_parser.Parse((TCHAR*)reg_text_map.get_address()))
