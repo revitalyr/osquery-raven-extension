@@ -14,7 +14,7 @@ namespace {
             Fringer fringer{ buf, "{", "}" };
 
             quote(buf, wide_2_ansi(nv._name)) << ":";
-            quote(buf, wide_2_ansi(nv._value));
+            quote(buf, wide_2_ansi(nv.str_value()));
         }
         return buf.str();
     }
