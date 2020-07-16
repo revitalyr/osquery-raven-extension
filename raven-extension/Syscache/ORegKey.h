@@ -8,8 +8,15 @@
 #include "base_types.h"
 
 struct NamedValue {
+    using           Buffer = std::vector<BYTE>;
+
     WideString      _name;
-    WideString      _value;
+    Buffer          _value;
+    DWORD	        _type;
+    DWORD	        _size{ 0 };
+
+    WideString      str_value() const;
+    WideString      decode_16LE() const;
 };
 
 class   oregkey_iterator;

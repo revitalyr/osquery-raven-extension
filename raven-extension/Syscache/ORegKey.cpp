@@ -12,7 +12,6 @@
 #define MAX_DATA 1024000		// Maximum length for Registry value data
 
 using   raven::error_2_string;
-using   Buffer = std::vector<BYTE>;
 
 ORegKey::ORegKey(FilePath const& path) {
     if (DWORD status = OROpenHive(path.c_str(), &_orhkey) != ERROR_SUCCESS) {
@@ -57,63 +56,19 @@ WideString  ORegKey::get_sub_name(DWORD sub_no) const {
 NamedValue  ORegKey::get_value(DWORD val_no) const {
     WCHAR	    buf[MAX_VALUE_NAME];
     DWORD       buf_len = raven::array_size(buf) - 1;
-    DWORD	    val_type;
-    DWORD	    val_size{ 0 };
-    Buffer      value;
+    NamedValue  result;
 
-    if (auto status = OREnumValue(_orhkey, val_no, buf, &buf_len, &val_type, NULL, &val_size) != ERROR_MORE_DATA) {
+    if (auto status = OREnumValue(_orhkey, val_no, buf, &buf_len, &result._type, NULL, &result._size) != ERROR_MORE_DATA) {
         throw std::runtime_error(error_2_string("OREnumValue 1", status));
     }
 
-    value.resize(val_size + 2);
-    if (auto status = OREnumValue(_orhkey, val_no, buf, &buf_len, &val_type, value.data(), &val_size) != ERROR_SUCCESS) {
+    result._name = buf;
+    result._value.resize(static_cast<size_t>(result._size) + 2);
+    if (auto status = OREnumValue(_orhkey, val_no, buf, &buf_len, &result._type, result._value.data(), &result._size) != ERROR_SUCCESS) {
         throw std::runtime_error(error_2_string("OREnumValue 2", status));
     }
 
-    std::wostringstream conv;
-
-    switch (val_type) {
-        case REG_SZ: {
-            conv << reinterpret_cast<wchar_t*>(value.data());
-            break;
-        }
-        case REG_EXPAND_SZ: {
-            const auto  casted = reinterpret_cast<wchar_t*>(value.data());
-            TCHAR       buffer[32000];
-            ExpandEnvironmentStrings(casted, buffer, raven::array_size(buffer) / sizeof(TCHAR));
-            conv << buffer;
-            break;
-        }
-        case REG_MULTI_SZ: {
-            wchar_t const * str = reinterpret_cast<wchar_t*>(value.data());
-
-            while (*str) {
-                size_t  len = wcslen(str);
-                conv << str;
-                str += (len + 1);
-            }
-            break;
-        }
-        case REG_DWORD: {
-            conv << *reinterpret_cast<unsigned long*>(value.data());
-            break;
-        }
-        case REG_QWORD: {
-            conv << *reinterpret_cast<unsigned long long*>(value.data());
-            break;
-        }
-        case REG_BINARY: {
-            for (auto i = 0; i < value.size(); i++) {
-                conv << L" " << std::uppercase << std::hex << \
-                    std::setw(2) << std::setfill(L'0') << static_cast<uint16_t>(value[i]);
-            }
-            break;
-        }
-        default:
-            throw std::runtime_error("get_value: uknown type " + std::to_string(val_type));
-    }
-
-    return NamedValue { buf, conv.str() };
+    return result;
 }
 
 ORegKey::const_iterator  ORegKey::begin() const {
@@ -128,6 +83,59 @@ bool ORegKey::operator==(ORegKey const& other) const {
     return this->_orhkey == other._orhkey;
 }
 
+//---------------------------------------------------------------------
+WideString NamedValue::str_value() const {
+    std::wostringstream conv;
+
+    switch (_type) {
+        case REG_SZ: {
+            conv << reinterpret_cast<wchar_t const*>(_value.data());
+            break;
+        }
+        case REG_EXPAND_SZ: {
+            const auto  casted = reinterpret_cast<wchar_t const*>(_value.data());
+            TCHAR       buffer[32000];
+            ExpandEnvironmentStrings(casted, buffer, raven::array_size(buffer) / sizeof(TCHAR));
+            conv << buffer;
+            break;
+        }
+        case REG_MULTI_SZ: {
+            wchar_t const* str = reinterpret_cast<wchar_t const*>(_value.data());
+
+            while (*str) {
+                size_t  len = wcslen(str);
+                conv << str;
+                str += (len + 1);
+            }
+            break;
+        }
+        case REG_DWORD: {
+            conv << *reinterpret_cast<unsigned long const*>(_value.data());
+            break;
+        }
+        case REG_QWORD: {
+            conv << *reinterpret_cast<unsigned long long const*>(_value.data());
+            break;
+        }
+        case REG_BINARY: {
+            for (auto i = 0; i < _value.size(); i++) {
+                conv << L" " << std::uppercase << std::hex << \
+                    std::setw(2) << std::setfill(L'0') << static_cast<uint16_t>(_value[i]);
+            }
+            break;
+        }
+        default:
+            throw std::runtime_error("str_value: uknown type " + std::to_string(_type));
+    }
+
+    return conv.str();
+}
+
+WideString NamedValue::decode_16LE() const {
+    if (_type != REG_BINARY)
+        throw std::runtime_error("decode_16LE: only REG_BINARY accepted");
+    return WideString(reinterpret_cast<wchar_t const*>(_value.data()), _value.size() / sizeof(wchar_t));
+}
 //---------------------------------------------------------------------
 oregkey_iterator::oregkey_iterator() {
 }
@@ -177,8 +185,10 @@ void oregkey_iterator::increment() {
         update_node();
         if (!_path.empty())
             increment();
-        else
-            _current._name = _current._value = L"";
+        else {
+            _current._name = L"";
+            _current._value.clear();
+        }
     }
 }
 
