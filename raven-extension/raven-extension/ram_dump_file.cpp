@@ -2,8 +2,6 @@
 #include "guards.h"
 #include "ram_dump.h"
 
-auto const READ_BUF_SIZE = 32 * 1024 * 1024;
-
 bool DumpFileToCallback(FilePath const& fn, memcb_t const& cb)
 {
 	int f = open(fn.string().c_str(), O_RDONLY);
