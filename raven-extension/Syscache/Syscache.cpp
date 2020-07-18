@@ -3,20 +3,18 @@
 
 #include "stdafx.h"
 
-#include <boost/interprocess/file_mapping.hpp>
-#include <boost/interprocess/mapped_region.hpp>
+#include <boost/process.hpp>
 
-#include <ShlObj_core.h>
+#include <atlbase.h>
 
 #include "BranchToJSON.h"
 #include "win_utils.h"
 #include "TempFiles.h"
 #include "ORegKey.h"
-#include "RegFileParser.hpp"
 
 using namespace std;
 using namespace raven;
-using namespace reg_parser;
+namespace bp = boost::process; 
 
 using Name = AnsiString;
 using Value = AnsiString;
@@ -61,8 +59,8 @@ namespace {
             _fields = fields;
         }
 
-        Row& get_row(DWORD row_no, Row& row) {
-            ORegKey sub_key{ _orkey, _orkey.get_sub_name(row_no) };
+        Row& get_row(size_t row_no, Row& row) {
+            ORegKey sub_key{ _orkey, _orkey.get_sub_name(static_cast<DWORD>(row_no)) };
             row.clear();
 
             for (DWORD i{ 0 }, N{ sub_key.query_info().n_values }; i < N; ++i) {
@@ -73,34 +71,10 @@ namespace {
 
             return row;
         }
-    };
 
-    struct Verifier
-        : public IRegFileObserver<TCHAR>
-    {
-        Table           _table;
-        Row             _row;
-        DWORD           _row_no;
-
-            Verifier(AnsiString const& tbl_name, AnsiStringArray const& fields, ORegKey obj_store)
-                : _table{ tbl_name, fields, obj_store }
-                , _row_no{ 0 }
-            {
-            }
-            ~Verifier() override 
-            {}
-
-        void OnKeyFound(const TCHAR* begin, const TCHAR* end) override {
-                std::wcout << __func__ << L": " << WideString(begin, end) << std::endl;
-            }
-        void OnValueFound(const TCHAR* nameBegin, const TCHAR* nameEnd, const TCHAR* dataBegin, const TCHAR* dataEnd) override {
-                std::wcout << __func__  << L": " << WideString(nameBegin, nameEnd) 
-                                        << L"=" << WideString(dataBegin, dataEnd) << std::endl;
-                _table.get_row(_row_no++, _row);
-                for (auto nv : _row) {
-                    std::cout << nv.first << "=" << nv.second << "\n";
-                }
-            }
+        size_t  row_count() const {
+            return _info.n_subkeys;
+        }
     };
 }
 
@@ -133,69 +107,14 @@ void EnumTree(ORegKey const & orkey, size_t level) {
     }
 }
 
-void throw_last_error(AnsiString const& title) {
-    throw std::runtime_error(status_2_string(title, GetLastError()));
-}
-
-void copy_protected_file(FilePath const& src, FilePath const& dst) {
-    using               FileHandle = std::unique_ptr<void, BOOL(*)(void*)>;
-    DWORD               share_mode{ FILE_SHARE_READ };
-    SECURITY_ATTRIBUTES*security_attributes{ nullptr };
-    DWORD               creation_distribution{ OPEN_EXISTING };
-    DWORD               flags_and_attributes{ FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_POSIX_SEMANTICS };
-    HANDLE              template_file{ nullptr };
-    BYTE                buf[1024 * 100];
-    DWORD               red, written;
-    CAccessToken        token;
-    CTokenPrivileges    privileges;
-
-    if (!IsUserAnAdmin()) 
-        throw std::runtime_error("Not admin account");
-
-    SetLastError(0);
-
-    if (!token.GetProcessToken(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY)) {
-        throw_last_error("token.GetProcessToken()");
-    }
-
-    for (auto name : { SE_BACKUP_NAME, SE_RESTORE_NAME }) {
-        if (!privileges.Add(name, true)) {
-            throw_last_error(wide_2_ansi(WideString(L"can't set privilege ") + name));
-        }
-    }
-
-    if (!token.EnableDisablePrivileges(privileges)){
-        throw_last_error("token.EnableDisablePrivileges()");
-    }
-
-    FileHandle  h_src( CreateFile(src.c_str(), FILE_READ_DATA, share_mode, security_attributes, OPEN_EXISTING, flags_and_attributes, template_file), ::CloseHandle);
-    if(h_src.get() == INVALID_HANDLE_VALUE)
-        throw_last_error("open " + src.string());
-
-    FileHandle          h_dst( CreateFile(dst.c_str(), FILE_WRITE_DATA, share_mode, security_attributes, CREATE_ALWAYS, flags_and_attributes, template_file),
-                              ::CloseHandle);
-    if(h_dst.get() == INVALID_HANDLE_VALUE)
-        throw_last_error("open " + dst.string());
-
-    std::cout << "copy " << src.string() << " into " << dst << "\n";
-
-    while (ReadFile(h_src.get(), buf, array_size(buf) - 1, &red, nullptr) && (red > 0)) {
-        if(!WriteFile(h_dst.get(), buf, red, &written, nullptr) || (red != written))
-            throw_last_error("write " + dst.string());
-    }
-
-    if((red != 0) || (GetLastError() != 0))
-        throw_last_error("read " + src.string());
-}
 
 int main(int argc, char* argv[]) {
-    if (argc != 3) {
-        std::cerr << "Usage: " << argv[0] << " <path to Syscache.hve> <path to corresponding .reg>";
+    if (argc != 2) {
+        std::cerr << "Usage: " << argv[0] << " <path to Syscache.hve>";
         return -1;
     }
 
     FilePath    syscache_path{ argv[1] };
-    FilePath    reg_text_path{ argv[2] };
 
     setlocale(LC_CTYPE, "");
 
@@ -218,19 +137,42 @@ int main(int argc, char* argv[]) {
         copy_if(".LOG2");
 
         cout << "open " << target.string() << "\n";
-        ORegKey orkey(target);
+
+        ORegKey     orkey(target);
+        Table       table{ TABLES[0]._tbl_name, TABLES[0]._fields, {orkey, orkey.get_sub_name(0)} };
+        Row         row;
+        #define     TO_STRING(X)  #X
+        HKEY        root_key{ HKEY_LOCAL_MACHINE };
+        AnsiString  root_key_name{ TO_STRING(HKEY_LOCAL_MACHINE) };
+        AnsiString  tmp_key_name{ "\\TempHive" };
+        auto        reg_cmd{ [&root_key_name, &tmp_key_name](AnsiString const& cmd, AnsiString const& arg = "") 
+                             { return "Reg.exe " + cmd + " " + root_key_name + tmp_key_name + arg; }
+                            };
+        AnsiString  cmd_load_hive{ reg_cmd("load", " " + target.string()) };
+        
+        if (int result = bp::system(cmd_load_hive)) {
+            throw std::runtime_error("'" + cmd_load_hive + "' failed: exit code " + std::to_string(result));
+        }
+
+        CRegKey key;
+        LONG    status = key.Open(root_key, ansi_2_wide(tmp_key_name).c_str(), KEY_READ);
+        if (status != ERROR_SUCCESS) {
+            throw std::runtime_error(status_2_string("Open key " + root_key_name + tmp_key_name, status));
+        }
 
         //EnumTree(orkey, 0);
         //cout << "g_subkeys_cnt: " << g_subkeys_cnt << ", g_values_cnt: " << g_values_cnt << "\n";
-        cout << "load " << reg_text_path.string() << "\n";
-        using namespace  boost::interprocess;
-        file_mapping            reg_text{ reg_text_path.string().c_str(), read_only };
-        mapped_region	        reg_text_map{ reg_text, read_only, 0, fs::file_size(reg_text_path) };
-        Verifier                verifier{ TABLES[0]._tbl_name, TABLES[0]._fields, {orkey, orkey.get_sub_name(0)} };
-        CRegFileParser<TCHAR>   reg_parser(&verifier);
 
-        if (!reg_parser.Parse((TCHAR*)reg_text_map.get_address()))
-            throw std::exception("Parsing fail.");
+        for (auto row_no{ 0 }; row_no < table.row_count(); row_no++) {
+            table.get_row(row_no, row);
+            for (auto nv : row) {
+                std::cout << nv.first << "=" << nv.second << "\n";
+            }
+        }
+
+        if (int result = bp::system(reg_cmd("unload"))) {
+            std::cerr << "'" << reg_cmd("unload") << "' failed: exit code " << std::to_string(result);
+        }
     }
     catch (std::exception const& ex) {
         cerr << (AnsiString(typeid(ex).name()) + ": " + ex.what());
