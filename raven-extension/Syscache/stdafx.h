@@ -10,12 +10,9 @@
 #include <map>
 
 #include <boost/locale.hpp>
-#include <boost/spirit/home/classic/core.hpp>
-#include <boost/spirit/home/classic/utility/chset.hpp>
-#include <boost/bind.hpp>
-#include <boost/interprocess/file_mapping.hpp>
-#include <boost/interprocess/mapped_region.hpp>
+#include <boost/process.hpp>
 
+#include <atlbase.h>
 #include <atlsecurity.h>
 
 #include "base_types.h"
