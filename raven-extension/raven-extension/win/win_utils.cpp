@@ -136,4 +136,59 @@ namespace raven {
     AnsiString  wide_2_ansi(WideString const& s) {
         return boost::locale::conv::utf_to_utf<char>(s);
     }
+
+    void throw_last_error(AnsiString const& title) {
+        throw std::runtime_error(status_2_string(title, GetLastError()));
+    }
+
+    void copy_protected_file(FilePath const& src, FilePath const& dst) {
+        using               FileHandle = std::unique_ptr<void, BOOL(*)(void*)>;
+        DWORD               share_mode{ FILE_SHARE_READ };
+        SECURITY_ATTRIBUTES*security_attributes{ nullptr };
+        DWORD               creation_distribution{ OPEN_EXISTING };
+        DWORD               flags_and_attributes{ FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_POSIX_SEMANTICS };
+        HANDLE              template_file{ nullptr };
+        BYTE                buf[1024 * 100];
+        DWORD               red, written;
+        CAccessToken        token;
+        CTokenPrivileges    privileges;
+
+        if (!IsUserAnAdmin()) 
+            throw std::runtime_error("Not admin account");
+
+        SetLastError(0);
+
+        if (!token.GetProcessToken(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY)) {
+            throw_last_error("token.GetProcessToken()");
+        }
+
+        for (auto name : { SE_BACKUP_NAME, SE_RESTORE_NAME }) {
+            if (!privileges.Add(name, true)) {
+                throw_last_error(wide_2_ansi(WideString(L"can't set privilege ") + name));
+            }
+        }
+
+        if (!token.EnableDisablePrivileges(privileges)){
+            throw_last_error("token.EnableDisablePrivileges()");
+        }
+
+        FileHandle  h_src( CreateFile(src.c_str(), FILE_READ_DATA, share_mode, security_attributes, OPEN_EXISTING, flags_and_attributes, template_file), ::CloseHandle);
+        if(h_src.get() == INVALID_HANDLE_VALUE)
+            throw_last_error("open " + src.string());
+
+        FileHandle          h_dst( CreateFile(dst.c_str(), FILE_WRITE_DATA, share_mode, security_attributes, CREATE_ALWAYS, flags_and_attributes, template_file),
+            ::CloseHandle);
+        if(h_dst.get() == INVALID_HANDLE_VALUE)
+            throw_last_error("open " + dst.string());
+
+        std::cout << "copy " << src.string() << " into " << dst << "\n";
+
+        while (ReadFile(h_src.get(), buf, array_size(buf) - 1, &red, nullptr) && (red > 0)) {
+            if(!WriteFile(h_dst.get(), buf, red, &written, nullptr) || (red != written))
+                throw_last_error("write " + dst.string());
+        }
+
+        if((red != 0) || (GetLastError() != 0))
+            throw_last_error("read " + src.string());
+    }
 }
