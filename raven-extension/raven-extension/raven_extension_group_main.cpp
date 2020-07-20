@@ -10,6 +10,7 @@
 #include <cstdlib>
 
 #include "memlightgrep.h"
+#include "vmemlightgrep.h"
 #include "quick_hash.h"
 #include "lightgrep_host.h"
 #include "res_extract.h"
@@ -18,9 +19,10 @@
 
 using namespace osquery;
 
-REGISTER_EXTERNAL(LightgrepMem,   "table", "lightgrep_mem");
-REGISTER_EXTERNAL(LightgrepHost,  "table", "lightgrep_host");
-REGISTER_EXTERNAL(QuickHash,      "table", "quick_hash");
+REGISTER_EXTERNAL(LightgrepMem, "table", "lightgrep_mem");
+REGISTER_EXTERNAL(LightgrepVirtualMem, "table", "lightgrep_virtual_mem");
+REGISTER_EXTERNAL(LightgrepHost, "table", "lightgrep_host");
+REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 
 #ifdef _WIN32
   #include "windows_events_history.h"
