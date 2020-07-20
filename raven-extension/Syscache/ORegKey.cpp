@@ -114,8 +114,13 @@ WideString NamedValue::str_value() const {
             break;
         }
         case REG_QWORD: {
-            conv << *reinterpret_cast<unsigned long long const*>(_value.data());
-            break;
+            wchar_t buffer [100];
+
+            swprintf(buffer, SizeOfArray(buffer), L"0x%I64x", *reinterpret_cast<unsigned long long const*>(_value.data()));
+
+            return WideString(buffer);
+            //conv << *reinterpret_cast<unsigned long long const*>(_value.data());
+            //break;
         }
         case REG_BINARY: {
             for (auto i = 0; i < _value.size(); i++) {
