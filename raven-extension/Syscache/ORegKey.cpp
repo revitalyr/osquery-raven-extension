@@ -32,9 +32,9 @@ ORegKey::~ORegKey() {
 ORegKey::Info ORegKey::query_info() const {
     Info    info;
 
-    if (auto status = ORQueryInfoKey(_orhkey, NULL, NULL, &info.n_subkeys,
-                                     NULL, NULL, &info.n_values, NULL,
-                                     NULL, NULL, &info.last_write_time) != ERROR_SUCCESS)
+    if (auto status = ORQueryInfoKey(_orhkey, NULL, NULL, &info.n_subkeys, &info.max_sub_key_len, 
+                                     NULL, &info.n_values, &info.max_val_name_len,
+                                     &info.max_value_len, NULL, &info.last_write_time) != ERROR_SUCCESS)
     {
         throw std::runtime_error(error_2_string("ORQueryInfoKey", status));
     }
@@ -54,19 +54,18 @@ WideString  ORegKey::get_sub_name(DWORD sub_no) const {
 }
 
 NamedValue  ORegKey::get_value(DWORD val_no) const {
-    WCHAR	    buf[MAX_VALUE_NAME];
-    DWORD       buf_len = raven::array_size(buf) - 1;
+    auto        info{ query_info() };
+    CharBuffer  val_name(info.max_val_name_len + 2);
+    DWORD       val_name_len = val_name.size();
     NamedValue  result;
 
-    if (auto status = OREnumValue(_orhkey, val_no, buf, &buf_len, &result._type, NULL, &result._size) != ERROR_MORE_DATA) {
-        throw std::runtime_error(error_2_string("OREnumValue 1", status));
-    }
-
-    result._name = buf;
-    result._value.resize(static_cast<size_t>(result._size) + 2);
-    if (auto status = OREnumValue(_orhkey, val_no, buf, &buf_len, &result._type, result._value.data(), &result._size) != ERROR_SUCCESS) {
+    result._value.resize(static_cast<size_t>( (result._size = info.max_value_len) ));
+    if (auto status = OREnumValue(_orhkey, val_no, PWSTR(val_name.data()), &val_name_len, 
+                                   &result._type, result._value.data(), &result._size) != ERROR_SUCCESS) {
         throw std::runtime_error(error_2_string("OREnumValue 2", status));
     }
+    result._name = WideString(reinterpret_cast<wchar_t*>(val_name.data()), val_name_len);
+    result._value.resize(static_cast<size_t>(result._size));
 
     return result;
 }

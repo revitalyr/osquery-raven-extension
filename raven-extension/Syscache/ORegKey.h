@@ -24,7 +24,10 @@ class   oregkey_iterator;
 struct  ORegKey {
     struct Info {
         DWORD       n_subkeys       { 0 };
+        DWORD       max_sub_key_len { 0 };
         DWORD       n_values        { 0 };
+        DWORD       max_val_name_len{ 0 };
+        DWORD       max_value_len   { 0 };
         FILETIME    last_write_time { 0 };
     };
     ORHKEY          _orhkey;
