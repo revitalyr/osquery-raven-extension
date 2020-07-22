@@ -208,13 +208,11 @@ void RavenMemLightgrepTest::SetUp() {
 											, "--extension", extension_path.string()
 										  }
 							, bp::std_in < _osq_cmd
+							, bp::std_out > stdout
+							, bp::std_err > stderr
 						 );
 
 	ASSERT_TRUE(_osqueryi.running());
-
-	ASSERT_TRUE(report_pipe.wait(START_EXTENSION_TIMEOUT) && report_pipe.pop_front(line, false))
-		<< "no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
-	ASSERT_EQ(line, "LightgrepMem::columns");
 
 	ASSERT_TRUE(report_pipe.wait(START_EXTENSION_TIMEOUT) && report_pipe.pop_front(line, false))
 		<< "no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
@@ -231,7 +229,7 @@ void RavenMemLightgrepTest::SetUp() {
 }
 
 void RavenMemLightgrepTest::TearDown() {
-	{
+	if (_memkeeper) {
 		_memkeeper.terminate();
 	}
 
