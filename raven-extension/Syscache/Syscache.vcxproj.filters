@@ -27,9 +27,6 @@
     <ClCompile Include="..\common\RavenUtils.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="ORegKey.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
     <ClCompile Include="BranchToJSON.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
