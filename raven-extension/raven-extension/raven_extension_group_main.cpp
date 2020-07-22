@@ -67,6 +67,11 @@ namespace {
 }
 #endif
 
+#ifdef DUMP_PROCESS
+#include "Notifier.h"
+raven_ipc_ns::Notifier gNotifier(raven_ipc_ns::Notifier::Conduct::StopOnFailure);
+#endif
+
 int main(int argc, char* argv[]) {
   try {
 #ifdef _WIN32
@@ -101,6 +106,9 @@ int main(int argc, char* argv[]) {
     }
 
     LOG(INFO) << "lightgrep_mem_extension started";
+#ifdef DUMP_PROCESS
+	gNotifier.notify("lightgrep_mem_extension started");
+#endif
 
     runner.waitForShutdown();
     runner.shutdown(0);

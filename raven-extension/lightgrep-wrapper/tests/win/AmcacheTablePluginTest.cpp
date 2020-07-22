@@ -20,6 +20,8 @@
 #include "AmcacheTablePlugin.h"
 #include "TempFiles.h"
 #include "bin_obj.h"
+#include "RavenMemLightgrepTest.h"
+#include "guards.h"
 
 using namespace     boost;
 namespace           bp = boost::process;
@@ -200,7 +202,11 @@ namespace {
 
 }
 
-TEST(AmcacheTablePluginTest, UseWindirEnvironmentVariable) {
+struct AmcacheTablePluginTest
+    : public RavenMemLightgrepTest
+{};
+
+TEST(AmcacheTablePluginTest1, UseWindirEnvironmentVariable) {
     using osquery::tables::AmcacheTablePlugin;
         
     try {
@@ -216,17 +222,13 @@ TEST(AmcacheTablePluginTest, UseWindirEnvironmentVariable) {
     try {
         AmcacheTablePlugin  bad_windir("dummy", "InventoryApplicationFile");
 
-//        ENV["WINDIR"] = "non-existent path";
-        for (auto it : boost::this_process::environment()) {
-            if (boost::iequals(it.get_name(), "WINDIR")) {
-                it.assign("non-existent path");
-                break;
-            }
-        }
+        auto ENV = boost::this_process::environment();
+        destroy_guard rem_windir([&ENV]() {
+            ENV.erase("WINDIR");
+        });
+        ENV["WINDIR"] = "non-existent path";
 
-
-        auto                status{bad_windir.setUp()};
-
+        auto status{bad_windir.setUp()};
         EXPECT_FALSE(status.ok()) << status.getMessage();
     }
     catch (std::exception const& ex) {
@@ -234,56 +236,14 @@ TEST(AmcacheTablePluginTest, UseWindirEnvironmentVariable) {
     }
 }
 
-TEST(AmcacheTablePluginTest, CheckNotEmptyResults) {
+TEST_F(AmcacheTablePluginTest, CheckNotEmptyResults) {
     using namespace     boost;
     using namespace     osquery;
-    using               CmdStream = bp::opstream;
-    using               PATH = std::vector<FilePath>;
-    using               ClientOSQPtr = std::unique_ptr<osquery::ExtensionManagerClient>;
-    using               Rows = osquery::QueryData;
-
-    PATH                path{ BIN_PATH };
-    FilePath            shell_path{ bp::search_path(OSQUERY_SHELL) };
-    FilePath            extension_path{ bp::search_path(EXTENSION_BINARY, path) };
-    CmdStream           osq_cmd;
-
-    ASSERT_TRUE(IsUserAnAdmin());
-    ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
-    ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << EXTENSION_BINARY << "' relative to '" << BIN_PATH.string() << "'";
-
-    bp::child           osqueryi = bp::child(   shell_path
-                                                , bp::args += {   "--allow_unsafe"
-                                                    , "--verbose"
-                                                    , "--disable_extensions=false"
-                                                    , "--disable_logging=false"
-                                                    , "--logger_path", extension_path.string()
-                                                    , "--extensions_socket", PIPE_PATH
-                                                    , "--extension", extension_path.string()
-                                                }
-                                                , bp::std_in < osq_cmd
-                                            );
-
-    ASSERT_TRUE(osqueryi.running());
-
-    TimePoint   limit{ TimePoint::clock::now() + START_EXTENSION_TIMEOUT };
-    while (TimePoint::clock::now() < limit) {
-        auto    res{ socketExists(PIPE_PATH) };
-        if (res.ok())
-            break;
-    }
-        
-    ASSERT_TRUE(socketExists(PIPE_PATH).ok()) << PIPE_PATH << " is not ready within " << to_string(START_EXTENSION_TIMEOUT);
-
-    ClientOSQPtr        osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 
     for (auto const& key : KEYS) {
         AnsiString      sql{ get_select_cmd(key) };
         Rows            result;
-        Status          st{ osq_client->query(sql, result) };
-
-        limit = TimePoint::clock::now() + START_EXTENSION_TIMEOUT;
-        while ((TimePoint::clock::now() < limit) && !st.ok())
-            st = osq_client->query(sql, result);
+        Status          st{ _osq_client->query(sql, result) };
 
         EXPECT_TRUE(st.ok()) << st.getMessage();
         EXPECT_GT(result.size(), 0) << key;
