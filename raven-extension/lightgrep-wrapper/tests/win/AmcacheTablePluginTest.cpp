@@ -240,14 +240,17 @@ TEST_F(AmcacheTablePluginTest, CheckNotEmptyResults) {
     using namespace     boost;
     using namespace     osquery;
 
+    size_t total_results = 0;
     for (auto const& key : KEYS) {
         AnsiString      sql{ get_select_cmd(key) };
         Rows            result;
         Status          st{ _osq_client->query(sql, result) };
 
         EXPECT_TRUE(st.ok()) << st.getMessage();
-        EXPECT_GT(result.size(), 0) << key;
+        // some of the tables could be empty
+        total_results += result.size();
     }
+	EXPECT_GT(total_results, 0);
 }
 
 TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
