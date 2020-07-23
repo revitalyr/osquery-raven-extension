@@ -20,9 +20,9 @@ namespace osquery::tables {
         AnsiString              _hive;
     protected:
         osquery::TableColumns   columns() const override;
-        osquery::TableRows      generate(osquery::QueryContext& request) override;
     public:
                                 SyscacheTablePlugin(AnsiString const& table_name, AnsiString const& hive);
+        osquery::TableRows      generate(osquery::QueryContext& request) override;
 
         static constexpr int    kStatusException = 1234;
     };
