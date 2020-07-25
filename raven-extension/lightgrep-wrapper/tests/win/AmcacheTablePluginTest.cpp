@@ -115,7 +115,7 @@ namespace       bp = boost::process;
 
 namespace {
     inline AnsiString get_select_cmd(AnsiString const& key, size_t max_row_cnt = 5) {
-        return { "select * from inventory_" + key + " limit " + std::to_string(max_row_cnt) + ";" };
+        return { "select * from amcache_" + key + " limit " + std::to_string(max_row_cnt) + ";" };
     }
     
     inline AnsiString plural(AnsiString const& s) {

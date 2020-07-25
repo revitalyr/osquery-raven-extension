@@ -30,16 +30,16 @@ REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 
   REGISTER_EXTERNAL(WindowsEventsHistory, "table", "windows_events_history");
   
-  #define PluginClass( table_name )   inventory_##table_name
+  #define PluginClass( table_name )   amcache_##table_name
   #define AMCACHE_TABLE( inventory, table_name )                                    \
             struct  PluginClass(table_name)                                         \
                 : public tables::AmcacheTablePlugin {                               \
                         PluginClass(table_name)()                                   \
-                            : tables::AmcacheTablePlugin("inventory_" #table_name,  \
+                            : tables::AmcacheTablePlugin("amcache_" #table_name,  \
                                                         "Inventory" #inventory)     \
                         {}                                                          \
           };                                                                        \
-          REGISTER_EXTERNAL(inventory_##table_name, "table", "inventory_" #table_name);
+          REGISTER_EXTERNAL(amcache_##table_name, "table", "amcache_" #table_name);
 
   AMCACHE_TABLE(ApplicationFile,      application_file);
   AMCACHE_TABLE(Application,          application);
