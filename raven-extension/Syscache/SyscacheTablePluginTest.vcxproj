@@ -19,8 +19,14 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\osquery\osquery_trunc\osquery\utils\system\windows\errno.cpp" />
+    <ClCompile Include="..\common\RavenUtils.cpp" />
+    <ClCompile Include="..\common\TempFiles.cpp" />
     <ClCompile Include="..\lightgrep-wrapper\tests\win\SyscacheTablePluginTest.cpp" />
+    <ClCompile Include="..\raven-extension\win\ORegKey.cpp" />
+    <ClCompile Include="..\raven-extension\win\SyscacheTablePlugin.cpp" />
     <ClCompile Include="..\raven-extension\win\win_utils.cpp" />
+    <ClCompile Include="stubs.cpp" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>
@@ -84,7 +90,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_AMD64_;GLOG_NO_ABBREVIATED_SEVERITIES;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <AdditionalIncludeDirectories>.;d:\work\boost_1_73_0;..\common\include;
@@ -107,13 +113,46 @@
         C:\Projects\osquery\osquery\osquery_trunc\build\ns_osquery_utils_debug;
         C:\Projects\osquery\osquery\osquery_trunc\build\ns_osquery_utils_system_systemutils;
         C:\Projects\osquery\osquery\osquery_trunc\build\ns_osquery_sql;
+        C:\Projects\osquery\osquery\osquery_trunc;
       </AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
+      <DisableSpecificWarnings>4996</DisableSpecificWarnings>
+      <BasicRuntimeChecks />
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>C:\Program Files (x86)\Windows Kits\10\Lib\10.0.19041.0\ucrt\x64;C:\Program Files (x86)\Windows Kits\10\Lib\10.0.19041.0\um\x64;D:\work\boost_1_73_0\lib64-msvc-14.2</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>
+        C:\Projects\osquery\raven-extension\raven-extension\win;
+        C:\Projects\osquery\osquery\osquery_trunc\build\osquery\.lib\Release;
+        C:\Projects\osquery\osquery\osquery_trunc\build\libs\src\sqlite\src\Debug;
+        C:\Projects\osquery\osquery\osquery_trunc\build\libs\src\thrift\Debug;
+        C:\Projects\osquery\osquery\osquery_trunc\build\libs\src\gflags\submodule\Debug;
+        C:\Projects\osquery\osquery\osquery_trunc\build\libs\src\glog\submodule\Debug;
+        C:\Program Files (x86)\Windows Kits\10\Lib\10.0.19041.0\ucrt\x64;
+        C:\Program Files (x86)\Windows Kits\10\Lib\10.0.19041.0\um\x64;
+        D:\work\boost_1_73_0\lib64-msvc-14.2
+      </AdditionalLibraryDirectories>
+      <AdditionalDependencies>
+        offreg_64.lib;
+        osquery_registry.lib;
+        osquery_extensions.lib;osquery_extensions_extensionsinterface.lib;osquery_extensions_implthrift.lib;osquery_extensions_thrift_osquerycpp2.lib;
+        osquery_utils_info.lib;osquery_utils_conversions.lib;osquery_utils_status.lib;osquery_utils_json.lib;
+        osquery_utils_system_env.lib;osquery_utils_system_time.lib;
+        osquery_config.lib;
+        osquery_numericmonitoring.lib;
+        osquery_logger_datalogger.lib;
+        osquery_filesystem.lib;
+        osquery_process.lib;osquery_dispatcher.lib;
+        osquery_sql.lib;
+        osquery_database.lib;
+        osquery_tables_system_systemtable.lib;
+        osquery_core.lib;osquery_core_sql.lib;osquery_core_plugins.lib;
+        thirdparty_sqlite.lib;thirdparty_thrift.lib;gflags_static_debug.lib;glogd.lib;
+        Netapi32.lib;Version.lib;wbemuuid.lib;Bcrypt.lib;
+        kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies)
+      </AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
