@@ -43,7 +43,7 @@ ORegKey::Info ORegKey::query_info() const {
 }
 
 WideString  ORegKey::get_sub_name(DWORD sub_no) const {
-    TCHAR       buf[MAX_KEY_NAME];
+    WCHAR       buf[MAX_KEY_NAME];
     DWORD       buf_len = raven::array_size(buf) - 1;
 
     if (auto status = OREnumKey(_orhkey, sub_no, buf, &buf_len, NULL, NULL, NULL) != ERROR_SUCCESS) {
@@ -56,7 +56,7 @@ WideString  ORegKey::get_sub_name(DWORD sub_no) const {
 NamedValue  ORegKey::get_value(DWORD val_no) const {
     auto        info{ query_info() };
     CharBuffer  val_name(info.max_val_name_len + 2);
-    DWORD       val_name_len = val_name.size();
+    DWORD       val_name_len{ DWORD(val_name.size()) };
     NamedValue  result;
 
     result._value.resize(static_cast<size_t>( (result._size = info.max_value_len) ));
@@ -93,8 +93,8 @@ WideString NamedValue::str_value() const {
         }
         case REG_EXPAND_SZ: {
             const auto  casted = reinterpret_cast<wchar_t const*>(_value.data());
-            TCHAR       buffer[32000];
-            ExpandEnvironmentStrings(casted, buffer, raven::array_size(buffer) / sizeof(TCHAR));
+            WCHAR       buffer[32000];
+            ExpandEnvironmentStringsW(casted, buffer, raven::array_size(buffer) / sizeof(TCHAR));
             conv << buffer;
             break;
         }
