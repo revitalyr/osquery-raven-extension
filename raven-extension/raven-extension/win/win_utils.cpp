@@ -93,7 +93,7 @@ namespace raven {
 
     AnsiString  error_2_string(AnsiString const& title, DWORD last_error) {
         static const int    nMax = 256;
-        WCHAR               pszMessage[nMax];
+        TCHAR               pszMessage[nMax];
         AnsiString          result;
 
         char        buf[1024] = { 0 };
@@ -103,8 +103,11 @@ namespace raven {
 
         if (FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, last_error,
             MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),(LPTSTR)&pszMessage, nMax, NULL)) {
-
+#ifdef  UNICODE
             result += wide_2_ansi(pszMessage);
+#else
+            result += pszMessage;
+#endif
         }
 
         return result;
@@ -120,7 +123,7 @@ namespace raven {
         result = title + ": " + buf;
 
         if (FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_FROM_HMODULE,
-            LoadLibrary(L"NTDLL.DLL"), status, dwLangId, (LPWSTR)&szMessage, 0, nullptr) > 0) {
+            LoadLibrary(TEXT("NTDLL.DLL")), status, dwLangId, (LPTSTR)&szMessage, 0, nullptr) > 0) {
             AnsiString  s = wide_2_ansi(szMessage);
             LocalFree(szMessage);
             result += s;
@@ -138,11 +141,11 @@ namespace raven {
     }
 
     void throw_last_error(AnsiString const& title) {
-        throw std::runtime_error(status_2_string(title, GetLastError()));
+        throw std::runtime_error(error_2_string(title, GetLastError()));
     }
 
     void copy_protected_file(FilePath const& src, FilePath const& dst) {
-        using               FileHandle = std::unique_ptr<void, BOOL(*)(void*)>;
+        using               FileHandle = std::unique_ptr<std::remove_pointer<HANDLE>::type, BOOL(*)(HANDLE)>;
         DWORD               share_mode{ FILE_SHARE_READ };
         SECURITY_ATTRIBUTES*security_attributes{ nullptr };
         DWORD               creation_distribution{ OPEN_EXISTING };
@@ -164,7 +167,11 @@ namespace raven {
 
         for (auto name : { SE_BACKUP_NAME, SE_RESTORE_NAME }) {
             if (!privileges.Add(name, true)) {
+#ifdef UNICODE
                 throw_last_error(wide_2_ansi(WideString(L"can't set privilege ") + name));
+#else
+                throw_last_error(AnsiString("can't set privilege ") + name);
+#endif
             }
         }
 
@@ -172,11 +179,11 @@ namespace raven {
             throw_last_error("token.EnableDisablePrivileges()");
         }
 
-        FileHandle  h_src( CreateFile(src.c_str(), FILE_READ_DATA, share_mode, security_attributes, OPEN_EXISTING, flags_and_attributes, template_file), ::CloseHandle);
+        FileHandle  h_src( CreateFile(LPCTSTR(src.c_str()), FILE_READ_DATA, share_mode, security_attributes, OPEN_EXISTING, flags_and_attributes, template_file), ::CloseHandle);
         if(h_src.get() == INVALID_HANDLE_VALUE)
             throw_last_error("open " + src.string());
 
-        FileHandle          h_dst( CreateFile(dst.c_str(), FILE_WRITE_DATA, share_mode, security_attributes, CREATE_ALWAYS, flags_and_attributes, template_file),
+        FileHandle          h_dst( CreateFile(LPCTSTR(dst.c_str()), FILE_WRITE_DATA, share_mode, security_attributes, CREATE_ALWAYS, flags_and_attributes, template_file),
             ::CloseHandle);
         if(h_dst.get() == INVALID_HANDLE_VALUE)
             throw_last_error("open " + dst.string());
