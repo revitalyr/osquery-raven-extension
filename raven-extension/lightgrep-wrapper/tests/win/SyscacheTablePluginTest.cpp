@@ -167,6 +167,9 @@ int main(int argc, char *argv[]) {
     }
     catch (std::exception const& ex) {
         std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
+        return 1;
     }
+
+    return 0;
  }
 
