@@ -2,6 +2,7 @@
 
 This is extension to osquery service, that will add new tables:
 
+
 | Table | Description |
 | ----- | ----------- |
 |lightgrep_mem|Dump physical memory (Linux implementation using [`avml`](https://github.com/microsoft/avml), Windows [`winpmem`](https://github.com/Velocidex/c-aff4/releases)) and lightgrep it for selected keyword(s) or file of keywords|
