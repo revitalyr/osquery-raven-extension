@@ -1,8 +1,9 @@
 # raven-extension
 
 This is extension to osquery service, that will add new tables:
+
 | Table | Description |
-| ------ | ------ |
+| ----- | ----------- |
 |lightgrep_mem|Dump physical memory (Linux implementation using [`avml`](https://github.com/microsoft/avml), Windows [`winpmem`](https://github.com/Velocidex/c-aff4/releases)) and lightgrep it for selected keyword(s) or file of keywords|
 |lightgrep_virtual_mem|Same as `lightgrep_mem` but for process(es) virtual memory|
 |lightgrep_host|Search for keywords using bulk-extractor in files or hard disk devices. Offsets resolved (if exists) to files|
