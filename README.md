@@ -9,6 +9,7 @@ This is extension to osquery service, that will add new tables:
 |lightgrep_virtual_mem|Same as `lightgrep_mem` but for process(es) virtual memory|
 |lightgrep_host|Search for keywords using bulk-extractor in files or hard disk devices. Offsets resolved (if exists) to files|
 |quick_hash|Calculate quick hash (MD5 of first 128-bytes) of files, directories|
+|windows_events_history|same as [`windows_events`](https://osquery.io/schema/4.4.0/#windows_events) but non-evented. Same functionality is coming [here](https://github.com/osquery/osquery/pull/6563)|
 |amcache tables|amcache_application, amcache_application_file, amcache_application_shortcut, amcache_device_container, amcache_device_pnp, amcache_driver_binary, amcache_driver_package|
 
 # Source code structure
