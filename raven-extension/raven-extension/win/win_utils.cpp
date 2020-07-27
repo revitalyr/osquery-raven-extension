@@ -91,6 +91,40 @@ namespace raven {
         return CRegKey(h_key);
     }
 
+    VOID ListPrivileges(CAccessToken const &token) {
+        HANDLE hToken = token.GetHandle();
+        DWORD cbNeeded;
+        PTOKEN_PRIVILEGES pPriv;
+
+        // determine size of the buffer required to receive all privileges
+        if (!GetTokenInformation(hToken, TokenPrivileges, NULL, 0, &cbNeeded)) {
+            if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
+                return;
+            }
+        }
+
+        // allocate privileges buffer
+        pPriv = (PTOKEN_PRIVILEGES)_alloca(cbNeeded);
+        _ASSERTE(pPriv != NULL);
+
+        // retrieve token privileges
+        if (!GetTokenInformation(hToken, TokenPrivileges, pPriv, cbNeeded, &cbNeeded)) {
+            return;
+        }
+
+        TCHAR szPrivilegeName[80];
+
+        // list all privileges
+#define countof(a)	    (sizeof(a)/sizeof(a[0]))
+
+        for (UINT i = 0; i < pPriv->PrivilegeCount; i++) {
+            cbNeeded = countof(szPrivilegeName);
+            LookupPrivilegeName(NULL, &pPriv->Privileges[i].Luid, szPrivilegeName, &cbNeeded);
+
+            _tprintf(_T("%s\n"), szPrivilegeName);
+        }
+    }
+
     AnsiString  error_2_string(AnsiString const& title, DWORD last_error) {
         static const int    nMax = 256;
         TCHAR               pszMessage[nMax];
@@ -146,13 +180,26 @@ namespace raven {
 
     void copy_protected_file(FilePath const& src, FilePath const& dst) {
         using               FileHandle = std::unique_ptr<std::remove_pointer<HANDLE>::type, BOOL(*)(HANDLE)>;
-        DWORD               share_mode{ FILE_SHARE_READ };
-        SECURITY_ATTRIBUTES*security_attributes{ nullptr };
-        DWORD               creation_distribution{ OPEN_EXISTING };
-        DWORD               flags_and_attributes{ FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_POSIX_SEMANTICS };
-        HANDLE              template_file{ nullptr };
-        BYTE                buf[1024 * 100];
-        DWORD               red, written;
+        auto                open{ [](FilePath const& name, DWORD desiredAccess, DWORD creationDisposition) -> FileHandle {
+                                    DWORD   share_mode{ FILE_SHARE_READ };
+                                    DWORD   flags_and_attributes{ FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_POSIX_SEMANTICS };
+                                    HANDLE  template_file{ nullptr };
+
+                                    FileHandle  result(CreateFile(LPCTSTR(name.c_str()),
+                                                                    desiredAccess,
+                                                                    share_mode,
+                                                                    nullptr,    //security_attributes
+                                                                    creationDisposition,
+                                                                    flags_and_attributes,
+                                                                    template_file),
+                                                       ::CloseHandle);
+
+                                    if (result.get() == INVALID_HANDLE_VALUE)
+                                        throw_last_error("open " + name.string());
+
+                                    return result;
+                                } };
+        
         CAccessToken        token;
         CTokenPrivileges    privileges;
 
@@ -161,7 +208,7 @@ namespace raven {
 
         SetLastError(0);
 
-        if (!token.GetProcessToken(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY)) {
+        if (!token.GetEffectiveToken(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY)) {
             throw_last_error("token.GetProcessToken()");
         }
 
@@ -179,23 +226,29 @@ namespace raven {
             throw_last_error("token.EnableDisablePrivileges()");
         }
 
-        FileHandle  h_src( CreateFile(LPCTSTR(src.c_str()), FILE_READ_DATA, share_mode, security_attributes, OPEN_EXISTING, flags_and_attributes, template_file), ::CloseHandle);
-        if(h_src.get() == INVALID_HANDLE_VALUE)
-            throw_last_error("open " + src.string());
-
-        FileHandle          h_dst( CreateFile(LPCTSTR(dst.c_str()), FILE_WRITE_DATA, share_mode, security_attributes, CREATE_ALWAYS, flags_and_attributes, template_file),
-            ::CloseHandle);
-        if(h_dst.get() == INVALID_HANDLE_VALUE)
-            throw_last_error("open " + dst.string());
+        FileHandle  h_src{ open(src, FILE_READ_DATA | GENERIC_READ, OPEN_EXISTING) };
+        FileHandle  h_dst{ open(dst, FILE_WRITE_DATA, CREATE_ALWAYS) };
+        BYTE        buf[1024 * 100];
+        DWORD       bytes_read, written;
 
         std::cout << "copy " << src.string() << " into " << dst << "\n";
+        ListPrivileges(token);
+        FILE_NAME_INFO lpFileInformation;
+        BOOL bWorked;
 
-        while (ReadFile(h_src.get(), buf, array_size(buf) - 1, &red, nullptr) && (red > 0)) {
-            if(!WriteFile(h_dst.get(), buf, red, &written, nullptr) || (red != written))
+        bWorked = GetFileInformationByHandleEx(
+            h_src.get(),
+            FileNameInfo,
+            &lpFileInformation,
+            sizeof(FILE_NAME_INFO));
+
+        while (ReadFile(h_src.get(), buf, array_size(buf), &bytes_read, nullptr) && (bytes_read > 0)) {
+            if(!WriteFile(h_dst.get(), buf, bytes_read, &written, nullptr) || (bytes_read != written))
                 throw_last_error("write " + dst.string());
         }
 
-        if((red != 0) || (GetLastError() != 0))
+        if ((bytes_read != 0) || (GetLastError() != 0)) {
             throw_last_error("read " + src.string());
+        }
     }
 }
