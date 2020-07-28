@@ -13,7 +13,7 @@ if "%CMD%"=="cleanup" (goto cleanup)
 
 :build
 set mypath=%~dp0
-set path=%mypath%\..\bin-utils;%path%
+set path=%mypath%\..\..\bin-utils;%path%
 
 wget %ICU_URL%
 unzip %ICU% icu/source/data/in/icudt*.dat
