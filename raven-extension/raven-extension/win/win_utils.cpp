@@ -24,6 +24,32 @@ namespace {
         _Out_opt_ PIO_STATUS_BLOCK IoStatus
     );
 
+    NTSYSCALLAPI
+    NTSTATUS(NTAPI NtReadFile)(
+            _In_ HANDLE FileHandle,
+            _In_opt_ HANDLE Event,
+            _In_opt_ PIO_APC_ROUTINE ApcRoutine,
+            _In_opt_ PVOID ApcContext,
+            _Out_ PIO_STATUS_BLOCK IoStatusBlock,
+            _Out_writes_bytes_(Length) PVOID Buffer,
+            _In_ ULONG Length,
+            _In_opt_ PLARGE_INTEGER ByteOffset,
+            _In_opt_ PULONG Key
+        );
+
+    NTSYSCALLAPI
+    NTSTATUS(NTAPI NtWriteFile)(
+            _In_ HANDLE FileHandle,
+            _In_opt_ HANDLE Event,
+            _In_opt_ PIO_APC_ROUTINE ApcRoutine,
+            _In_opt_ PVOID ApcContext,
+            _Out_ PIO_STATUS_BLOCK IoStatusBlock,
+            _In_reads_bytes_(Length) PVOID Buffer,
+            _In_ ULONG Length,
+            _In_opt_ PLARGE_INTEGER ByteOffset,
+            _In_opt_ PULONG Key
+        );
+
 #define init_unicode_string(us_ptr, wide_str) { (us_ptr)->Length = \
                                                     (us_ptr)->MaximumLength = USHORT(wide_str.length() * sizeof(wchar_t));  \
                                                     (us_ptr)->Buffer = PWSTR(wide_str.c_str()); }
@@ -49,12 +75,17 @@ namespace {
         ReadOnly = 0x2000,
     };
 
-    using       NtLoadKeyEx_t = decltype(NtLoadKeyEx);
+    using       NtReadFile_t = decltype(NtReadFile);
+    using       NtWriteFile_t = decltype(NtWriteFile);
     using       RtlNtStatusToDosError_t = decltype(RtlNtStatusToDosError);
     using       boost::dll::load_mode::search_system_folders;
 
+    #define DEF_AND_LOAD_NT_API( Symbol )   \
+            using       Symbol##_t = decltype(Symbol); \
+            static auto Symbol = boost::dll::import<Symbol##_t>("ntdll.dll", #Symbol, search_system_folders);
+
     NTSTATUS    RegLoadKeyEx(HKEY* h_key, AnsiString const& key, FilePath const& path) {
-        auto                NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
+        DEF_AND_LOAD_NT_API(NtLoadKeyEx)
         HANDLE              keyHandle;
         IO_STATUS_BLOCK     iosb;
         ObjectAttributes    target_key(/*LR"(\Registry\A\)" + */ansi_2_wide(key));
@@ -129,8 +160,7 @@ namespace raven {
         static const int    nMax = 256;
         TCHAR               pszMessage[nMax];
         AnsiString          result;
-
-        char        buf[1024] = { 0 };
+        char                buf[1024] = { 0 };
 
         snprintf(buf, array_size(buf) - 1, "error 0x%08X (%ld): ", last_error, last_error);
         result = title + ": " + buf;
@@ -148,19 +178,24 @@ namespace raven {
     }
 
     AnsiString  status_2_string(AnsiString const& title, long status) {
-        AnsiString  result;
-        DWORD       dwLangId{ MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL) };
-        LPWSTR      szMessage = NULL;
-        char        buf[1024] = { 0 };
+        using               HModulePtr = std::unique_ptr<std::remove_pointer<HMODULE>::type, BOOL(*)(HMODULE)>;
+        HModulePtr          ntdll{ LoadLibrary(TEXT("NTDLL.DLL")), ::FreeLibrary };
+        static const int    nMax = 256;
+        TCHAR               message[nMax];
+        DWORD               dwLangId{ MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL) };
+        AnsiString          result;
+        char                buf[1024] = { 0 };
 
         snprintf(buf, array_size(buf) - 1, "error 0x%08X (%ld): ", status, status);
         result = title + ": " + buf;
 
-        if (FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_FROM_HMODULE,
-            LoadLibrary(TEXT("NTDLL.DLL")), status, dwLangId, (LPTSTR)&szMessage, 0, nullptr) > 0) {
-            AnsiString  s = wide_2_ansi(szMessage);
-            LocalFree(szMessage);
-            result += s;
+        if (FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_FROM_HMODULE,
+            ntdll.get(), status, dwLangId, LPTSTR(message), 0, nullptr) > 0) {
+#ifdef  UNICODE
+            result += wide_2_ansi(pszMessage);
+#else
+            result += message;
+#endif
         }
 
         return result;
@@ -178,28 +213,84 @@ namespace raven {
         throw std::runtime_error(error_2_string(title, GetLastError()));
     }
 
+    using  ErrorMessage = AnsiString;
+    struct FileHandle {
+        FilePath        _name;
+        HANDLE          _handle;
+        IO_STATUS_BLOCK _io_status_block;
+
+                        FileHandle(FilePath const& name, DWORD desiredAccess, DWORD creationDisposition) 
+                            : _name{ name }
+                        {
+                            DEF_AND_LOAD_NT_API(NtCreateFile)
+                            ObjectAttributes 	obj_attribs{ _name.wstring() };
+
+                            if (NTSTATUS status = NtCreateFile(&_handle,
+                                                                desiredAccess | SYNCHRONIZE,
+                                                                &obj_attribs._oa,
+                                                                &_io_status_block,
+                                                                nullptr,
+                                                                FILE_ATTRIBUTE_NORMAL,
+                                                                FILE_SHARE_READ,
+                                                                creationDisposition,
+                                                                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
+                                                                nullptr,
+                                                                0)) {
+                                throw std::runtime_error(status_2_string("NtCreateFile " + _name.string(), status));
+                            }
+                        }
+
+                        ~FileHandle() {
+                            CloseHandle(_handle);
+                        }
+
+                        ErrorMessage    read(CharBuffer& buf, PLARGE_INTEGER byte_offset) {
+                            DEF_AND_LOAD_NT_API(NtReadFile)
+                            HANDLE          event{ nullptr };
+                            PIO_APC_ROUTINE apc_routine{ nullptr };
+                            PVOID           apc_context{ nullptr };
+                            PULONG          key{ nullptr };
+
+                            if (NTSTATUS status = NtReadFile(   _handle,
+                                                                event,
+                                                                apc_routine,
+                                                                apc_context,
+                                                                &_io_status_block,
+                                                                PVOID(buf.data()),
+                                                                ULONG(buf.size()),
+                                                                byte_offset,
+                                                                key)) {
+                                return status_2_string("NtReadFile " + _name.string(), status);
+                            }
+
+                            return ErrorMessage();
+                        }
+
+                        ErrorMessage    write(CharBuffer const& buf, PLARGE_INTEGER byte_offset) {
+                            DEF_AND_LOAD_NT_API(NtWriteFile);
+                            HANDLE          event{ nullptr };
+                            PIO_APC_ROUTINE apc_routine{ nullptr };
+                            PVOID           apc_context{ nullptr };
+                            PULONG          key{ nullptr };
+
+                            if (NTSTATUS status = NtWriteFile(_handle,
+                                event,
+                                apc_routine,
+                                apc_context,
+                                &_io_status_block,
+                                PVOID(buf.data()),
+                                ULONG(buf.size()),
+                                byte_offset,
+                                key)) {
+                                return status_2_string("NtWriteFile " + _name.string(), status);
+                            }
+
+                            return ErrorMessage();
+                        }
+
+    };
+
     void copy_protected_file(FilePath const& src, FilePath const& dst) {
-        using               FileHandle = std::unique_ptr<std::remove_pointer<HANDLE>::type, BOOL(*)(HANDLE)>;
-        auto                open{ [](FilePath const& name, DWORD desiredAccess, DWORD creationDisposition) -> FileHandle {
-                                    DWORD   share_mode{ FILE_SHARE_READ };
-                                    DWORD   flags_and_attributes{ FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_POSIX_SEMANTICS };
-                                    HANDLE  template_file{ nullptr };
-
-                                    FileHandle  result(CreateFile(LPCTSTR(name.c_str()),
-                                                                    desiredAccess,
-                                                                    share_mode,
-                                                                    nullptr,    //security_attributes
-                                                                    creationDisposition,
-                                                                    flags_and_attributes,
-                                                                    template_file),
-                                                       ::CloseHandle);
-
-                                    if (result.get() == INVALID_HANDLE_VALUE)
-                                        throw_last_error("open " + name.string());
-
-                                    return result;
-                                } };
-        
         CAccessToken        token;
         CTokenPrivileges    privileges;
 
@@ -226,29 +317,23 @@ namespace raven {
             throw_last_error("token.EnableDisablePrivileges()");
         }
 
-        FileHandle  h_src{ open(src, FILE_READ_DATA | GENERIC_READ, OPEN_EXISTING) };
-        FileHandle  h_dst{ open(dst, FILE_WRITE_DATA, CREATE_ALWAYS) };
-        BYTE        buf[1024 * 100];
-        DWORD       bytes_read, written;
+        FileHandle      src_file{ src, FILE_READ_DATA | GENERIC_READ, OPEN_EXISTING };
+        FileHandle      dst_file{ dst, FILE_WRITE_DATA, CREATE_ALWAYS };
+        CharBuffer      buf(1024 * 100);
+        LARGE_INTEGER   byte_offset{ 0 };
+        ErrorMessage    error_msg;
 
         std::cout << "copy " << src.string() << " into " << dst << "\n";
         ListPrivileges(token);
-        FILE_NAME_INFO lpFileInformation;
-        BOOL bWorked;
 
-        bWorked = GetFileInformationByHandleEx(
-            h_src.get(),
-            FileNameInfo,
-            &lpFileInformation,
-            sizeof(FILE_NAME_INFO));
-
-        while (ReadFile(h_src.get(), buf, array_size(buf), &bytes_read, nullptr) && (bytes_read > 0)) {
-            if(!WriteFile(h_dst.get(), buf, bytes_read, &written, nullptr) || (bytes_read != written))
-                throw_last_error("write " + dst.string());
+        while ((error_msg = src_file.read(buf, &byte_offset)).empty()) {
+            if (!(error_msg = dst_file.write(buf, &byte_offset)).empty()) {
+                break;
+            }
         }
 
-        if ((bytes_read != 0) || (GetLastError() != 0)) {
-            throw_last_error("read " + src.string());
+        if (!error_msg.empty()) {
+            throw std::runtime_error(error_msg);
         }
     }
 }
