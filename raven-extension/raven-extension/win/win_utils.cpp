@@ -1,15 +1,17 @@
 //win_utils.cpp
 #include "stdafx.h"
 
+#include <ntstatus.h>
 #include <Windows.h>
 #include <winternl.h>
-#include <ntstatus.h>
 #include <ShlObj_core.h>
 
 #include "win_utils.h"
 
 #include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
+#include <boost/iostreams/device/file_descriptor.hpp>
+#include <boost/iostreams/stream.hpp>
 
 #include <winternl.h>
 
@@ -188,93 +190,6 @@ namespace raven {
         throw std::runtime_error(error_2_string(title, GetLastError()));
     }
 
-    using  ErrorMessage = AnsiString;
-    static ErrorMessage const   EM_EOF{ "EOF" };
-    struct FileHandle {
-        FilePath        _name;
-        HANDLE          _handle;
-        IO_STATUS_BLOCK _io_status_block;
-
-                        FileHandle(FilePath const& name, DWORD desiredAccess, DWORD creationDisposition) 
-                            : _name{ name }
-                        {
-                            UNICODE_STRING      usNtFileName = { 0 };
-                            PWSTR               wszFilePath = NULL;
-                            OBJECT_ATTRIBUTES   oa = { sizeof(OBJECT_ATTRIBUTES), NULL, &usNtFileName };
-
-                            if (!RtlDosPathNameToNtPathName_U(_name.c_str(), &usNtFileName, &wszFilePath, NULL)) {
-                                throw std::runtime_error("Call RtlDosPathNameToNtPathName_U(...) failed");
-                            }
-
-
-                            if (NTSTATUS status = NtCreateFile(&_handle,
-                                                                desiredAccess | SYNCHRONIZE,
-                                                                &oa,
-                                                                &_io_status_block,
-                                                                nullptr,
-                                                                FILE_ATTRIBUTE_NORMAL,
-                                                                FILE_SHARE_READ,
-                                                                creationDisposition,
-                                                                FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
-                                                                nullptr,
-                                                                0)) {
-                                throw std::runtime_error(status_2_string("NtCreateFile " + _name.string(), status));
-                            }
-                        }
-
-                        ~FileHandle() {
-                            CloseHandle(_handle);
-                        }
-
-                        ErrorMessage    read(CharBuffer& buf, PLARGE_INTEGER byte_offset) {
-                            ErrorMessage    result;
-                            HANDLE          event{ nullptr };
-                            PIO_APC_ROUTINE apc_routine{ nullptr };
-                            PVOID           apc_context{ nullptr };
-                            PULONG          key{ nullptr };
-
-                            if (NTSTATUS status = NtReadFile(   _handle,
-                                                                event,
-                                                                apc_routine,
-                                                                apc_context,
-                                                                &_io_status_block,
-                                                                PVOID(buf.data()),
-                                                                ULONG(buf.size()),
-                                                                byte_offset,
-                                                                key)) {
-                                result = (status == STATUS_END_OF_FILE ? EM_EOF : status_2_string("NtReadFile " + _name.string(), status));
-                            }
-
-                            if (_io_status_block.Information != buf.size())
-                                buf.resize(_io_status_block.Information);
-
-                            return result;
-                        }
-
-                        ErrorMessage    write(CharBuffer const& buf, PLARGE_INTEGER byte_offset) {
-                            DEF_AND_LOAD_NT_API(NtWriteFile);
-                            HANDLE          event{ nullptr };
-                            PIO_APC_ROUTINE apc_routine{ nullptr };
-                            PVOID           apc_context{ nullptr };
-                            PULONG          key{ nullptr };
-
-                            if (NTSTATUS status = NtWriteFile(  _handle,
-                                                                event,
-                                                                apc_routine,
-                                                                apc_context,
-                                                                &_io_status_block,
-                                                                PVOID(buf.data()),
-                                                                ULONG(buf.size()),
-                                                                byte_offset,
-                                                                key)) {
-                                return status_2_string("NtWriteFile " + _name.string(), status);
-                            }
-
-                            return ErrorMessage();
-                        }
-
-    };
-
     void adjust_permissions() {
         CAccessToken        token;
         CTokenPrivileges    privileges;
@@ -304,24 +219,37 @@ namespace raven {
     }
 
     void copy_protected_file(FilePath const& src, FilePath const& dst) {
+        namespace io = boost::iostreams;
 
         adjust_permissions();
 
-        FileHandle      src_file{ src, FILE_READ_DATA | GENERIC_READ, FILE_OPEN };
-        FileHandle      dst_file{ dst, FILE_WRITE_DATA, FILE_SUPERSEDE };
-        CharBuffer      buf(1024 * 100);
-        LARGE_INTEGER   byte_offset{ 0 };
-        ErrorMessage    error_msg;
+        DWORD               share_mode{ FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE };
+        DWORD               flags_and_attributes{ FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_POSIX_SEMANTICS };
+        HANDLE              template_file{ nullptr };
 
-        std::cout << "copy " << src.string() << " into " << dst << "\n";
+        std::cout << "copy " << src.string() << " into " << dst.string() << "\n";
 
-        while ((error_msg = src_file.read(buf, &byte_offset)).empty()) {
-            if ((error_msg = dst_file.write(buf, &byte_offset)).empty())    byte_offset.QuadPart += buf.size();
-            else                                                            break;
+        if (HANDLE h_file{ ::CreateFile(src.string().c_str(), FILE_READ_DATA, share_mode, nullptr, OPEN_EXISTING, flags_and_attributes, nullptr) };
+                    h_file != INVALID_HANDLE_VALUE) {
+
+            if (fs::exists(dst))
+                fs::remove(dst);
+
+            io::stream_buffer<io::file_descriptor_source> fpstream(h_file, io::never_close_handle);
+            std::istream    src_stream(&fpstream);
+
+            if (!src_stream)
+                throw  std::runtime_error("could not make stream for " + src.string());
+
+            fs::ofstream  dst_stream(dst, std::ios::binary);
+            if (!dst_stream)
+                throw  std::runtime_error("could not create " + dst.string());
+
+            dst_stream << src_stream.rdbuf();
+            ::CloseHandle(h_file);
         }
-
-        if (!error_msg.empty() && (error_msg != EM_EOF)) {
-            throw std::runtime_error(error_msg);
+        else {
+            throw  std::runtime_error("could not open " + src.string());
         }
     }
 }
