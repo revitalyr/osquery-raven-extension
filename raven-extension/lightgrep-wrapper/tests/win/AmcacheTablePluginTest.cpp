@@ -118,14 +118,6 @@ namespace {
         return { "select * from amcache_" + key + " limit " + std::to_string(max_row_cnt) + ";" };
     }
     
-    inline AnsiString plural(AnsiString const& s) {
-        using namespace boost;
-        if (ends_with(s, "y"))
-            return erase_last_copy(s, "y") + "ies";
-
-        return s + "s";
-    }
-
     void compare(Table const& external, QueryData const& data) {
         using               NamedVal = std::pair<const std::string, osquery::RowData>;
         auto                find_name{ [](AnsiString const& name, QueryData::value_type const& row) -> NamedVal {
@@ -253,7 +245,7 @@ TEST_F(AmcacheTablePluginTest, CheckNotEmptyResults) {
 	EXPECT_GT(total_results, 0);
 }
 
-TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
+TEST_F(AmcacheTablePluginTest, CompareWithAmcacheParser) {
     QueryData           data;
     auto                row_cnt{ 5 };
 
@@ -261,26 +253,24 @@ TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
         TempDir::Ptr    test_dir{ TempDir::create("amcache_test") };
         auto            parser = get_amcache_parser(test_dir);
         TempDir::Ptr    data_dir{ TempDir::create("test_reg") };
-        //int             res = bp::system(bp::exe = parser->path(),
-        //                               bp::args = { "-f", ENV["windir"].to_string() + "/appcompat/Programs/Amcache.hve",
-        //                                            "--csv", data_dir->path().string() });
+        int             res = bp::system(bp::exe = parser->path(),
+            bp::args = { "-f", ENV["windir"].to_string() + "\\appcompat\\Programs\\Amcache.hve",
+            "--csv", data_dir->path().string() });
 
-        registryAndPluginInit();
-        SQLiteDBManager::get()->init();
+		AnsiStringArray KEYS1{ "application_shortcut",
+            "device_pnp", "driver_binary", "device_container", "driver_package" };
+        AnsiStringArray KEYS2{ "ShortCuts", "DevicePnps", "DriverBinaries", "DeviceContainers", "DriverPackages" };
 
-        auto    reg{ RegistryFactory::get().registry("sql") };
-        reg->remove("sql");
-        RegistryFactory::get().setExternal();
+        for (auto i = 0; i < KEYS1.size(); i++) {
+            AnsiString  cmd{ get_select_cmd(KEYS1[i], row_cnt) };
+			Rows            result;
+			Status          st{ _osq_client->query(cmd, result) };
 
-        for (auto const& key : KEYS) {
-            AnsiString  cmd{ get_select_cmd(key, row_cnt) };
-            SQL         sql{ cmd };
+			EXPECT_TRUE(st.ok()) << st.getMessage();
 
-            ASSERT_TRUE(sql.ok()) << key << " failure: " << sql.getMessageString();
-
-            AnsiString  tail{ "_Amcache_" + plural(key) + ".csv" };
+            AnsiString  tail{ "_Amcache_" + KEYS2[i] + ".csv" };
             
-            dump(cmd, sql.rows());
+            //dump(cmd, result);
             for (auto const& file : fs::directory_iterator(data_dir->path())) {
                 FilePath const    & path{ file.path() };
 
@@ -289,7 +279,7 @@ TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
                     AnsiString      data(fs::file_size(path), 0);
 
                     inp.read(&data[0], data.length());
-                    compare(parse(data, row_cnt), sql.rows());
+                    compare(parse(data, row_cnt), result);
                 }
             }
         }
