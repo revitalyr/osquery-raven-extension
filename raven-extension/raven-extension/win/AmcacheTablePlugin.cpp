@@ -1,10 +1,10 @@
 //AmcacheTablePlugin.cpp
 #include "stdafx.h"
 #include "AmcacheTablePlugin.h"
+#include "helpers.h"
 
 #include <winternl.h>
 
-#include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
 #include <boost/process.hpp>
 #include <boost/algorithm/string.hpp>
@@ -54,14 +54,8 @@ namespace {
 
     using       NtLoadKeyEx_t = decltype(NtLoadKeyEx);
     using       boost::dll::load_mode::search_system_folders;
-
-    inline WideString  ansi_2_wide(AnsiString const& s) {
-        return boost::locale::conv::utf_to_utf<wchar_t>(s);
-    }
-
-    inline AnsiString  wide_2_ansi(WideString const& s) {
-        return boost::locale::conv::utf_to_utf<char>(s);
-    }
+    using       string_utils::to_unicode;
+    using       string_utils::from_unicode;
 
     inline FilePath get_env(AnsiString const & env_name, FilePath const &def_val) {
         for (auto it : boost::this_process::environment()) {
@@ -76,7 +70,7 @@ namespace {
     inline AnsiString   get_value(winreg::RegKey const& key, std::pair<std::wstring, DWORD> const & val_def) {
         switch (val_def.second) {
             case REG_SZ: [[fallthrough]];
-            case REG_EXPAND_SZ:             return wide_2_ansi(key.GetStringValue(val_def.first));
+            case REG_EXPAND_SZ:             return from_unicode(key.GetStringValue(val_def.first));
             case REG_DWORD_LITTLE_ENDIAN:   return std::to_string(key.GetDwordValue(val_def.first));
             case REG_QWORD:                 return std::to_string(key.GetQwordValue(val_def.first));
         }
@@ -115,7 +109,7 @@ namespace {
         auto                NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
         HANDLE              keyHandle;
         IO_STATUS_BLOCK     iosb;
-        ObjectAttributes    target_key(LR"(\Registry\A\)" + ansi_2_wide(key));
+        ObjectAttributes    target_key(LR"(\Registry\A\)" + to_unicode(key));
         ObjectAttributes    source_file(LR"(\??\)" + path.wstring());
         ULONG               flags =   static_cast<ULONG>(LoadKeyFlags::AppKey)
                                     | static_cast<ULONG>(LoadKeyFlags::ReadOnly);
@@ -192,7 +186,7 @@ namespace osquery {
 
                 _reg_key = winreg::RegKey(h_key);
 
-                WideString      key_name{ L"Root\\" + ansi_2_wide(_hive) };
+                WideString      key_name{ L"Root\\" + to_unicode(_hive) };
                 winreg::RegKey  key{ _reg_key.Get(), key_name };
                 DWORD           subKeyCount = 0;
                 DWORD           maxSubKeyNameLen = 0;
@@ -248,13 +242,13 @@ namespace osquery {
         }
 
         void AmcacheTablePlugin::add_column(WideString const& name, DWORD reg_type) {
-            AnsiString  col_name{ wide_2_ansi(name) };
+            AnsiString  col_name{ from_unicode(name) };
             for (auto col : _columns) {
                 if (std::get<0>(col) == col_name)
                     return;
             }
 
-            //DLOG(INFO) << wide_2_ansi(name) << " reg_type: " << reg_type;
+            //DLOG(INFO) << from_unicode(name) << " reg_type: " << reg_type;
             _columns.push_back(std::make_tuple(col_name,
                                reg_to_col_type(reg_type),
                                ColumnOptions::DEFAULT));
@@ -268,7 +262,7 @@ namespace osquery {
         }
 
         TableRows AmcacheTablePlugin::generate(QueryContext& request) {
-            WideString      key_name{ L"Root\\" + ansi_2_wide(_hive) };
+            WideString      key_name{ L"Root\\" + to_unicode(_hive) };
             winreg::RegKey  key{ _reg_key.Get(), key_name };
             TableRows       results;
 
@@ -280,13 +274,13 @@ namespace osquery {
                     auto            r = make_table_row();
 
                     for (auto const& val : key.EnumValues()) {
-                        r[wide_2_ansi(val.first)] = get_value(key, val);
+                        r[from_unicode(val.first)] = get_value(key, val);
                     }
 
-                    r["KeyName"] = wide_2_ansi(subkey_name);
+                    r["KeyName"] = from_unicode(subkey_name);
 
                     for (auto const& val : subkey.EnumValues()) {
-                        r[wide_2_ansi(val.first)] = get_value(subkey, val);
+                        r[from_unicode(val.first)] = get_value(subkey, val);
                     }
 
                     results.push_back(std::move(r));
