@@ -5,8 +5,9 @@
 
 #include <boost/process.hpp>
 
-#include <osquery/registry_interface.h>
+#include <osquery/registry_factory.h>
 #include <osquery/database.h>
+#include <osquery/sql.h>
 
 #include <gflags/gflags.h>
 
@@ -21,6 +22,7 @@ namespace bp = boost::process;
 
 namespace osquery {
     DECLARE_bool(disable_database);
+    //CREATE_LAZY_REGISTRY(SQLPlugin, "sql");
 }
 
 namespace raven {
@@ -35,6 +37,7 @@ namespace {
         FLAGS_disable_database = true;
         DatabasePlugin::setAllowOpen(true);
         DatabasePlugin::initPlugin();
+//        RegistryFactory::get().registry("sql")->add("sql", std::make_shared<SQLiteSQLPlugin>());
     }
 
     struct TestRegTable
@@ -115,9 +118,6 @@ namespace {
         }
     };
 
-    QueryContext make_request() {
-        throw std::exception("not implemented yet");
-    }
 }
 
 int main(int argc, char *argv[]) {
@@ -138,24 +138,23 @@ int main(int argc, char *argv[]) {
         TempFile::Ptr       syscache_temp   { temp_dir->get_file("Syscache", "hve") };
         TempFile::Ptr       export_path     { temp_dir->get_file("Syscache", "dmp") };
         FilePath            target          { syscache_temp->path() };
-        auto                copy{ [&syscache_path, &target](AnsiString const& ext) {
-                                    FilePath    source{syscache_path.string() + ext};
-                                    copy_protected_file(R"(\\?\)" / source, target.string() + ext);
-                                } };
-        copy("");
-        copy(".LOG1");
-        copy(".LOG2");
+        //auto                copy{ [&syscache_path, &target](AnsiString const& ext) {
+        //                            FilePath    source{syscache_path.string() + ext};
+        //                            copy_protected_file(R"(\\?\)" / source, target.string() + ext);
+        //                        } };
+        //copy("");
+        //copy(".LOG1");
+        //copy(".LOG2");
 
         TestRegTable        test_table      { "TempHive", export_path->path() };
         SyscacheTablePlugin plugin          { "syscache_table", "ObjectTable" };
-        QueryContext        request         { make_request() };
-        TableRows           or_rows         { plugin.generate(request) };
+        SQL                 sql             { "select * from syscache where drive='C'" };
         size_t              row_no          { 0 };
         raven::Row          test_row;
 
         test_table.export_hive(target);
-        for (auto const& or_row_ptr : or_rows) {
-            osquery::Row    or_row(*or_row_ptr);
+        for (auto const& or_row_ptr : sql.rows()) {
+            osquery::Row    or_row(or_row_ptr);
 
             test_table.get_row(row_no++, test_row);
             for (auto nv : test_row) {
