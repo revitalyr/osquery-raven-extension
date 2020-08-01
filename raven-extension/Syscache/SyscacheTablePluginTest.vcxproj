@@ -19,6 +19,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\osquery\osquery_trunc\osquery\sql\sqlite_util.cpp" />
     <ClCompile Include="..\..\osquery\osquery_trunc\osquery\utils\system\windows\errno.cpp" />
     <ClCompile Include="..\common\RavenUtils.cpp" />
     <ClCompile Include="..\common\TempFiles.cpp" />
@@ -137,8 +138,9 @@
       <AdditionalDependencies>
         offreg_64.lib;
         osquery_registry.lib;
-        osquery_extensions.lib;osquery_extensions_extensionsinterface.lib;osquery_extensions_implthrift.lib;osquery_extensions_thrift_osquerycpp2.lib;
-        osquery_utils_info.lib;osquery_utils_conversions.lib;osquery_utils_status.lib;osquery_utils_json.lib;
+        osquery_extensions.lib;osquery_extensions_extensionsinterface.lib;
+        osquery_extensions_implthrift.lib;osquery_extensions_thrift_osquerycpp2.lib;
+        osquery_utils.lib;osquery_utils_info.lib;osquery_utils_conversions.lib;osquery_utils_status.lib;osquery_utils_json.lib;
         osquery_utils_system_env.lib;osquery_utils_system_time.lib;
         osquery_config.lib;
         osquery_numericmonitoring.lib;

@@ -13,6 +13,9 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="Source Files\osquery">
+      <UniqueIdentifier>{f5d1c1d5-968b-43ba-b01f-cade4dec260d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\lightgrep-wrapper\tests\win\SyscacheTablePluginTest.cpp">
@@ -38,6 +41,9 @@
     </ClCompile>
     <ClCompile Include="stubs.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\osquery\osquery_trunc\osquery\sql\sqlite_util.cpp">
+      <Filter>Source Files\osquery</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
