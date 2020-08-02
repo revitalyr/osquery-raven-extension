@@ -8,6 +8,7 @@
 #include <osquery/registry_factory.h>
 #include <osquery/database.h>
 #include <osquery/sql.h>
+#include <osquery/sdk.h>
 
 #include <gflags/gflags.h>
 
@@ -19,6 +20,8 @@ using namespace raven;
 using namespace osquery;
 using namespace osquery::tables;
 namespace bp = boost::process;
+
+REGISTER_EXTERNAL(SyscacheTablePlugin, "table", SyscacheTablePlugin::NAME);
 
 namespace osquery {
     DECLARE_bool(disable_database);
@@ -145,12 +148,16 @@ int main(int argc, char *argv[]) {
         //copy("");
         //copy(".LOG1");
         //copy(".LOG2");
-
+        using namespace std::literals::string_literals;
         TestRegTable        test_table      { "TempHive", export_path->path() };
         SyscacheTablePlugin plugin          { "syscache_table", "ObjectTable" };
-        SQL                 sql             { "select * from syscache where drive='C'" };
+        AnsiString          select          { "select * from "s + SyscacheTablePlugin::NAME + " where drive='C'" };
+        SQL                 sql             { select };
         size_t              row_no          { 0 };
         raven::Row          test_row;
+
+        if (!sql.ok())
+            throw std::runtime_error(sql.getMessageString());
 
         test_table.export_hive(target);
         for (auto const& or_row_ptr : sql.rows()) {
