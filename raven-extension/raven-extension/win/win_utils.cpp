@@ -249,7 +249,7 @@ namespace raven {
             ::CloseHandle(h_file);
         }
         else {
-            throw  std::runtime_error("could not open " + src.string());
+            throw_last_error("could not open " + src.string());
         }
     }
 }
