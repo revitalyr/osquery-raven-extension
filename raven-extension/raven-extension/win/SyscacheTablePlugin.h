@@ -21,10 +21,12 @@ namespace osquery::tables {
     protected:
         osquery::TableColumns   columns() const override;
     public:
+                                SyscacheTablePlugin();
                                 SyscacheTablePlugin(AnsiString const& table_name, AnsiString const& hive);
         osquery::TableRows      generate(osquery::QueryContext& request) override;
 
-        static constexpr int    kStatusException = 1234;
+        static constexpr int    kStatusException    { 1234 };
+        static char const     * NAME;
     };
 }
 

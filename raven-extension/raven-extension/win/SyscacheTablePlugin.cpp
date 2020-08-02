@@ -56,13 +56,26 @@ namespace {
     };
 
     FilePath extract_syscache_path(osquery::QueryContext & request) {
-        FilePath    drive{ "C:" };
+        auto        get_field{ [&request](AnsiString const& field) -> AnsiString {
+                                if (request.hasConstraint(field)) {
+                                    return *(request.constraints[field].getAll(osquery::ConstraintOperator::EQUALS).begin());
+                                }
+                                return AnsiString();
+                            }};
+        AnsiString  path = get_field(FLD_PATH);
 
-        if (request.hasConstraint(FLD_DRIVE)) {
-            drive = *(request.constraints[FLD_DRIVE].getAll(osquery::ConstraintOperator::EQUALS).begin());
+        if (path.empty()) {
+            path = get_field(FLD_DRIVE);
+
+            if (path.length() > 1)
+                path = path.substr(0, 1);
+            else
+                path = "C";
+
+            path = path + ":\\System Volume Information\\Syscache.hve";
         }
 
-        return drive / "System Volume Information/Syscache.hve";
+        return path;
     }
 }
 
@@ -85,13 +98,18 @@ namespace osquery {
 
     namespace tables {
 
-        SyscacheTablePlugin::SyscacheTablePlugin(AnsiString const& table_name, AnsiString const& hive) 
+        char const  * SyscacheTablePlugin::NAME{ "syscache" };
+
+        SyscacheTablePlugin::SyscacheTablePlugin() {
+            DLOG(INFO) << "SyscacheTablePlugin()";
+        }
+
+        SyscacheTablePlugin::SyscacheTablePlugin(AnsiString const& table_name, AnsiString const& hive)
             : _hive{ hive }
         {
             DLOG(INFO) << "SyscacheTablePlugin(" << table_name << ", " << hive << ")";
             setName(table_name);
         }
-
 
         TableColumns SyscacheTablePlugin::columns() const {
             osquery::TableColumns   columns;
