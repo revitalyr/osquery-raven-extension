@@ -21,37 +21,33 @@ namespace {
 
     Name const  FLD_DRIVE{ "drive" };
     Name const  FLD_PATH{ "path" };
-    Name const  FLD_SUBKEY{ "subkey" };
-    Name const  FIELDS[]{ FLD_DRIVE, FLD_PATH, FLD_SUBKEY, 
-                          "_ObjectId_", "_ObjectLru_", "_FileId_", "_Usn_", "_UsnJournalId_", "AeFileID", "AeProgramID" 
-                        };
+    Name const  FIELDS_EXT[]{ FLD_DRIVE, FLD_PATH };
+    Name const  FIELDS_VAL[]{ "_ObjectId_", "_ObjectLru_", "_FileId_", "_Usn_", "_UsnJournalId_", "AeFileID", "AeProgramID" };
 
     struct ORegTable 
     {
         ORegKey         _orkey;
-        ORegKey::Info   _info;
 
         ORegTable(AnsiString const& tbl_name, ORegKey obj_store) 
             : _orkey { obj_store, ansi_2_wide(tbl_name) }
-            , _info{ _orkey.query_info() }
         { }
 
         Row& get_row(size_t row_no, Row& row) {
             ORegKey sub_key{ _orkey, _orkey.get_sub_name(static_cast<DWORD>(row_no)) };
             row.clear();
 
-            for (DWORD i{ 0 }, N{ sub_key.query_info().n_values }; i < N; ++i) {
-                NamedValue  nv{ sub_key.get_value(i) };
-                WideString  value{ nv._type == REG_BINARY ? nv.decode_16LE() : nv.str_value() };
+            for (auto field : FIELDS_VAL) {
+                TypedValue  tv{ sub_key.get_value(ansi_2_wide(field)) };
+                WideString  value{ tv._type == REG_BINARY ? tv.decode_16LE() : tv.str_value() };
 
-                row[nv._name.empty() ? FLD_SUBKEY : wide_2_ansi(nv._name)] = wide_2_ansi(value);
+                row[field] = wide_2_ansi(value);
             }
 
             return row;
         }
 
         size_t  row_count() const {
-            return _info.n_subkeys;
+            return _orkey._info.n_subkeys;
         }
     };
 
@@ -114,9 +110,10 @@ namespace osquery {
         TableColumns SyscacheTablePlugin::columns() const {
             osquery::TableColumns   columns;
 
-            for (auto col_name : FIELDS) {
+            for (auto col_name : FIELDS_VAL) 
                 columns.push_back(std::make_tuple(col_name, TEXT_TYPE, ColumnOptions::DEFAULT));
-            }
+            for (auto col_name : FIELDS_EXT)
+                columns.push_back(std::make_tuple(col_name, TEXT_TYPE, ColumnOptions::DEFAULT));
 
             return columns;
         }
