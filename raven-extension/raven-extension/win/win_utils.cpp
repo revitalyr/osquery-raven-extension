@@ -227,6 +227,11 @@ namespace raven {
         DWORD               flags_and_attributes{ FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_POSIX_SEMANTICS };
         HANDLE              template_file{ nullptr };
 
+#ifdef DEVELOPMENT
+        if (fs::exists(dst))
+            return;
+#endif // !DEVELOPMENT
+
         std::cout << "copy " << src.string() << " into " << dst.string() << "\n";
 
         if (HANDLE h_file{ ::CreateFile(src.string().c_str(), FILE_READ_DATA, share_mode, nullptr, OPEN_EXISTING, flags_and_attributes, nullptr) };

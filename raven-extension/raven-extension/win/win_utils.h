@@ -28,4 +28,7 @@ namespace raven {
         return std::extent<A>::value;
     }
 
+    inline size_t b_2_w(size_t byte_cnt) {
+        return byte_cnt * sizeof(wchar_t);
+    }
 }
