@@ -23,7 +23,10 @@
     <ClCompile Include="..\..\osquery\osquery_trunc\osquery\utils\system\windows\errno.cpp" />
     <ClCompile Include="..\common\RavenUtils.cpp" />
     <ClCompile Include="..\common\TempFiles.cpp" />
-    <ClCompile Include="..\lightgrep-wrapper\tests\win\SyscacheTablePluginTest.cpp" />
+    <ClCompile Include="..\lightgrep-wrapper\tests\win\SyscacheTablePluginTest.cpp">
+      <PreprocessToFile Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</PreprocessToFile>
+      <PreprocessToFile Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</PreprocessToFile>
+    </ClCompile>
     <ClCompile Include="..\raven-extension\win\ORegKey.cpp" />
     <ClCompile Include="..\raven-extension\win\SyscacheTablePlugin.cpp" />
     <ClCompile Include="..\raven-extension\win\win_utils.cpp" />
@@ -91,7 +94,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_AMD64_;GLOG_NO_ABBREVIATED_SEVERITIES;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>DEVELOPMENT;_AMD64_;GLOG_NO_ABBREVIATED_SEVERITIES;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <AdditionalIncludeDirectories>.;d:\work\boost_1_73_0;..\common\include;
