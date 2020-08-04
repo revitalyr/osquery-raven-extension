@@ -1,16 +1,10 @@
 file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
-link_directories(
-  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
-  ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
-)
+include(../cmake/osquery_dirs.cmake)
 
 if (WIN32)
-  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/win/ram_dump.cpp)
+  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../raven-extension/win/ram_dump_win.cpp)
 
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/x64/Release
@@ -65,6 +59,7 @@ target_link_libraries( mlgrep
   thirdparty_boost_thread
   thirdparty_boost_iostreams
   thirdparty_icu
+  thirdparty_sleuthkit_cpp
   glog
   libssl.${LIBEXT}
   libcrypto.${LIBEXT}
@@ -81,7 +76,6 @@ if (WIN32)
     common
     lightgrep
     be_api
-    thirdparty_sleuthkit_cpp
     gflags_static
   )
 
@@ -96,7 +90,6 @@ elseif (UNIX)
     lightgrep
     tre
     be_api
-    thirdparty_sleuthkit
     dl
     pthread
     z

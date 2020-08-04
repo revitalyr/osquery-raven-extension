@@ -3,6 +3,7 @@ cmake_policy(SET CMP0091 NEW)
 
 project( lightgrep_mem_extension )
 
+set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 set(OSQUERY_CONFIG "")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/${CMAKE_CFG_INTDIR})
 

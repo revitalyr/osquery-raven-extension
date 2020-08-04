@@ -1,20 +1,13 @@
 file( GLOB lightgrep_wrapper_tests_SOURCES *.cpp )
 file( GLOB lightgrep_wrapper_tests_RES *.rc )
 
-link_directories(
-  ${OSQUERY_OUTDIR}/osquery/.lib/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sqlite/src/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/thrift/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
-  ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
-)
+include(../../cmake/osquery_dirs.cmake)
 
 if (WIN32)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/WindowsEventsHistoryTest.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/AmcacheTablePluginTest.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/AmcacheTablePlugin.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/WinReg.cpp)
 endif()
 
 set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} )
@@ -40,6 +33,7 @@ include_directories(
   ..
   ../../common/include
   ../../raven-extension
+  ../../raven-extension/${OSS}
 
   ${OSQUERY_DIR}
   ${OSQUERY_DIR}/osquery/include
@@ -58,6 +52,7 @@ include_directories(
   ${OSQUERY_DIR}/libraries/cmake/source/rapidjson/src/include
   ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/common
   ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/i18n
+  ${OSQUERY_DIR}/libraries/cmake/source/boost/src/libs/dll/include
 )
 
 if (WIN32)
@@ -74,6 +69,7 @@ target_link_libraries( lightgrep_wrapper_tests
   lightgrep_wrapper
   common
   common_gen_cpp
+  glog
   thirdparty_boost_chrono
   thirdparty_boost_context
   thirdparty_boost_filesystem
@@ -83,10 +79,13 @@ target_link_libraries( lightgrep_wrapper_tests
   thirdparty_boost_thread
   thirdparty_boost_iostreams
   thirdparty_icu
-  glog
+  thirdparty_zstd
+  thirdparty_sleuthkit_cpp
+  thirdparty_sleuthkit_c
   gtest
   thirdparty_sqlite
   thirdparty_thrift
+  thirdparty_libarchive
   ${GROUP_START}
   osquery_core
   osquery_distributed
@@ -108,7 +107,13 @@ target_link_libraries( lightgrep_wrapper_tests
   osquery_hashing
   osquery_tables_system_systemtable
   osquery_filesystem
+  osquery_remote_transports_transportstls
+  osquery_remote_serializers_serializerjson
+  osquery_remote_enroll_tlsenroll
+  osquery_remote_httpclient
+  osquery_remote_requests
   osquery_core_plugins
+  osquery_carver
   osquery_utils_system_time
   osquery_utils_info
   osquery_utils_json
@@ -118,6 +123,8 @@ target_link_libraries( lightgrep_wrapper_tests
   osquery_utils_conversions
   osquery_utils_status
   plugins_config_parsers
+  plugins_config_tlsconfig
+  plugins_remote_enroll_tlsenroll
   ${GROUP_END}
   libssl.${LIBEXT}
   libcrypto.${LIBEXT}
@@ -134,14 +141,12 @@ if (WIN32)
   target_link_libraries( lightgrep_wrapper_tests
     lightgrep
     be_api
-    thirdparty_sleuthkit_cpp
     osquery_utils_system_errno
     ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
     ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     gflags_static
-    glog
   )
   generate_app_project( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_SOURCES} ${lightgrep_wrapper_tests_RES} )
 elseif (UNIX)
@@ -150,7 +155,6 @@ elseif (UNIX)
     lightgrep
     tre
     be_api
-    thirdparty_sleuthkit
     gflags
     dl
     pthread

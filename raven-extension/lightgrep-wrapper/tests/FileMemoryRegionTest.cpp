@@ -39,7 +39,7 @@ void FileMemoryRegionTest::query(AnsiString const& sql, Pointers const& known, R
 TEST_F(FileMemoryRegionTest, SimpleSearch) {
 	TearDownGuard	teardown_guard(*this);
 	AnsiStringArray	patterns	{ rand_str(10, 123456789), rand_str(20, 123456789) };
-	AnsiStringArray	encodings	{ u8"UTF-16LE", u8"UTF-32BE", u8"UTF-8" };
+	AnsiStringArray	encodings	{ "UTF-16LE", "UTF-32BE", "UTF-8" };
 	AnsiString		search_area	{ boost::algorithm::join(patterns, " ") };
 	fs::ofstream	work_file	{ _work_file->path() };
 	Pointers		pointers;

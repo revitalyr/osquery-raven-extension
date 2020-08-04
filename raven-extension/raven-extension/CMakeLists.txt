@@ -1,21 +1,14 @@
 file( GLOB extension_SOURCES *.cpp )
 file( GLOB extension_RES *.rc )
 
-link_directories(
-  ${OSQUERY_OUTDIR}/osquery/.lib/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sleuthkit/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/glog/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/gflags/submodule/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/sqlite/src/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/libs/src/thrift/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/plugins/config/parsers/${OSQUERY_CONFIG}
-  ${OSQUERY_OUTDIR}/openssl/openssl-prefix/src/openssl
-  ${OSQUERY_OUTDIR}/libs/src/icu/${OSQUERY_CONFIG}
-)
+include(osquery_dirs)
 
 if (WIN32)
-  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump.cpp
-                                ${CMAKE_CURRENT_SOURCE_DIR}/win/windows_events_history.cpp)
+  list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump_win.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/windows_events_history.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/AmcacheTablePlugin.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/WinReg.cpp
+  )
 
   link_directories(
     ${3RDPARTY_DIR}/lightgrep/x64/Release
@@ -76,6 +69,7 @@ target_link_libraries( lightgrep_mem_extension
   lightgrep_wrapper
   common
   common_gen_cpp
+  glog
   thirdparty_boost_chrono
   thirdparty_boost_context
   thirdparty_boost_filesystem
@@ -85,9 +79,10 @@ target_link_libraries( lightgrep_mem_extension
   thirdparty_boost_thread
   thirdparty_boost_iostreams
   thirdparty_icu
-  glog
   thirdparty_sqlite
   thirdparty_thrift
+  thirdparty_sleuthkit_cpp
+  thirdparty_sleuthkit_c
   ${GROUP_START}
   osquery_core
   osquery_distributed
@@ -135,15 +130,12 @@ if (WIN32)
   target_link_libraries( lightgrep_mem_extension
     lightgrep
     be_api
-    thirdparty_sleuthkit_cpp
-    thirdparty_sleuthkit_c
     osquery_utils_system_errno
     ${3RDPARTY_DIR}/bulk_extractor/x64/Release/bulk_extractor.lib
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
     ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
     gflags_static
-    glog
   )
 
   generate_app_project( lightgrep_mem_extension ${extension_SOURCES} ${extension_RES} )
@@ -156,18 +148,16 @@ elseif (UNIX)
     lightgrep
     tre
     be_api
-    thirdparty_sleuthkit
     gflags
     dl
     pthread
     z
   )
-endif()
-if (UNIX AND NOT APPLE)
   include_directories(
-    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config
+    ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/config/${OS}
   )
-elseif (APPLE)
+endif()
+if (APPLE)
   include_directories(
     ${OSQUERY_OUTDIR}/libs/fb/sleuthkit/sleuthkit/4.6.1/include
   )

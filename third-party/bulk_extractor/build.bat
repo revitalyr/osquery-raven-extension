@@ -22,7 +22,7 @@ if not defined VCINSTALLDIR (
 )
 
 set mypath=%~dp0
-set path=%mypath%\..\bin-utils;%path%
+set path=%mypath%\..\..\bin-utils;%path%
 
 wget %URL%
 gzip -d -c %NAME%.%EXT% | tar -x
