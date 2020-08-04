@@ -18,6 +18,7 @@ namespace raven {
     CRegKey     load_hive           (FilePath const   & path, AnsiString const & key = "");
     AnsiString  error_2_string      (AnsiString const& title, DWORD last_error);
     AnsiString  status_2_string     (AnsiString const& title, long status);
+    void        throw_last_error    (AnsiString const& title);
     WideString  ansi_2_wide         (AnsiString const & s);
     AnsiString  wide_2_ansi         (WideString const & s);
     void        copy_protected_file (FilePath const& src, FilePath const& dst);
