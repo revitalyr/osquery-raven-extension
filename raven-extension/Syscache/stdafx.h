@@ -3,6 +3,10 @@
 #define BOOST_USE_WINDOWS_H
 #define BOOST_BIND_GLOBAL_PLACEHOLDERS
 
+#include <ntstatus.h>
+#define WIN32_NO_STATUS
+#include <Windows.h>
+#include <winternl.h>
 #include <ShlObj_core.h>
 
 #include <optional>
