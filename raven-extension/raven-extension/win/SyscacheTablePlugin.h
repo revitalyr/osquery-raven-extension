@@ -18,11 +18,11 @@ namespace osquery::tables {
     {
     private:
         AnsiString              _hive;
-    protected:
-        osquery::TableColumns   columns() const override;
     public:
                                 SyscacheTablePlugin();
                                 SyscacheTablePlugin(AnsiString const& table_name, AnsiString const& hive);
+
+        osquery::TableColumns   columns() const override;
         osquery::TableRows      generate(osquery::QueryContext& request) override;
 
         static constexpr int    kStatusException    { 1234 };
