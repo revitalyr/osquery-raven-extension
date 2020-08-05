@@ -10,22 +10,44 @@
 #include <vector>
 #include <osquery/tables.h>
 
-#include "base_types.h"
+#include "ORegKey.h"
+#include "TempFiles.h"
 
 namespace osquery::tables {
     class SyscacheTablePlugin 
         : public osquery::TablePlugin
     {
     private:
-        AnsiString              _hive;
+        struct ORegTable {
+            using               Ptr = std::shared_ptr<ORegTable>;
+
+            ORegKey::Ptr        _root;
+            ORegKey             _orkey;
+
+                                ORegTable(AnsiString const& tbl_name, ORegKey::Ptr root);
+            Row               & get_row(size_t row_no, Row& row);
+            size_t              row_count() const;
+        };
+
+    private:
+        TempDir::Ptr            _temp_dir;
+        TempFile::Ptr           _syscache_temp;
+        ORegTable::Ptr          _or_table;
+        size_t                  _row_no;
+    protected:
+        void                    prepare(QueryContext& context);
+
+        void                    generator(RowYield& yield, QueryContext& context) override;
+        bool                    usesGenerator() const override;
+
     public:
                                 SyscacheTablePlugin();
-                                SyscacheTablePlugin(AnsiString const& table_name, AnsiString const& hive);
 
         osquery::TableColumns   columns() const override;
-        osquery::TableRows      generate(osquery::QueryContext& request) override;
+        osquery::TableRows      generate(osquery::QueryContext& context) override;
 
-        static constexpr int    kStatusException    { 1234 };
+        static FilePath         make_syscache_temp(FilePath const& syscache_path, FilePath const& target);
+        static constexpr int    kStatusException    { 1235 };
         static char const     * NAME;
     };
 }
