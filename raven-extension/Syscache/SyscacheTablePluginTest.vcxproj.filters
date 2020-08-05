@@ -45,5 +45,8 @@
     <ClCompile Include="..\..\osquery\osquery_trunc\osquery\sql\sqlite_util.cpp">
       <Filter>Source Files\osquery</Filter>
     </ClCompile>
+    <ClCompile Include="..\raven-extension\win\TypedValue.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

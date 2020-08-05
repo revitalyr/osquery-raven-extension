@@ -29,6 +29,7 @@
     </ClCompile>
     <ClCompile Include="..\raven-extension\win\ORegKey.cpp" />
     <ClCompile Include="..\raven-extension\win\SyscacheTablePlugin.cpp" />
+    <ClCompile Include="..\raven-extension\win\TypedValue.cpp" />
     <ClCompile Include="..\raven-extension\win\win_utils.cpp" />
     <ClCompile Include="stubs.cpp" />
   </ItemGroup>
