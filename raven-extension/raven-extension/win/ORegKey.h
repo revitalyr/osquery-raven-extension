@@ -5,6 +5,8 @@
 #include "TypedValue.h"
 
 struct  ORegKey {
+    using           Ptr = std::shared_ptr<ORegKey>;
+
     struct Info {
         DWORD       n_subkeys       { 0 };
         DWORD       max_sub_key_len { 0 };
