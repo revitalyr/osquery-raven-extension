@@ -151,13 +151,16 @@ int main(int argc, char *argv[]) {
         copy("");
         copy(".LOG1");
         copy(".LOG2");
+#ifdef DEVELOPMENT
+        temp_dir.release();
+#endif // !DEVELOPMENT
 
         using namespace std::literals::string_literals;
         SyscacheTablePlugin plugin;
-        TestRegTable        test_table      { "TempHive", syscache_temp->path(), plugin.columns() };
         AnsiString          select          { "select * from "s + SyscacheTablePlugin::NAME + " where drive='C' limit 5" };
         SQL                 sql             { select };
         size_t              row_no          { 0 };
+        TestRegTable        test_table      { "TempHive", target, plugin.columns() };
         raven::Row          test_row;
 
         if (!sql.ok())
