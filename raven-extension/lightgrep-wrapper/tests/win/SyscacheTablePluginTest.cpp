@@ -26,6 +26,7 @@ REGISTER_EXTERNAL(SyscacheTablePlugin, "table", SyscacheTablePlugin::NAME);
 
 namespace osquery {
     DECLARE_bool(disable_database);
+    DECLARE_bool(planner);
 }
 
 namespace raven {
@@ -36,6 +37,7 @@ namespace raven {
 
 namespace {
     void setUpEnvironment() {
+        FLAGS_planner = true;
         registryAndPluginInit();
         FLAGS_disable_database = true;
         DatabasePlugin::setAllowOpen(true);
@@ -143,17 +145,7 @@ int main(int argc, char *argv[]) {
         FilePath            syscache_path   { "C:\\System Volume Information\\Syscache.hve" };
         TempDir::Ptr        temp_dir        { TempDir::create("SyscacheTablePluginTest") };
         TempFile::Ptr       syscache_temp   { temp_dir->get_file("Syscache", "hve") };
-        FilePath            target          { syscache_temp->path() };
-        auto                copy            { [&syscache_path, &target](AnsiString const& ext) {
-                                                FilePath    source{syscache_path.string() + ext};
-                                                copy_protected_file(R"(\\?\)" / source, target.string() + ext);
-                                            } };
-        copy("");
-        copy(".LOG1");
-        copy(".LOG2");
-#ifdef DEVELOPMENT
-        temp_dir.release();
-#endif // !DEVELOPMENT
+        FilePath            target          { SyscacheTablePlugin::make_syscache_temp(syscache_path, syscache_temp->path()) };
 
         using namespace std::literals::string_literals;
         SyscacheTablePlugin plugin;
