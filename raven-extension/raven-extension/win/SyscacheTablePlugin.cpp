@@ -141,11 +141,11 @@ namespace osquery {
             if (!_or_table)
                 prepare(context);
 
-            if (_row_no < _or_table->row_count()) {
+            for (size_t row_no{ 0 }, N{ _or_table->row_count() }; row_no < N; ++row_no) {
                 Row         or_row;
                 auto        r = make_table_row();
 
-                _or_table->get_row(_row_no++, or_row);
+                _or_table->get_row(row_no, or_row);
 
                 for (auto nv : or_row) {
                     r[nv.first] = nv.second;
@@ -156,7 +156,7 @@ namespace osquery {
         }
 
         bool SyscacheTablePlugin::usesGenerator() const {
-            return true;
+            return false;
         }
 
         void SyscacheTablePlugin::prepare(QueryContext& context) {
@@ -167,16 +167,8 @@ namespace osquery {
 #endif // !DEVELOPMENT
             FilePath        syscache_path{ extract_syscache_path(context) };
             FilePath        target{ make_syscache_temp(syscache_path, _syscache_temp->path()) };
-            auto            copy{ [&syscache_path, &target](AnsiString const& ext) {
-                                        FilePath    source{syscache_path.string() + ext};
-                                        copy_protected_file(R"(\\?\)" / source, target.string() + ext);
-                                    } };
-            copy("");
-            copy(".LOG1");
-            copy(".LOG2");
 
             _or_table = std::make_shared<ORegTable>("ObjectTable", std::make_shared<ORegKey>(target));
-            _row_no = 0;
         }
 
         FilePath SyscacheTablePlugin::make_syscache_temp(FilePath const& syscache_path, FilePath const& target) {

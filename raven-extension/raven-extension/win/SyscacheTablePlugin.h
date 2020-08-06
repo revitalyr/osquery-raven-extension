@@ -33,7 +33,6 @@ namespace osquery::tables {
         TempDir::Ptr            _temp_dir;
         TempFile::Ptr           _syscache_temp;
         ORegTable::Ptr          _or_table;
-        size_t                  _row_no;
     protected:
         void                    prepare(QueryContext& context);
 
