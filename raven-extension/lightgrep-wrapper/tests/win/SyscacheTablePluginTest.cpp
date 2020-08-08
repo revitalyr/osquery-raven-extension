@@ -113,16 +113,7 @@ namespace {
                         throw std::runtime_error("str_value: uknown type " + std::to_string(type));
                 }
             }
-            /*
-            row["subkey"] = get_last(lines[1], '\\');
-            row["_ObjectId_"] = get_last(lines[2], ' ');
-            row["_ObjectLru_"] = get_last(lines[3], ' ');
-            row["_FileId_"] = get_last(lines[4], ' ');
-            row["_Usn_"] = get_last(lines[5], ' ');
-            row["_UsnJournalId_"] = get_last(lines[6], ' ');
-            row["AeFileID"] = as_string(get_last(lines[7], ' '));
-            row["AeProgramID"] = as_string(get_last(lines[8], ' '));
-            */
+
             return row;
         }
     };
@@ -149,7 +140,7 @@ int main(int argc, char *argv[]) {
 
         using namespace std::literals::string_literals;
         SyscacheTablePlugin plugin;
-        AnsiString          select          { "select * from "s + SyscacheTablePlugin::NAME + " where drive='C' limit 5" };
+        AnsiString          select          { "PRAGMA vdbe_addoptrace=1; select * from "s + SyscacheTablePlugin::NAME + " where (drive='C' and row_count=5);" };
         SQL                 sql             { select };
         size_t              row_no          { 0 };
         TestRegTable        test_table      { "TempHive", target, plugin.columns() };
