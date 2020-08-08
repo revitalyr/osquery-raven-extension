@@ -19,6 +19,9 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\osquery\osquery_trunc\libraries\cmake\source\sqlite\src\src\sqlite3.c">
+      <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">SQLITE_ENABLE_WHERETRACE;SQLITE_ENABLE_SELECTTRACE;SQLITE_ENABLE_EXPLAIN_COMMENTS;SQLITE_DEBUG;DEVELOPMENT;_AMD64_;GLOG_NO_ABBREVIATED_SEVERITIES;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
     <ClCompile Include="..\..\osquery\osquery_trunc\osquery\sql\sqlite_util.cpp" />
     <ClCompile Include="..\..\osquery\osquery_trunc\osquery\utils\system\windows\errno.cpp" />
     <ClCompile Include="..\common\RavenUtils.cpp" />
