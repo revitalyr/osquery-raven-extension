@@ -12,6 +12,7 @@
 #include "win_utils.h"
 
 namespace {
+    using namespace osquery;
     using namespace raven;
     using Name = AnsiString;
     using Value = AnsiString;
@@ -19,20 +20,22 @@ namespace {
 
     Name const  FLD_DRIVE{ "drive" };
     Name const  FLD_PATH{ "path" };
-    Name const  FIELDS_EXT[]{ FLD_DRIVE, FLD_PATH };
+    Name const  FLD_ROW_COUNT{ "row_count" };
+    Name const  FIELDS_EXT[]{ FLD_DRIVE, FLD_PATH, FLD_ROW_COUNT };
     Name const  FIELDS_VAL[]{ "_ObjectId_", "_ObjectLru_", "_FileId_", "_Usn_", "_UsnJournalId_", "AeFileID", "AeProgramID" };
 
-    FilePath extract_syscache_path(osquery::QueryContext & request) {
-        auto        get_field{ [&request](AnsiString const& field) -> AnsiString {
-                                if (request.hasConstraint(field)) {
-                                    return *(request.constraints[field].getAll(osquery::ConstraintOperator::EQUALS).begin());
-                                }
-                                return AnsiString();
-                            }};
-        AnsiString  path = get_field(FLD_PATH);
+    AnsiString get_field(QueryContext const& request, AnsiString const& field) {
+        if (request.hasConstraint(field)) {
+            return *(request.constraints.at(field).getAll(ConstraintOperator::EQUALS).begin());
+        }
+        return AnsiString();
+    }
+
+    FilePath extract_syscache_path(QueryContext const & request) {
+        AnsiString  path = get_field(request, FLD_PATH);
 
         if (path.empty()) {
-            path = get_field(FLD_DRIVE);
+            path = get_field(request, FLD_DRIVE);
 
             if (path.length() > 1)
                 path = path.substr(0, 1);
@@ -102,7 +105,7 @@ namespace osquery {
             for (auto col_name : FIELDS_VAL) 
                 columns.push_back(std::make_tuple(col_name, TEXT_TYPE, ColumnOptions::DEFAULT));
             for (auto col_name : FIELDS_EXT)
-                columns.push_back(std::make_tuple(col_name, TEXT_TYPE, ColumnOptions::DEFAULT));
+                columns.push_back(std::make_tuple(col_name, TEXT_TYPE, ColumnOptions::INDEX | ColumnOptions::HIDDEN));
 
             return columns;
         }
@@ -141,7 +144,9 @@ namespace osquery {
             if (!_or_table)
                 prepare(context);
 
-            for (size_t row_no{ 0 }, N{ _or_table->row_count() }; row_no < N; ++row_no) {
+            size_t      N{ _row_count ? _row_count : _or_table->row_count() };
+
+            for (size_t row_no{ 0 }; row_no < N; ++row_no) {
                 Row         or_row;
                 auto        r = make_table_row();
 
@@ -165,17 +170,20 @@ namespace osquery {
 #ifdef DEVELOPMENT
             _temp_dir.release();
 #endif // !DEVELOPMENT
-            FilePath        syscache_path{ extract_syscache_path(context) };
-            FilePath        target{ make_syscache_temp(syscache_path, _syscache_temp->path()) };
+
+            AnsiString  row_count{ get_field(context, FLD_ROW_COUNT) };
+            FilePath    syscache_path{ extract_syscache_path(context) };
+            FilePath    target{ make_syscache_temp(syscache_path, _syscache_temp->path()) };
 
             _or_table = std::make_shared<ORegTable>("ObjectTable", std::make_shared<ORegKey>(target));
+            _row_count = (row_count.empty() ? 0 : std::atol(row_count.c_str()));
         }
 
         FilePath SyscacheTablePlugin::make_syscache_temp(FilePath const& syscache_path, FilePath const& target) {
-            auto            copy{ [&syscache_path, &target](AnsiString const& ext) {
-                                        FilePath    source{syscache_path.string() + ext};
-                                        copy_protected_file(R"(\\?\)" / source, target.string() + ext);
-                                    } };
+            auto        copy{ [&syscache_path, &target](AnsiString const& ext) {
+                                    FilePath    source{syscache_path.string() + ext};
+                                    copy_protected_file(R"(\\?\)" / source, target.string() + ext);
+                                } };
             copy("");
             copy(".LOG1");
             copy(".LOG2");
