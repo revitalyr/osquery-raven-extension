@@ -133,14 +133,18 @@ int main(int argc, char *argv[]) {
         //CRegKey     reg{ load_hive(inp) };
         setUpEnvironment();
 
+#ifndef DEVELOPMENT
         FilePath            syscache_path   { "C:\\System Volume Information\\Syscache.hve" };
         TempDir::Ptr        temp_dir        { TempDir::create("SyscacheTablePluginTest") };
         TempFile::Ptr       syscache_temp   { temp_dir->get_file("Syscache", "hve") };
         FilePath            target          { SyscacheTablePlugin::make_syscache_temp(syscache_path, syscache_temp->path()) };
+#else
+        FilePath            target{ "C:\\TEMP\\Syscache.hve" };
+#endif // !DEVELOPMENT
 
         using namespace std::literals::string_literals;
         SyscacheTablePlugin plugin;
-        AnsiString          select          { "PRAGMA vdbe_addoptrace=1; select * from "s + SyscacheTablePlugin::NAME + " where (drive='C' and row_count=5);" };
+        AnsiString          select          { "PRAGMA vdbe_trace=1; select * from "s + SyscacheTablePlugin::NAME + " where (drive='C' and row_count=5);" };
         SQL                 sql             { select };
         size_t              row_no          { 0 };
         TestRegTable        test_table      { "TempHive", target, plugin.columns() };
