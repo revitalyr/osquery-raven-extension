@@ -31,7 +31,7 @@ namespace {
         return AnsiString();
     }
 
-    FilePath extract_syscache_path(QueryContext const & request) {
+    AnsiString extract_syscache_path(QueryContext const & request) {
         AnsiString  path = get_field(request, FLD_PATH);
 
         if (path.empty()) {
@@ -105,7 +105,7 @@ namespace osquery {
             for (auto col_name : FIELDS_VAL) 
                 columns.push_back(std::make_tuple(col_name, TEXT_TYPE, ColumnOptions::DEFAULT));
             for (auto col_name : FIELDS_EXT)
-                columns.push_back(std::make_tuple(col_name, TEXT_TYPE, ColumnOptions::INDEX | ColumnOptions::HIDDEN));
+                columns.push_back(std::make_tuple(col_name, TEXT_TYPE, ColumnOptions::ADDITIONAL | ColumnOptions::HIDDEN));
 
             return columns;
         }
@@ -144,7 +144,7 @@ namespace osquery {
             if (!_or_table)
                 prepare(context);
 
-            size_t      N{ _row_count ? _row_count : _or_table->row_count() };
+            size_t      N{ _row_count.empty() ? _or_table->row_count() : std::atol(_row_count.c_str()) };
 
             for (size_t row_no{ 0 }; row_no < N; ++row_no) {
                 Row         or_row;
@@ -156,6 +156,10 @@ namespace osquery {
                     r[nv.first] = nv.second;
                 }
 
+                r[FLD_DRIVE] = _drive;
+                r[FLD_PATH] = _path;
+                r[FLD_ROW_COUNT] = _row_count;
+
                 yield(std::move(r));
             }
         }
@@ -165,18 +169,20 @@ namespace osquery {
         }
 
         void SyscacheTablePlugin::prepare(QueryContext& context) {
+            _path = extract_syscache_path(context);
+            _drive = _path[0];
+            _row_count = get_field(context, FLD_ROW_COUNT);
+
+#ifndef DEVELOPMENT
             _temp_dir = TempDir::create("syscache_temp");
             _syscache_temp = _temp_dir->get_file("Syscache", "hve");
-#ifdef DEVELOPMENT
-            _temp_dir.release();
+
+            FilePath    target{ make_syscache_temp(_path, _syscache_temp->path()) };
+#else
+            FilePath    target{ "C:\\TEMP\\Syscache.hve" };
 #endif // !DEVELOPMENT
 
-            AnsiString  row_count{ get_field(context, FLD_ROW_COUNT) };
-            FilePath    syscache_path{ extract_syscache_path(context) };
-            FilePath    target{ make_syscache_temp(syscache_path, _syscache_temp->path()) };
-
             _or_table = std::make_shared<ORegTable>("ObjectTable", std::make_shared<ORegKey>(target));
-            _row_count = (row_count.empty() ? 0 : std::atol(row_count.c_str()));
         }
 
         FilePath SyscacheTablePlugin::make_syscache_temp(FilePath const& syscache_path, FilePath const& target) {
