@@ -44,6 +44,12 @@ namespace {
         DatabasePlugin::initPlugin();
     }
 
+    void check_success(LSTATUS res, AnsiString const &err_msg) {
+        if (ERROR_SUCCESS != res) {
+            throw_last_error(err_msg);
+        }
+    }
+
     struct Cmd
     {
         AnsiString  _start;
@@ -76,42 +82,64 @@ namespace {
         TableColumns    _columns;
 
         TestRegTable(AnsiString const& reg_mount, FilePath const& reg_file, TableColumns const & columns)
-            : _reg_mount    { reg_mount }
-            , _reg_file     { reg_file }
+            : _reg_file     { reg_file }
             , _reg_loader   { reg_mount, _reg_file }
-            , _columns      { _columns }
+            , _columns      { columns }
         {
-            if (ERROR_SUCCESS != _reg_key.Open(HKEY_LOCAL_MACHINE, LPCTSTR(_reg_mount.c_str()))) {
-                throw_last_error("CRegKey::Open failed for '" + _reg_mount + "'");
-            }
+            _reg_mount = reg_mount + "\\DefaultObjectStore\\ObjectTable";
+            check_success(_reg_key.Open(HKEY_LOCAL_MACHINE, LPCTSTR(_reg_mount.c_str())), "CRegKey::Open failed for '" + _reg_mount + "'");
         }
 
         Row& get_row(size_t row_no, Row& row) {
             char        name[2048];
             DWORD       name_len{ sizeof(name) - 1 };
+            CRegKey     key;
 
             row.clear();
 
-            if (ERROR_SUCCESS != _reg_key.EnumKey(DWORD(row_no), LPTSTR(name), &name_len, NULL))
-                throw_last_error("CRegKey::EnumKey failed for '" + _reg_mount + "' on " + std::to_string(row_no) + " row");
+            check_success(_reg_key.EnumKey(DWORD(row_no), LPTSTR(name), &name_len, NULL), 
+                          "CRegKey::EnumKey failed for '" + _reg_mount + "' on " + std::to_string(row_no) + " row");
+
+            check_success(key.Open(_reg_key.m_hKey, LPTSTR(name), KEY_READ),
+                                   "CRegKey::Open failed for '" + _reg_mount + "\\" + name + "' on " + std::to_string(row_no) + " row");
 
             for (auto const& col_def : _columns) {
-                AnsiString  col_name{ std::get<0>(col_def) };
-                TypedValue  tv;
+                if (std::get<2>(col_def) & ColumnOptions::HIDDEN)
+                    continue;
 
-                switch (DWORD type = std::get<1>(col_def))
+                AnsiString  col_name{ std::get<0>(col_def) };
+                LPCTSTR     val_name = col_name.c_str();
+                AnsiString  err_msg{ " failed for '" + _reg_mount + "\\" + name + "' @" + col_name + " on " + std::to_string(row_no) + " row" };
+                DWORD       type, size;
+
+                check_success(key.QueryValue(val_name, &type, NULL, &size), "CRegKey::QueryValue" + err_msg);
+
+                TypedValue  tv{ type, size };
+
+                switch (type)
                 {
                     case REG_NONE:
                         break;
                     case REG_QWORD: {
-                        tv._value.resize(sizeof(ULONGLONG));
-                        if (ERROR_SUCCESS != _reg_key.QueryQWORDValue(LPCTSTR(col_name.c_str()), *reinterpret_cast<ULONGLONG*>(tv._value.data())))
-                            throw_last_error("CRegKey::QueryQWORDValue failed for '" + _reg_mount + "' on " + std::to_string(row_no) + " row");
+                        check_success(key.QueryQWORDValue(val_name, *reinterpret_cast<ULONGLONG*>(tv._value.data())),
+                                      "CRegKey::QueryQWORDValue" + err_msg);
+                        break;
+                    }
+                    case REG_BINARY: {
+                        ULONG       len = size;
+                        check_success(key.QueryBinaryValue(val_name, tv._value.data(), &len), "CRegKey::QueryBinaryValue" + err_msg);
+                        break;
+                    }
+                    case REG_SZ: {
+                        ULONG       len = size;
+                        check_success(key.QueryStringValue(val_name, LPTSTR(tv._value.data()), &len), "CRegKey::QueryStringValue" + err_msg);
                         break;
                     }
                     default:
                         throw std::runtime_error("str_value: uknown type " + std::to_string(type));
                 }
+
+                row[col_name] = wide_2_ansi({ tv._type == REG_BINARY ? tv.decode_16LE() : tv.str_value() });
             }
 
             return row;
@@ -144,7 +172,7 @@ int main(int argc, char *argv[]) {
 
         using namespace std::literals::string_literals;
         SyscacheTablePlugin plugin;
-        AnsiString          select          { "PRAGMA vdbe_trace=1; select * from "s + SyscacheTablePlugin::NAME + " where (drive='C' and row_count=5);" };
+        AnsiString          select          { "select * from "s + SyscacheTablePlugin::NAME + " where (drive='C' and row_count=5);" };
         SQL                 sql             { select };
         size_t              row_no          { 0 };
         TestRegTable        test_table      { "TempHive", target, plugin.columns() };
@@ -158,11 +186,13 @@ int main(int argc, char *argv[]) {
 
             test_table.get_row(row_no++, test_row);
             for (auto nv : test_row) {
-                if (or_row.at(nv.first) != nv.second) {
+                if (std::strcmp(or_row.at(nv.first).c_str(), nv.second.c_str())) {
                     std::cerr << nv.first << "=" << or_row.at(nv.first) << " mismatch to " << nv.second << "\n";
                 }
             }
         }
+
+        std::cout << "Done!\n";
     }
     catch (std::exception const& ex) {
         std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
