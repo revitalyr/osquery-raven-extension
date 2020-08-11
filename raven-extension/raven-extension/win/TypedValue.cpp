@@ -4,6 +4,12 @@
 #include "TypedValue.h"
 #include "win_utils.h"
 
+TypedValue::TypedValue(DWORD type, DWORD size)
+    : _type{ type }
+{
+    _value.resize(size);
+}
+
 WideString TypedValue::str_value() const {
     std::wostringstream conv;
 
