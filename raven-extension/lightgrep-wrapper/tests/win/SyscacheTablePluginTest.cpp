@@ -1,5 +1,5 @@
 // SyscacheTablePluginTest.cpp 
-#include "stdafx.h"
+#include "tests_pch.h"
 
 #include <iostream>
 
@@ -15,6 +15,8 @@
 #include "SyscacheTablePlugin.h"
 #include "TypedValue.h"
 #include "TempFiles.h"
+
+#define GetMessage(x,y,z,w) 1   //due ATL's RunMessageLoop()
 #include "win_utils.h"
 
 using namespace raven;
@@ -36,6 +38,12 @@ namespace raven {
 }
 
 namespace {
+    inline AnsiString get_select_cmd(AnsiString const& drive, size_t max_row_cnt = 5) {
+        return AnsiString("select * from ") + SyscacheTablePlugin::NAME 
+                        + " where (drive='" + drive 
+                        + "' and row_count=" + std::to_string(max_row_cnt) + ";";
+    }
+
     void setUpEnvironment() {
         FLAGS_planner = true;
         registryAndPluginInit();
@@ -45,9 +53,7 @@ namespace {
     }
 
     void check_success(LSTATUS res, AnsiString const &err_msg) {
-        if (ERROR_SUCCESS != res) {
-            throw_last_error(err_msg);
-        }
+        ASSERT_EQ(ERROR_SUCCESS, res) << error_2_string (err_msg, ::GetLastError());
     }
 
     struct Cmd
@@ -148,17 +154,9 @@ namespace {
 
 }
 
-int main(int argc, char *argv[]) {
-    //FilePath    inp{ "C:\\TEMP\\Syscache.hve" };
-    //AnsiString  key{ "\\HKEY_LOCAL_MACHINE\\TempHive" /*"\\DefaultObjectStore\\ObjectTable"*/ };
-
-    //if (argc > 1)
-    //    key = argv[1];
-
-    //std::cout << "Load '" << key << "' from '" << inp.string() << "'" << std::endl;
+TEST(SyscacheTablePluginTest, CompareWithTempHive) {
 
     try {
-        //CRegKey     reg{ load_hive(inp) };
         setUpEnvironment();
 
 #ifndef DEVELOPMENT
@@ -172,8 +170,7 @@ int main(int argc, char *argv[]) {
 
         using namespace std::literals::string_literals;
         SyscacheTablePlugin plugin;
-        AnsiString          select          { "select * from "s + SyscacheTablePlugin::NAME + " where (drive='C' and row_count=5);" };
-        SQL                 sql             { select };
+        SQL                 sql             { get_select_cmd("D", 10) };
         size_t              row_no          { 0 };
         TestRegTable        test_table      { "TempHive", target, plugin.columns() };
         raven::Row          test_row;
@@ -186,19 +183,13 @@ int main(int argc, char *argv[]) {
 
             test_table.get_row(row_no++, test_row);
             for (auto nv : test_row) {
-                if (std::strcmp(or_row.at(nv.first).c_str(), nv.second.c_str())) {
-                    std::cerr << nv.first << "=" << or_row.at(nv.first) << " mismatch to " << nv.second << "\n";
-                }
+                EXPECT_EQ(std::strcmp(or_row.at(nv.first).c_str(), nv.second.c_str()), 0) 
+                            << nv.first << "=" << or_row.at(nv.first) << " mismatch to " << nv.second;
             }
         }
-
-        std::cout << "Done!\n";
     }
     catch (std::exception const& ex) {
-        std::cerr << typeid(ex).name() << ": " << ex.what() << std::endl;
-        return 1;
+        FAIL() << typeid(ex).name() << ": " << ex.what();
     }
-
-    return 0;
  }
 
