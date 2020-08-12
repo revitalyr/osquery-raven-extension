@@ -8,7 +8,16 @@
 #define PCH_H
 
 // add headers that you want to pre-compile here
-#include "framework.h"
+#ifdef _WIN32
+#   ifndef _HAS_DEPRECATED_RESULT_OF
+#       define _HAS_DEPRECATED_RESULT_OF 1
+#   endif //_HAS_DEPRECATED_RESULT_OF
+#	ifndef WIN32_LEAN_AND_MEAN
+#		define WIN32_LEAN_AND_MEAN             // Exclude rarely-used stuff from Windows headers
+#	endif // !WIN32_LEAN_AND_MEAN
+#	include <windows.h> // Windows Header Files
+#   include <minwindef.h>
+#endif
 
 #define BOOST_AUTO_LINK_TAGGED
 #define	NOMINMAX

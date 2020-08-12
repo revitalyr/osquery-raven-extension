@@ -4,15 +4,16 @@
 #ifdef _WIN32
 #   ifndef _HAS_DEPRECATED_RESULT_OF
 #       define _HAS_DEPRECATED_RESULT_OF 1
-#   endif //_HAS_DEPRECATED_RESULT_OF
-#	ifndef WIN32_LEAN_AND_MEAN
-#		define WIN32_LEAN_AND_MEAN             // Exclude rarely-used stuff from Windows headers
-#	endif // !WIN32_LEAN_AND_MEAN
-#	include <windows.h> // Windows Header Files
+#   endif
+#	  ifndef WIN32_LEAN_AND_MEAN
+#		    define WIN32_LEAN_AND_MEAN
+#   endif
+//#   ifndef VC_EXTRALEAN
+//#       define VC_EXTRALEAN
+//#   endif
+#   include <windows.h>
 #   include <minwindef.h>
 #endif
-
-#include "framework.h"
 
 #define BOOST_AUTO_LINK_TAGGED
 #define	NOMINMAX
@@ -36,7 +37,7 @@
 #include <boost/process.hpp>
 #pragma warning( pop )
 
-#include <boost/process/search_path.hpp>
+#include <boost/process.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/function.hpp>
 #include <boost/shared_ptr.hpp>
@@ -55,7 +56,7 @@
 #undef	min
 #include <rapidjson/rapidjson.h>
 
-#include <osquery/sdk/sdk.h>
+//#include <osquery/sdk/sdk.h>
 #include <osquery/extensions/interface.h>
 
 #include "gtest/gtest.h"
