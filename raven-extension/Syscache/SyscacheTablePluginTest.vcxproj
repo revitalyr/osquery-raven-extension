@@ -101,7 +101,7 @@
       <PreprocessorDefinitions>DEVELOPMENT;_AMD64_;GLOG_NO_ABBREVIATED_SEVERITIES;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
-      <AdditionalIncludeDirectories>.;d:\work\boost_1_73_0;..\common\include;
+      <AdditionalIncludeDirectories>.;C:\Projects\osquery\raven-extension\lightgrep-wrapper\tests;d:\work\boost_1_73_0;..\common\include;
         ..\raven-extension\win;
         C:\Projects\osquery\osquery\osquery_trunc\osquery\include;
         C:\Projects\osquery\osquery\osquery_trunc\libraries\cmake\source\rapidjson\src\include;
