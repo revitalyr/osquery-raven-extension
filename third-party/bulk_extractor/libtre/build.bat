@@ -22,7 +22,7 @@ if not defined VCINSTALLDIR (
 )
 
 set mypath=%~dp0
-set path=%mypath%\..\..\bin-utils;C:\Program Files\Git\cmd;%path%
+set path=%mypath%\..\..\..\bin-utils;C:\Program Files\Git\cmd;%path%
 
 git clone -b master %URL% libtre
 IF %ERRORLEVEL% neq 0 (exit -1)

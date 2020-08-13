@@ -10,6 +10,7 @@
 #include <cstdlib>
 
 #include "memlightgrep.h"
+#include "vmemlightgrep.h"
 #include "quick_hash.h"
 #include "lightgrep_host.h"
 #include "res_extract.h"
@@ -18,9 +19,10 @@
 
 using namespace osquery;
 
-REGISTER_EXTERNAL(LightgrepMem,   "table", "lightgrep_mem");
-REGISTER_EXTERNAL(LightgrepHost,  "table", "lightgrep_host");
-REGISTER_EXTERNAL(QuickHash,      "table", "quick_hash");
+REGISTER_EXTERNAL(LightgrepMem, "table", "lightgrep_mem");
+REGISTER_EXTERNAL(LightgrepVirtualMem, "table", "lightgrep_virtual_mem");
+REGISTER_EXTERNAL(LightgrepHost, "table", "lightgrep_host");
+REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 
 #ifdef _WIN32
   #include "windows_events_history.h"
@@ -28,16 +30,16 @@ REGISTER_EXTERNAL(QuickHash,      "table", "quick_hash");
 
   REGISTER_EXTERNAL(WindowsEventsHistory, "table", "windows_events_history");
   
-  #define PluginClass( table_name )   inventory_##table_name
+  #define PluginClass( table_name )   amcache_##table_name
   #define AMCACHE_TABLE( inventory, table_name )                                    \
             struct  PluginClass(table_name)                                         \
                 : public tables::AmcacheTablePlugin {                               \
                         PluginClass(table_name)()                                   \
-                            : tables::AmcacheTablePlugin("inventory_" #table_name,  \
+                            : tables::AmcacheTablePlugin("amcache_" #table_name,  \
                                                         "Inventory" #inventory)     \
                         {}                                                          \
           };                                                                        \
-          REGISTER_EXTERNAL(inventory_##table_name, "table", "inventory_" #table_name);
+          REGISTER_EXTERNAL(amcache_##table_name, "table", "amcache_" #table_name);
 
   AMCACHE_TABLE(ApplicationFile,      application_file);
   AMCACHE_TABLE(Application,          application);
@@ -63,6 +65,11 @@ namespace {
     return TRUE;
   }
 }
+#endif
+
+#ifdef DUMP_PROCESS
+#include "Notifier.h"
+raven_ipc_ns::Notifier gNotifier(raven_ipc_ns::Notifier::Conduct::StopOnFailure);
 #endif
 
 int main(int argc, char* argv[]) {
@@ -99,6 +106,9 @@ int main(int argc, char* argv[]) {
     }
 
     LOG(INFO) << "lightgrep_mem_extension started";
+#ifdef DUMP_PROCESS
+	gNotifier.notify("lightgrep_mem_extension started");
+#endif
 
     runner.waitForShutdown();
     runner.shutdown(0);

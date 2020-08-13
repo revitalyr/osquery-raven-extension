@@ -20,7 +20,6 @@
 #include "ram_dump.h"
 #include "guards.h"
 #include "bin_obj.h"
-#include "Notifier.h"
 #include "RavenUtils.h"
 
 using namespace osquery;
@@ -32,9 +31,6 @@ EXTENSION_FLAG(uint32,
 			"Number of context bytes to dump around matched keyword");
 
 namespace {
-#ifdef DUMP_PROCESS
-	raven_ipc_ns::Notifier	gNotifier(raven_ipc_ns::Notifier::Conduct::StopOnFailure);
-#endif
 
 	constexpr std::size_t operator""_kB(unsigned long long v) {
 		return 1024u * v;
@@ -155,9 +151,6 @@ Status LightgrepMem::setUp() {
             return Status(Error::cannot_install_driver, "cannot install kernel extension");
         }
 #endif
-#ifdef DUMP_PROCESS
-		gNotifier.notify("lightgrep_mem_extension started");
-#endif
 	}
 	catch (std::exception const& ex) {
 		std::ostringstream	msg;
@@ -172,9 +165,6 @@ Status LightgrepMem::setUp() {
 void LightgrepMem::tearDown() {
 	LOG(INFO) << "LightgrepMem shutdown";
 	try {
-#ifdef DUMP_PROCESS
-		gNotifier.notify("lightgrep_mem_extension shutdown");
-#endif
 #if defined(_WIN32) || defined(__APPLE__)
 		UninstallDriver();
 #endif
@@ -190,9 +180,6 @@ void LightgrepMem::tearDown() {
 }
 
 TableColumns LightgrepMem::columns() const {
-#ifdef DUMP_PROCESS
-	gNotifier.notify("LightgrepMem::columns");
-#endif
 	return {
 		std::make_tuple(FLD_OFFSET,			UNSIGNED_BIGINT_TYPE,	ColumnOptions::DEFAULT),
 		std::make_tuple(FLD_OFFSET_END,		UNSIGNED_BIGINT_TYPE,	ColumnOptions::DEFAULT),

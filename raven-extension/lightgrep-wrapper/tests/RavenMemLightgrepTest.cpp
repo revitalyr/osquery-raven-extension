@@ -22,6 +22,7 @@
 #include "TempFiles.h"
 #include "RavenUtils.h"
 #include "TestEnv.h"
+#include "fields_names.h"
 
 using namespace	std::literals;
 using namespace	raven_utils_ns;
@@ -207,13 +208,11 @@ void RavenMemLightgrepTest::SetUp() {
 											, "--extension", extension_path.string()
 										  }
 							, bp::std_in < _osq_cmd
+							, bp::std_out > stdout
+							, bp::std_err > stderr
 						 );
 
 	ASSERT_TRUE(_osqueryi.running());
-
-	ASSERT_TRUE(report_pipe.wait(START_EXTENSION_TIMEOUT) && report_pipe.pop_front(line, false))
-		<< "no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
-	ASSERT_EQ(line, "LightgrepMem::columns");
 
 	ASSERT_TRUE(report_pipe.wait(START_EXTENSION_TIMEOUT) && report_pipe.pop_front(line, false))
 		<< "no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
@@ -230,7 +229,7 @@ void RavenMemLightgrepTest::SetUp() {
 }
 
 void RavenMemLightgrepTest::TearDown() {
-	{
+	if (_memkeeper) {
 		_memkeeper.terminate();
 	}
 
@@ -432,4 +431,72 @@ TEST_F(RavenMemLightgrepTest, QuickHashPredefined) {
 TEST_F(RavenMemLightgrepTest, QuickHashOwnImage) {
 	auto fp = boost::dll::program_location();
 	compare_qh(fp, qh(fp));
+}
+
+TEST_F(RavenMemLightgrepTest, KeywordsFileSimple) {
+	std::string f1 = "TWljcm9zb2Z0Cg=="; // Microsoft
+	std::string f2 = "Microsoft";
+	AnsiString	sql1{ "select process,image,offset,offset_end,keyword,context,encodings from lightgrep_virtual_mem where process='memkeeper.exe' and keywords_file='" + f1 + "';" };
+	AnsiString	sql2{ "select process,image,offset,offset_end,keyword,context,encodings from lightgrep_virtual_mem where process='memkeeper.exe'and keyword='" + f2 + "';" };
+
+	if (_memkeeper.running()) {
+		_memkeeper.terminate();
+	}
+
+	_memkeeper = bp::child(_memkeeper_path);
+	ASSERT_TRUE(_memkeeper.running());
+
+	LOG(INFO) << sql1;
+	Rows result1;
+	osquery::Status	st1{ _osq_client->query(sql1, result1) };
+	ASSERT_TRUE(st1.ok()) << st1.getMessage();
+
+	LOG(INFO) << sql2;
+	Rows result2;
+	osquery::Status	st2{ _osq_client->query(sql2, result2) };
+	ASSERT_TRUE(st2.ok()) << st2.getMessage();
+
+	ASSERT_TRUE(result1 == result2) << to_string(result1) << std::endl << "expected: " << to_string(result2);
+
+	_memkeeper.terminate();
+}
+
+TEST_F(RavenMemLightgrepTest, KeywordsFileFull) {
+	// Microsoft	UTF-8	0	0	0
+	// Windows		UTF-8	0	0	0
+	std::string f1 = "TWljcm9zb2Z0CVVURi04CTAJMAkwCldpbmRvd3MJCVVURi04CTAJMAkw";
+
+	AnsiString	sql1{ "select * from lightgrep_virtual_mem where process='memkeeper.exe' and keywords_file='" + f1 + "' order by offset;" };
+	AnsiString	sql2{ "select * from lightgrep_virtual_mem where process='memkeeper.exe'and (keyword='Microsoft' or keyword='Windows') order by offset;" };
+
+	if (_memkeeper.running()) {
+		_memkeeper.terminate();
+	}
+
+	_memkeeper = bp::child(_memkeeper_path);
+	ASSERT_TRUE(_memkeeper.running());
+
+	LOG(INFO) << sql1;
+	Rows result1;
+	osquery::Status	st1{ _osq_client->query(sql1, result1) };
+	ASSERT_TRUE(st1.ok()) << st1.getMessage();
+
+	LOG(INFO) << sql2;
+	Rows result2;
+	osquery::Status	st2{ _osq_client->query(sql2, result2) };
+	ASSERT_TRUE(st2.ok()) << st2.getMessage();
+
+	for (auto i = result1.begin(), j = result2.begin(); i != result1.end() && j != result2.end(); i++, j++) {
+#define CHECK_FIELD(f) ASSERT_TRUE((*i)[f] == (*j)[f]) << "Wrong value in field: " << f << " - " << (*i)[f] << ", expected: " << (*j)[f]
+		CHECK_FIELD(FLD_PROCESS);
+		CHECK_FIELD(FLD_IMAGE);
+		CHECK_FIELD(FLD_OFFSET);
+		CHECK_FIELD(FLD_OFFSET_END);
+		CHECK_FIELD(FLD_KEYWORD);
+		CHECK_FIELD(FLD_CONTEXT);
+		CHECK_FIELD(FLD_ENCODINGS);
+#undef CHECK_FIELD
+	}
+
+	_memkeeper.terminate();
 }

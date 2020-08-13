@@ -20,6 +20,8 @@
 #include "AmcacheTablePlugin.h"
 #include "TempFiles.h"
 #include "bin_obj.h"
+#include "RavenMemLightgrepTest.h"
+#include "guards.h"
 
 using namespace     boost;
 namespace           bp = boost::process;
@@ -113,17 +115,9 @@ namespace       bp = boost::process;
 
 namespace {
     inline AnsiString get_select_cmd(AnsiString const& key, size_t max_row_cnt = 5) {
-        return { "select * from inventory_" + key + " limit " + std::to_string(max_row_cnt) + ";" };
+        return { "select * from amcache_" + key + " limit " + std::to_string(max_row_cnt) + ";" };
     }
     
-    inline AnsiString plural(AnsiString const& s) {
-        using namespace boost;
-        if (ends_with(s, "y"))
-            return erase_last_copy(s, "y") + "ies";
-
-        return s + "s";
-    }
-
     void compare(Table const& external, QueryData const& data) {
         using               NamedVal = std::pair<const std::string, osquery::RowData>;
         auto                find_name{ [](AnsiString const& name, QueryData::value_type const& row) -> NamedVal {
@@ -200,63 +194,58 @@ namespace {
 
 }
 
-TEST(AmcacheTablePluginTest, CheckNotEmptyResults) {
-    using namespace     boost;
-    using namespace     osquery;
-    using               CmdStream = bp::opstream;
-    using               PATH = std::vector<FilePath>;
-    using               ClientOSQPtr = std::unique_ptr<osquery::ExtensionManagerClient>;
-    using               Rows = osquery::QueryData;
+struct AmcacheTablePluginTest
+    : public RavenMemLightgrepTest
+{};
 
-    PATH                path{ BIN_PATH };
-    FilePath            shell_path{ bp::search_path(OSQUERY_SHELL) };
-    FilePath            extension_path{ bp::search_path(EXTENSION_BINARY, path) };
-    CmdStream           osq_cmd;
-
-    ASSERT_TRUE(IsUserAnAdmin());
-    ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
-    ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << EXTENSION_BINARY << "' relative to '" << BIN_PATH.string() << "'";
-
-    bp::child           osqueryi = bp::child(   shell_path
-                                                , bp::args += {   "--allow_unsafe"
-                                                    , "--verbose"
-                                                    , "--disable_extensions=false"
-                                                    , "--disable_logging=false"
-                                                    , "--logger_path", extension_path.string()
-                                                    , "--extensions_socket", PIPE_PATH
-                                                    , "--extension", extension_path.string()
-                                                }
-                                                , bp::std_in < osq_cmd
-                                            );
-
-    ASSERT_TRUE(osqueryi.running());
-
-    TimePoint   limit{ TimePoint::clock::now() + START_EXTENSION_TIMEOUT };
-    while (TimePoint::clock::now() < limit) {
-        auto    res{ socketExists(PIPE_PATH) };
-        if (res.ok())
-            break;
-    }
+TEST(AmcacheTablePluginTest1, UseWindirEnvironmentVariable) {
+    using osquery::tables::AmcacheTablePlugin;
         
-    ASSERT_TRUE(socketExists(PIPE_PATH).ok()) << PIPE_PATH << " is not ready within " << to_string(START_EXTENSION_TIMEOUT);
+    try {
+        AmcacheTablePlugin  use_system_defined_windir("dummy", "InventoryApplicationFile");
+        auto                status{use_system_defined_windir.setUp()};
+        
+        EXPECT_TRUE(status.ok()) << status.getMessage();
+    }
+    catch (std::exception const& ex) {
+        FAIL() << typeid(ex).name() << ": " << ex.what();
+    }
 
-    ClientOSQPtr        osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
+    try {
+        AmcacheTablePlugin  bad_windir("dummy", "InventoryApplicationFile");
 
-    for (auto const& key : KEYS) {
-        AnsiString      sql{ get_select_cmd(key) };
-        Rows            result;
-        Status          st{ osq_client->query(sql, result) };
+        auto ENV = boost::this_process::environment();
+        destroy_guard rem_windir([&ENV]() {
+            ENV.erase("WINDIR");
+        });
+        ENV["WINDIR"] = "non-existent path";
 
-        limit = TimePoint::clock::now() + START_EXTENSION_TIMEOUT;
-        while ((TimePoint::clock::now() < limit) && !st.ok())
-            st = osq_client->query(sql, result);
-
-        EXPECT_TRUE(st.ok()) << st.getMessage();
-        EXPECT_GT(result.size(), 0) << key;
+        auto status{bad_windir.setUp()};
+        EXPECT_FALSE(status.ok()) << status.getMessage();
+    }
+    catch (std::exception const& ex) {
+        FAIL() << typeid(ex).name() << ": " << ex.what();
     }
 }
 
-TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
+TEST_F(AmcacheTablePluginTest, CheckNotEmptyResults) {
+    using namespace     boost;
+    using namespace     osquery;
+
+    size_t total_results = 0;
+    for (auto const& key : KEYS) {
+        AnsiString      sql{ get_select_cmd(key) };
+        Rows            result;
+        Status          st{ _osq_client->query(sql, result) };
+
+        EXPECT_TRUE(st.ok()) << st.getMessage();
+        // some of the tables could be empty
+        total_results += result.size();
+    }
+	EXPECT_GT(total_results, 0);
+}
+
+TEST_F(AmcacheTablePluginTest, CompareWithAmcacheParser) {
     QueryData           data;
     auto                row_cnt{ 5 };
 
@@ -264,26 +253,24 @@ TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
         TempDir::Ptr    test_dir{ TempDir::create("amcache_test") };
         auto            parser = get_amcache_parser(test_dir);
         TempDir::Ptr    data_dir{ TempDir::create("test_reg") };
-        //int             res = bp::system(bp::exe = parser->path(),
-        //                               bp::args = { "-f", ENV["windir"].to_string() + "/appcompat/Programs/Amcache.hve",
-        //                                            "--csv", data_dir->path().string() });
+        int             res = bp::system(bp::exe = parser->path(),
+            bp::args = { "-f", ENV["windir"].to_string() + "\\appcompat\\Programs\\Amcache.hve",
+            "--csv", data_dir->path().string() });
 
-        registryAndPluginInit();
-        SQLiteDBManager::get()->init();
+		AnsiStringArray KEYS1{ "application_shortcut",
+            "device_pnp", "driver_binary", "device_container", "driver_package" };
+        AnsiStringArray KEYS2{ "ShortCuts", "DevicePnps", "DriverBinaries", "DeviceContainers", "DriverPackages" };
 
-        auto    reg{ RegistryFactory::get().registry("sql") };
-        reg->remove("sql");
-        RegistryFactory::get().setExternal();
+        for (auto i = 0; i < KEYS1.size(); i++) {
+            AnsiString  cmd{ get_select_cmd(KEYS1[i], row_cnt) };
+			Rows            result;
+			Status          st{ _osq_client->query(cmd, result) };
 
-        for (auto const& key : KEYS) {
-            AnsiString  cmd{ get_select_cmd(key, row_cnt) };
-            SQL         sql{ cmd };
+			EXPECT_TRUE(st.ok()) << st.getMessage();
 
-            ASSERT_TRUE(sql.ok()) << key << " failure: " << sql.getMessageString();
-
-            AnsiString  tail{ "_Amcache_" + plural(key) + ".csv" };
+            AnsiString  tail{ "_Amcache_" + KEYS2[i] + ".csv" };
             
-            dump(cmd, sql.rows());
+            //dump(cmd, result);
             for (auto const& file : fs::directory_iterator(data_dir->path())) {
                 FilePath const    & path{ file.path() };
 
@@ -292,7 +279,7 @@ TEST(AmcacheTablePluginTest, DISABLED_CompareWithAmcacheParser) {
                     AnsiString      data(fs::file_size(path), 0);
 
                     inp.read(&data[0], data.length());
-                    compare(parse(data, row_cnt), sql.rows());
+                    compare(parse(data, row_cnt), result);
                 }
             }
         }

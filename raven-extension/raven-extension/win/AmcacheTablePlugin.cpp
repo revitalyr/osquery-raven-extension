@@ -1,18 +1,20 @@
 //AmcacheTablePlugin.cpp
 #include "stdafx.h"
 #include "AmcacheTablePlugin.h"
+#include "helpers.h"
 
 #include <winternl.h>
 
-#include <boost/locale.hpp>
 #include <boost/dll/import.hpp>
+#include <boost/process.hpp>
+#include <boost/algorithm/string.hpp>
 
 #include <osquery/sql/dynamic_table_row.h>
 #include <osquery/registry_factory.h>
 #include <glog/logging.h>
 
 namespace {
-        //https://github.com/processhacker/processhacker/blob/master/phnt/include/ntregapi.h
+    // https://github.com/processhacker/processhacker/blob/master/phnt/include/ntregapi.h
     NTSYSCALLAPI
     NTSTATUS(NTAPI NtLoadKeyEx) (
         _In_ POBJECT_ATTRIBUTES TargetKey,
@@ -52,19 +54,23 @@ namespace {
 
     using       NtLoadKeyEx_t = decltype(NtLoadKeyEx);
     using       boost::dll::load_mode::search_system_folders;
+    using       string_utils::to_unicode;
+    using       string_utils::from_unicode;
 
-    inline WideString  ansi_2_wide(AnsiString const& s) {
-        return boost::locale::conv::utf_to_utf<wchar_t>(s);
-    }
+    inline FilePath get_env(AnsiString const & env_name, FilePath const &def_val) {
+        for (auto it : boost::this_process::environment()) {
+            if (boost::iequals(it.get_name(), env_name)) {
+                return it.to_string();
+            }
+        }
 
-    inline AnsiString  wide_2_ansi(WideString const& s) {
-        return boost::locale::conv::utf_to_utf<char>(s);
+        return def_val;
     }
 
     inline AnsiString   get_value(winreg::RegKey const& key, std::pair<std::wstring, DWORD> const & val_def) {
         switch (val_def.second) {
             case REG_SZ: [[fallthrough]];
-            case REG_EXPAND_SZ:             return wide_2_ansi(key.GetStringValue(val_def.first));
+            case REG_EXPAND_SZ:             return from_unicode(key.GetStringValue(val_def.first));
             case REG_DWORD_LITTLE_ENDIAN:   return std::to_string(key.GetDwordValue(val_def.first));
             case REG_QWORD:                 return std::to_string(key.GetQwordValue(val_def.first));
         }
@@ -98,12 +104,12 @@ namespace {
     }
 
     NTSTATUS    RegLoadKeyEx(HKEY               * h_key,
-                             AnsiString const   & key = "",
-                             fs::path const     & path = R"(C:\WINDOWS\appcompat\Programs\Amcache.hve)") {
+                             AnsiString const   & key,
+                             FilePath const     & path) {
         auto                NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
         HANDLE              keyHandle;
         IO_STATUS_BLOCK     iosb;
-        ObjectAttributes    target_key(LR"(\Registry\A\)" + ansi_2_wide(key));
+        ObjectAttributes    target_key(LR"(\Registry\A\)" + to_unicode(key));
         ObjectAttributes    source_file(LR"(\??\)" + path.wstring());
         ULONG               flags =   static_cast<ULONG>(LoadKeyFlags::AppKey)
                                     | static_cast<ULONG>(LoadKeyFlags::ReadOnly);
@@ -122,7 +128,7 @@ namespace {
                                                     &iosb);             //IoStatus
         *h_key = static_cast<HKEY>(keyHandle);
 
-        return status; 
+        return status;
     }
 
 }
@@ -169,16 +175,18 @@ namespace osquery {
 
         Status AmcacheTablePlugin::setUp() {
             DLOG(INFO) << "AmcacheTablePlugin::setUp: " << getName() << ", " << _hive;
-            try {
-                HKEY  h_key;
+            FilePath    path { get_env("WINDIR", "C:\\WINDOWS") / R"(appcompat\Programs\Amcache.hve)" };
 
-                if (auto status = RegLoadKeyEx(&h_key)) {
+            try {
+                HKEY        h_key;
+
+                if (auto status = RegLoadKeyEx(&h_key, "", path)) {
                     throw std::runtime_error(status_2_string("RegLoadKeyEx", status));
                 }
 
                 _reg_key = winreg::RegKey(h_key);
 
-                WideString      key_name{ L"Root\\" + ansi_2_wide(_hive) };
+                WideString      key_name{ L"Root\\" + to_unicode(_hive) };
                 winreg::RegKey  key{ _reg_key.Get(), key_name };
                 DWORD           subKeyCount = 0;
                 DWORD           maxSubKeyNameLen = 0;
@@ -221,9 +229,11 @@ namespace osquery {
                     add_column(L"KeyName", REG_SZ);
             }
             catch (std::exception const& ex) {
-                AnsiString  msg{ typeid(ex).name() };
-                Status      result{ kStatusException, (msg += ": ") += ex.what() };
-                
+                std::ostringstream  msg;
+
+                msg << typeid(ex).name() << ": " << ex.what() << " (path=" << path.string() << ")";
+                Status      result{ kStatusException, msg.str() };
+
                 LOG(ERROR) << "AmcacheTablePlugin::setUp: " << result.toString();
                 return result;
             }
@@ -232,13 +242,13 @@ namespace osquery {
         }
 
         void AmcacheTablePlugin::add_column(WideString const& name, DWORD reg_type) {
-            AnsiString  col_name{ wide_2_ansi(name) };
+            AnsiString  col_name{ from_unicode(name) };
             for (auto col : _columns) {
                 if (std::get<0>(col) == col_name)
                     return;
             }
 
-            DLOG(INFO) << wide_2_ansi(name) << " reg_type: " << reg_type;
+            //DLOG(INFO) << from_unicode(name) << " reg_type: " << reg_type;
             _columns.push_back(std::make_tuple(col_name,
                                reg_to_col_type(reg_type),
                                ColumnOptions::DEFAULT));
@@ -252,11 +262,11 @@ namespace osquery {
         }
 
         TableRows AmcacheTablePlugin::generate(QueryContext& request) {
-            WideString      key_name{ L"Root\\" + ansi_2_wide(_hive) };
+            WideString      key_name{ L"Root\\" + to_unicode(_hive) };
             winreg::RegKey  key{ _reg_key.Get(), key_name };
             TableRows       results;
 
-            DLOG(INFO) << "AmcacheTablePlugin::generate: " << to_string(request);
+            //DLOG(INFO) << "AmcacheTablePlugin::generate: " << to_string(request);
 
             try {
                 for (auto const& subkey_name : key.EnumSubKeys()) {
@@ -264,13 +274,13 @@ namespace osquery {
                     auto            r = make_table_row();
 
                     for (auto const& val : key.EnumValues()) {
-                        r[wide_2_ansi(val.first)] = get_value(key, val);
+                        r[from_unicode(val.first)] = get_value(key, val);
                     }
 
-                    r["KeyName"] = wide_2_ansi(subkey_name);
+                    r["KeyName"] = from_unicode(subkey_name);
 
                     for (auto const& val : subkey.EnumValues()) {
-                        r[wide_2_ansi(val.first)] = get_value(subkey, val);
+                        r[from_unicode(val.first)] = get_value(subkey, val);
                     }
 
                     results.push_back(std::move(r));
@@ -285,21 +295,4 @@ namespace osquery {
             return results;
         }
     }
-
-/*
-    #define AMCACHE_TABLE( table_name )  \
-            struct table_name  : public tables::AmcacheTablePlugin { \
-                                table_name() \
-                                    : tables::AmcacheTablePlugin(#table_name) {} \
-            }; \
-            REGISTER(table_name, "table", #table_name);
-
-    AMCACHE_TABLE(InventoryApplicationFile);
-    AMCACHE_TABLE(InventoryApplication);
-    AMCACHE_TABLE(InventoryApplicationShortcut);
-    AMCACHE_TABLE(InventoryDevicePnp);
-    AMCACHE_TABLE(InventoryDriverBinary);
-    AMCACHE_TABLE(InventoryDeviceContainer);
-    AMCACHE_TABLE(InventoryDriverPackage);
-*/
 }

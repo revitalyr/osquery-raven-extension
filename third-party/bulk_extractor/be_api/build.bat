@@ -11,7 +11,7 @@ if not "%OK%" == "true" goto usage
 goto %CMD%
 
 :build
-@set path=..\bin-utils;%path%
+@set path=..\..\bin-utils;%path%
 
 if defined VS160COMNTOOLS (
 call "%VS160COMNTOOLS%..\..\VC\Auxiliary\Build\vcvarsall.bat" x64)
