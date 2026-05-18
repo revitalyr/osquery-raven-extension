@@ -8,11 +8,11 @@
 #	  ifndef WIN32_LEAN_AND_MEAN
 #		    define WIN32_LEAN_AND_MEAN
 #   endif
-//#   ifndef VC_EXTRALEAN
-//#       define VC_EXTRALEAN
-//#   endif
 #   include <windows.h>
 #   include <minwindef.h>
+#   undef   GetMessage
+#   define  GetMessage(x0, x1, x2, x3)   0
+#   include <atlbase.h>
 #endif
 
 #define BOOST_AUTO_LINK_TAGGED
@@ -31,6 +31,7 @@
 #include <future>
 #include <regex>
 #include <numeric> 
+#include <algorithm> 
 
 #pragma warning( push)
 #pragma warning( disable : 4244 )

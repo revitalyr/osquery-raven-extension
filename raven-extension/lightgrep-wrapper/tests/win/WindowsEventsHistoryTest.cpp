@@ -38,11 +38,11 @@ WindowsEventsHistoryTest::WindowsEventsHistoryTest()
 }
 
 void WindowsEventsHistoryTest::SetUp() {
-	RavenMemLightgrepTest::SetUp();
+	OsQueryClient::SetUp();
 }
 
 void WindowsEventsHistoryTest::TearDown() {
-	RavenMemLightgrepTest::TearDown();
+	OsQueryClient::TearDown();
 }
 
 Row row1 =
@@ -110,7 +110,7 @@ TEST_F(WindowsEventsHistoryTest, SourceAsFileTest) {
 	Rows result;
 	auto tfn = generate_evtx("system_evtx");
 	AnsiString		sql{ "select * from windows_events_history where source='" + tfn->path().string() + "';" };
-	osquery::Status	st{ _osq_client->query(sql, result) };
+	osquery::Status	st{ osq_client().query(sql, result) };
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//LOG(ERROR) << to_string(result);
 
@@ -126,7 +126,7 @@ TEST_F(WindowsEventsHistoryTest, KeywordTest) {
 	auto tfn = generate_evtx("system_evtx");
 
 	AnsiString		sql{ "select * from windows_events_history where keyword='EntryCount' and source='" + tfn->path().string() + "';" };
-	osquery::Status	st{ _osq_client->query(sql, result) };
+	osquery::Status	st{ osq_client().query(sql, result) };
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//LOG(ERROR) << to_string(result);
 

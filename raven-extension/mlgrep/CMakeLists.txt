@@ -42,12 +42,6 @@ include_directories(
   ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/i18n
 )
 
-if (WIN32)
-  include_directories(
-    ${3RDPARTY_DIR}/tsk/src
-  )
-endif()
-
 target_link_libraries( mlgrep
   lightgrep_wrapper
   thirdparty_boost_chrono

@@ -6,8 +6,12 @@ include(../../cmake/osquery_dirs.cmake)
 if (WIN32)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/WindowsEventsHistoryTest.cpp)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/AmcacheTablePluginTest.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/SyscacheTablePluginTest.cpp)
   list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/AmcacheTablePlugin.cpp)
-  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/WinReg.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/SyscacheTablePlugin.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/ORegKey.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/TypedValue.cpp)
+  list(APPEND lightgrep_wrapper_tests_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../raven-extension/win/win_utils.cpp)
 endif()
 
 set( lightgrep_wrapper_tests_SOURCES ${lightgrep_wrapper_tests_SOURCES} )
@@ -53,12 +57,14 @@ include_directories(
   ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/common
   ${OSQUERY_DIR}/libraries/cmake/source/icu/src/icu4c/source/i18n
   ${OSQUERY_DIR}/libraries/cmake/source/boost/src/libs/dll/include
+  ${OSQUERY_DIR}/libraries/cmake/source/sleuthkit/src
 )
 
 if (WIN32)
   include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${OSQUERY_OUTDIR}/.include
+	${3RDPARTY_DIR}/offreg/include
   )
 elseif (UNIX)
   include_directories(
@@ -146,6 +152,7 @@ if (WIN32)
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
     ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
+    ${3RDPARTY_DIR}/offreg/x64/Release/offreg_64.lib
     gflags_static
   )
   generate_app_project( lightgrep_wrapper_tests ${lightgrep_wrapper_tests_SOURCES} ${lightgrep_wrapper_tests_RES} )

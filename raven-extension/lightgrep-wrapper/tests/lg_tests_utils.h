@@ -15,9 +15,9 @@ using	Duration	= Clock::duration;
 using	PointInTime	= Clock::time_point;
 using	MemoryRegion= finder::MemoryRegion;
 
-inline MemoryRegion as_MemoryRegion(Data const& data_holder) {
-	return { &*data_holder.begin(), &*data_holder.begin() + data_holder.size() };
-}
+//inline MemoryRegion as_MemoryRegion(Data const& data_holder) {
+//	return { &*data_holder.begin(), &*data_holder.begin() + data_holder.size() };
+//}
 
 inline PointInTime	now() {
 	return PointInTime::clock::now();

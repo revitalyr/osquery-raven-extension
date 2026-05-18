@@ -14,14 +14,33 @@
 
 #include "base_types.h"
 
-namespace raven {
+#include <sstream>
+
+struct StreamFormat {
+    std::stringstream m_stream;
+
+    template<class T>
+    StreamFormat& operator<< (const T& arg) {
+        m_stream << arg;
+        return *this;
+    }
+
+    operator std::string() const {
+        return m_stream.str();
+    }
+};
+
+namespace raven_ns {
     CRegKey     load_hive           (FilePath const   & path, AnsiString const & key = "");
     AnsiString  error_2_string      (AnsiString const& title, DWORD last_error);
     AnsiString  status_2_string     (AnsiString const& title, long status);
     void        throw_last_error    (AnsiString const& title);
     WideString  ansi_2_wide         (AnsiString const & s);
     AnsiString  wide_2_ansi         (WideString const & s);
-    void        copy_protected_file (FilePath const& src, FilePath const& dst);
+    void        adjust_permissions  ();
+    bool        copy_protected_file (FilePath const& src, FilePath const& dst);
+    bool        tsk_copy_file       (FilePath const& src, FilePath const& dst);
+    FilePath    make_hive_temp_copy (FilePath const& hive_path, FilePath const& target);
 
     template <typename A>
     inline typename std::enable_if <std::is_array<A>::value, DWORD>::type

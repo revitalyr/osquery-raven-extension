@@ -359,7 +359,7 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	Rows result;
 	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path.string() + "' and keyword='" + key_file.string() + "';" };
 	//std::cout << sql << std::endl;
-	osquery::Status	st{ _osq_client->query(sql, result) };
+	osquery::Status	st{ osq_client().query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//std::cout << to_string(result) << std::endl;
@@ -392,7 +392,7 @@ TEST_F(LightgrepHostTest, SimpleSearch) {
 	Rows result;
 	AnsiString sql{ make_sql({FLD_FILENAME, FLD_OFFSET, FLD_CONTEXT}, {keyword}, dev_path) };
 	//std::cout << sql << std::endl;
-	osquery::Status	st{ _osq_client->query(sql, result) };
+	osquery::Status	st{ osq_client().query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//std::cout << to_string(result) << std::endl;
@@ -438,7 +438,7 @@ TEST_F(LightgrepHostTest, SimpleSearchUsingKeywordFile) {
 	Rows result;
 	AnsiString sql{ "select fn,offset,context from lightgrep_host where file='" + dev_path + "' and keyword='" + key_file.string() +"';" };
 	//std::cout << sql << std::endl;
-	osquery::Status	st{ _osq_client->query(sql, result) };
+	osquery::Status	st{ osq_client().query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	//std::cout << to_string(result) << std::endl;

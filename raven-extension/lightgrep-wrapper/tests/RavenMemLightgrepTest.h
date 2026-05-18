@@ -8,6 +8,7 @@
 #include <osquery/extensions/interface.h>
 
 #include "LightGrepTest.h"
+#include "OsQueryClient.h"
 #include "base_types.h"
 #include "TempFiles.h"
 
@@ -21,17 +22,12 @@ enum class Where {
 
 struct RavenMemLightgrepTest 
 	: public LightGrepTest
+	, public raven_ns::OsQueryClient
 {
 	using           Pointers	= std::set<void const*>;
-	using			CmdStream	= bp::opstream;
-	using			OutStream	= bp::ipstream;
-	using			ClientOSQPtr= std::unique_ptr<osquery::ExtensionManagerClient>;
 	enum class		CheckDiff	{ Yes, No };
 
-	bp::child		_osqueryi;
 	bp::child		_memkeeper;
-	CmdStream		_osq_cmd;
-	ClientOSQPtr	_osq_client;
 	FilePath		_memkeeper_path;
 	
 					RavenMemLightgrepTest();

@@ -9,8 +9,8 @@
 #define MAX_VALUE_NAME 16383	// Maximum length for Registry value name
 #define MAX_DATA 1024000		// Maximum length for Registry value data
 
-using   raven::error_2_string;
-using   raven::wide_2_ansi;
+using   raven_ns::error_2_string;
+using   raven_ns::wide_2_ansi;
 
 ORegKey::ORegKey(FilePath const& path) {
     if (DWORD status = OROpenHive(path.c_str(), &_orhkey) != ERROR_SUCCESS) {
@@ -42,7 +42,7 @@ void ORegKey::load_query_info() {
 
 WideString  ORegKey::get_sub_name(DWORD sub_no) const {
     WCHAR       buf[MAX_KEY_NAME];
-    DWORD       buf_len = raven::array_size(buf) - 1;
+    DWORD       buf_len = raven_ns::array_size(buf) - 1;
 
     if (auto status = OREnumKey(_orhkey, sub_no, buf, &buf_len, NULL, NULL, NULL) != ERROR_SUCCESS) {
         throw std::runtime_error(error_2_string("OREnumKey", status));

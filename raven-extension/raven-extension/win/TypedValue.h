@@ -7,7 +7,7 @@ struct TypedValue {
     using           Buffer = std::vector<BYTE>;
 
     Buffer          _value;
-    DWORD	          _type{ 0 };
+    DWORD	        _type{ 0 };
 
                     TypedValue() = default;
                     TypedValue(DWORD type, DWORD size);

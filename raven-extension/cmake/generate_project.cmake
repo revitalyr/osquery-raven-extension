@@ -22,6 +22,7 @@ function( generate_project ARG_TARGET)
   set( _raven_bin_dir       ${RAVEN_BIN_DIR} )
   set( _3rdparty_dir        ${3RDPARTY_DIR} )
   set( _osquery_dir         ${OSQUERY_DIR} )
+  set( _delay_load_dlls     ${DELAY_LOAD_DLLS} )
 
   # cmake's COMPILE_DEFINITIONS
   get_property(compile_dirs DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY COMPILE_DEFINITIONS)

@@ -6,13 +6,13 @@
 #define WIN32_LEAN_AND_MEAN
 #endif // !WIN32_LEAN_AND_MEAN
 
-#include "WinReg.hpp"
-
 #include <string>
 #include <vector>
+#include <atlbase.h>
 #include <osquery/tables.h>
 
 #include "base_types.h"
+#include "TempFiles.h"
 
 namespace osquery::tables {
     class AmcacheTablePlugin 
@@ -20,8 +20,9 @@ namespace osquery::tables {
     {
     private:
         AnsiString              _hive;
-        winreg::RegKey          _reg_key;
+        CRegKey                 _reg_key;
         osquery::TableColumns   _columns;
+        TempDir::Ptr            _temp_dir;
     protected:
         void                    add_column(WideString const& name, DWORD reg_type);
         osquery::TableColumns   columns() const override;

@@ -32,7 +32,6 @@ namespace {
 	char const	MEMKEEPER_SHELL[]		{ "memkeeper" };
 	FilePath	BIN_PATH				{ boost::dll::program_location().parent_path().string() };
 	char const	MEMKEEPER_BINARY[]		{ "memkeeper" };
-	char const	LGM_EXTENSION_BINARY[]	{ "lightgrep_mem_extension" };
 	char const	LGM_EXTENSION_LOG[]		{ "lightgrep_mem_extension.log" };
 #ifdef _WIN32
     AnsiString	PIPE_PATH				{ R"(\\.\pipe\shell.em)" };
@@ -43,29 +42,6 @@ namespace {
 	TimeSpan	START_EXTENSION_TIMEOUT	{ Seconds(10) };
 	TimeSpan	STOP_EXTENSION_TIMEOUT	{ Seconds(10) };
 	TimeSpan	LOG_EXTENSION_TIMEOUT	{ Seconds(10) };
-
-	bool is_elevated() {
-#ifdef _WIN32
-		using				HandleRef	= std::remove_pointer<HANDLE>::type;
-		using				SafeHandle	= std::unique_ptr<HandleRef, void(*)(HandleRef*)>;
-		bool				yes{ false };
-		HANDLE				h;
-
-		if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &h)) {
-			SafeHandle		h_guard{ h, [](HANDLE h) {if (h) CloseHandle(h); } };
-			TOKEN_ELEVATION elevation{ sizeof(TOKEN_ELEVATION) };
-			DWORD			ret_size;
-
-			if (GetTokenInformation(h, TokenElevation, &elevation, sizeof(elevation), &ret_size)) {
-				yes = (elevation.TokenIsElevated != 0);
-			}
-		}
-
-		return yes;
-#else
-        return true;
-#endif
-	}
 }
 
 AnsiString	RavenMemLightgrepTest::make_sql(AnsiStringArray const& patterns, AnsiStringArray const& encodings, Where expr) {
@@ -142,7 +118,7 @@ void RavenMemLightgrepTest::query(AnsiString const& orig_sql, Pointers const& kn
 	try {
 		TearDownGuard	teardown_guard(*this);
 		AnsiString		sql(orig_sql.substr(0, orig_sql.length() - 1) + ';');
-		osquery::Status	st{ _osq_client->query(sql, *result) };
+		osquery::Status	st{ osq_client().query(sql, *result) };
 
 		LOG(INFO) << sql;
 		ASSERT_TRUE(st.ok()) << st.getMessage();
@@ -186,46 +162,12 @@ void RavenMemLightgrepTest::SetUp() {
 	
 	LightGrepTest::SetUp();
 	ASSERT_FALSE(HasFatalFailure());
+	OsQueryClient::SetUp();
 
-	using			PATH = std::vector<FilePath>;
-	AnsiString		line;
-	auto		  & report_pipe{ TestEnv::instance->_report_pipe };
-	PATH			path{ BIN_PATH };
-	FilePath		shell_path{ bp::search_path(OSQUERY_SHELL) };
-	FilePath		extension_path{ bp::search_path(LGM_EXTENSION_BINARY, path) };
+	std::vector<FilePath>	path{ BIN_PATH };
 
 	_memkeeper_path =bp::search_path(MEMKEEPER_SHELL, path);
-	ASSERT_TRUE(is_elevated());
-	ASSERT_FALSE(shell_path.empty()) << "Could not find path to '" << OSQUERY_SHELL << "'";
 	ASSERT_FALSE(_memkeeper_path.empty()) << "Could not find path to '" << MEMKEEPER_SHELL << "'";
-	ASSERT_FALSE(extension_path.empty()) << "Could not find path to '" << LGM_EXTENSION_BINARY << "' relative to '" << BIN_PATH.string() << "'";
-
-	_osqueryi = bp::child(	  shell_path
-							, bp::args += {	  "--allow_unsafe"
-											, "--verbose"
-											, "--disable_extensions=false"
-											, "--extensions_socket", PIPE_PATH
-											, "--extension", extension_path.string()
-										  }
-							, bp::std_in < _osq_cmd
-							, bp::std_out > stdout
-							, bp::std_err > stderr
-						 );
-
-	ASSERT_TRUE(_osqueryi.running());
-
-	ASSERT_TRUE(report_pipe.wait(START_EXTENSION_TIMEOUT) && report_pipe.pop_front(line, false))
-		<< "no messages within " << raven_utils_ns::to_string(START_EXTENSION_TIMEOUT);
-	ASSERT_EQ(line, "lightgrep_mem_extension started");
-
-#ifdef _WIN32
-	for (auto limit{ SystemClock::now() + START_EXTENSION_TIMEOUT }; SystemClock::now() < limit; std::this_thread::yield())
-		if (WaitNamedPipe(PIPE_PATH.c_str(), static_cast<DWORD>((1ms).count())))
-			break;
-#else
-    sleep(1);
-#endif
-	_osq_client = ClientOSQPtr(new ClientOSQPtr::element_type(PIPE_PATH));
 }
 
 void RavenMemLightgrepTest::TearDown() {
@@ -233,18 +175,8 @@ void RavenMemLightgrepTest::TearDown() {
 		_memkeeper.terminate();
 	}
 
-	_osq_client.reset();
-	_osq_cmd << ".exit" << std::endl;
-	_osq_cmd.pipe().close();
-	
 	LightGrepTest::TearDown();
-
-	if (!_osqueryi.wait_for(std::chrono::seconds(boost::chrono::duration_cast<boost::chrono::seconds>(STOP_EXTENSION_TIMEOUT).count()))) {
-		_osqueryi.terminate();
-		LOG(ERROR)<< "exceeded STOP_EXTENSION_TIMEOUT " << raven_utils_ns::to_string(STOP_EXTENSION_TIMEOUT);
-	}
-
-	EXPECT_EQ(_osqueryi.exit_code(), 0);
+	OsQueryClient::TearDown();
 }
 
 void RavenMemLightgrepTest::start_memkeeper(AnsiStringArray const& str_patterns, AnsiStringArray const& encodings, PatternKind kind, CaseSensitive case_sens,
@@ -318,7 +250,7 @@ TEST_F(RavenMemLightgrepTest, SimpleSearch) {
 TEST_F(RavenMemLightgrepTest, ReportBadSyntaxSQL) {
 	AnsiString		sql{ "SELECT * FROM lightgrep_mem WHERE just garbage;" };
 	Rows			result;
-	osquery::Status	st{ _osq_client->query(sql, result) };
+	osquery::Status	st{ osq_client().query(sql, result) };
 
 	ASSERT_FALSE(st.ok());
 	ASSERT_EQ("near \"garbage\": syntax error", st.getMessage());
@@ -329,7 +261,7 @@ void RavenMemLightgrepTest::compare_qh(FilePath const& f, std::string qh) {
 	AnsiString		sql{ "select qh from quick_hash where path='" + f.string() + "';" };
 
 	LOG(INFO) << sql;
-	osquery::Status	st{ _osq_client->query(sql, result) };
+	osquery::Status	st{ osq_client().query(sql, result) };
 
 	ASSERT_TRUE(st.ok()) << st.getMessage();
 	LOG(INFO) << to_string(result);
@@ -412,7 +344,7 @@ TEST_F(RavenMemLightgrepTest, QuickHashPredefined) {
 		// hash dir
 		Rows			result;
 		AnsiString		sql{ "select qh from quick_hash where directory='" + temp_dir->path().string() + "';" };
-		osquery::Status	st{ _osq_client->query(sql, result) };
+		osquery::Status	st{ osq_client().query(sql, result) };
 		ASSERT_TRUE(st.ok()) << st.getMessage();
 
 		std::set<std::string> qhs = {
@@ -448,12 +380,12 @@ TEST_F(RavenMemLightgrepTest, KeywordsFileSimple) {
 
 	LOG(INFO) << sql1;
 	Rows result1;
-	osquery::Status	st1{ _osq_client->query(sql1, result1) };
+	osquery::Status	st1{ osq_client().query(sql1, result1) };
 	ASSERT_TRUE(st1.ok()) << st1.getMessage();
 
 	LOG(INFO) << sql2;
 	Rows result2;
-	osquery::Status	st2{ _osq_client->query(sql2, result2) };
+	osquery::Status	st2{ osq_client().query(sql2, result2) };
 	ASSERT_TRUE(st2.ok()) << st2.getMessage();
 
 	ASSERT_TRUE(result1 == result2) << to_string(result1) << std::endl << "expected: " << to_string(result2);
@@ -478,12 +410,12 @@ TEST_F(RavenMemLightgrepTest, KeywordsFileFull) {
 
 	LOG(INFO) << sql1;
 	Rows result1;
-	osquery::Status	st1{ _osq_client->query(sql1, result1) };
+	osquery::Status	st1{ osq_client().query(sql1, result1) };
 	ASSERT_TRUE(st1.ok()) << st1.getMessage();
 
 	LOG(INFO) << sql2;
 	Rows result2;
-	osquery::Status	st2{ _osq_client->query(sql2, result2) };
+	osquery::Status	st2{ osq_client().query(sql2, result2) };
 	ASSERT_TRUE(st2.ok()) << st2.getMessage();
 
 	for (auto i = result1.begin(), j = result2.begin(); i != result1.end() && j != result2.end(); i++, j++) {

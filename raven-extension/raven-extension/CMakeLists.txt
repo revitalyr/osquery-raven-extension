@@ -7,7 +7,10 @@ if (WIN32)
   list(APPEND extension_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/win/ram_dump_win.cpp
                                 ${CMAKE_CURRENT_SOURCE_DIR}/win/windows_events_history.cpp
                                 ${CMAKE_CURRENT_SOURCE_DIR}/win/AmcacheTablePlugin.cpp
-                                ${CMAKE_CURRENT_SOURCE_DIR}/win/WinReg.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/SyscacheTablePlugin.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/ORegKey.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/TypedValue.cpp
+                                ${CMAKE_CURRENT_SOURCE_DIR}/win/win_utils.cpp
   )
 
   link_directories(
@@ -59,6 +62,7 @@ if (WIN32)
   include_directories(
     win
     ${OSQUERY_OUTDIR}/.include
+	${3RDPARTY_DIR}/offreg/include
   )
 elseif (UNIX)
   include_directories(
@@ -121,7 +125,7 @@ target_link_libraries( lightgrep_mem_extension
 
 if (WIN32)
   ENABLE_LANGUAGE(RC)
-  target_link_options(lightgrep_mem_extension PRIVATE /ignore:4099)
+  set(DELAY_LOAD_DLLS "offreg.dll")
 
   add_compile_definitions(
     DUMP_PROCESS_NAME="memkeeper.exe"
@@ -135,7 +139,9 @@ if (WIN32)
     ${3RDPARTY_DIR}/bulk_extractor/pthreads/x64/Release/pthread.lib
     ${3RDPARTY_DIR}/bulk_extractor/libtre/x64/Release/libtre_lib.lib
     ${3RDPARTY_DIR}/bulk_extractor/zlib/zlib/contrib/vstudio/vc14/x64/ZlibStatRelease/zlibstat.lib
+    ${3RDPARTY_DIR}/offreg/x64/Release/offreg_64.lib
     gflags_static
+    delayimp
   )
 
   generate_app_project( lightgrep_mem_extension ${extension_SOURCES} ${extension_RES} )

@@ -5,14 +5,15 @@
 #include <boost/process.hpp>
 #include <osquery/extensions/interface.h>
 
-#include "RavenMemLightgrepTest.h"
+#include "OsQueryClient.h"
 #include "base_types.h"
 #include "TempFiles.h"
 
 namespace bp = boost::process;
 
 struct WindowsEventsHistoryTest 
-	: public RavenMemLightgrepTest
+	: public ::testing::Test
+	, public raven_ns::OsQueryClient
 {
 	using			ClientOSQPtr= std::unique_ptr<osquery::ExtensionManagerClient>;
 	using			CmdStream = bp::opstream;

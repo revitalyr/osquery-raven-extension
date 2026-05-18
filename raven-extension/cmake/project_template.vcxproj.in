@@ -48,6 +48,7 @@
         @_library@;
         %(AdditionalDependencies)
       </AdditionalDependencies>
+      <DelayLoadDLLs>@_delay_load_dlls@</DelayLoadDLLs>
     </Link>
     <ResourceCompile>
       <PreprocessorDefinitions>

@@ -17,10 +17,10 @@ std::string GetLastErrorMessage()
 {
 	DWORD errCode = GetLastError();
 	char buffer[MAX_PATH + 1];
-	TCHAR* err = NULL;
+	CHAR* err = NULL;
 	if (!FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM,
 		NULL, errCode, MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US),
-		(LPTSTR)&err, 0, NULL))
+		(LPSTR)&err, 0, NULL))
 	{
 		return "";
 	}
@@ -225,7 +225,7 @@ std::string GetProcessName(DWORD processID)
 		HMODULE hMod;
 		DWORD cbNeeded;
 		if (EnumProcessModules(hProcess, &hMod, sizeof(hMod), &cbNeeded)) {
-			GetModuleBaseName(hProcess, hMod, szProcessName, sizeof(szProcessName) / sizeof(TCHAR));
+			GetModuleBaseNameA(hProcess, hMod, szProcessName, sizeof(szProcessName));
 		}
 	}
 	return szProcessName;
@@ -340,7 +340,7 @@ void PrepareKernelPathToUserPath() {
 		do {
 			*szDrive = *p;
 
-			if (QueryDosDevice(szDrive, szName, MAX_PATH)) {
+			if (QueryDosDeviceA(szDrive, szName, MAX_PATH)) {
 				g_pathKernel2User.push_back(
 					std::make_pair(std::string(szName), szDrive));
 			}
@@ -561,7 +561,7 @@ void DumpProcessMemory2(PROCESSENTRY32 const& pe32, memcb2_t const& f)
 
 		MEMORY_BASIC_INFORMATION info;
 		virtual_info vi;
-		vi.process_name = pe32.szExeFile;
+		vi.process_name = FROM_TCHAR(pe32.szExeFile);
 		vi.pid = pe32.th32ProcessID;
 
 		if (kNtQueryInformationProcess == nullptr) {
@@ -658,7 +658,7 @@ bool DumpProcessToCallback2(std::string const& process_name, memcb2_t const& f)
 	do {
 		if (pe32.th32ProcessID > 4 /* skip System processes */ &&
 			pe32.th32ProcessID != GetCurrentProcessId() &&
-			(process_name.empty() || stricmp(process_name.c_str(), pe32.szExeFile) == 0))
+			(process_name.empty() || _tcsicmp(TO_TCHAR(process_name.c_str()), pe32.szExeFile) == 0))
 		{
 			//auto modules = GetProcessModules(pe32.th32ProcessID);
 			boost::asio::post(pool, [pe32, f] {

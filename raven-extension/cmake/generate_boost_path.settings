@@ -5,7 +5,7 @@
       static_assert;detail;io;container_hash;smart_ptr;function;integer;type_index;bind;algorithm;range;concept_check;
       utility;iostreams;move;chrono;ratio;property_tree;optional;any;multi_index;serialization;tuple;foreach;coroutine2;
       thread;date_time;exception;context;locale;variant;asio;lexical_cast;array;container;math;dll;fusion;format;
-      interprocess;unordered;intrusive;regex;process;
+      interprocess;unordered;intrusive;regex;process;spirit;
     </BOOST_INCS>
   </PropertyGroup>
 

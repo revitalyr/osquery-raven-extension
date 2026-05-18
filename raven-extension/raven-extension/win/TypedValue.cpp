@@ -23,7 +23,7 @@ WideString TypedValue::str_value() const {
         case REG_EXPAND_SZ: {
             const auto  casted = reinterpret_cast<wchar_t const*>(_value.data());
             WCHAR       buffer[32000];
-            ExpandEnvironmentStringsW(casted, buffer, raven::array_size(buffer) / sizeof(TCHAR));
+            ExpandEnvironmentStringsW(casted, buffer, raven_ns::array_size(buffer) / sizeof(TCHAR));
             conv << buffer;
             break;
         }

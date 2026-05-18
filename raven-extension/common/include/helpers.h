@@ -16,6 +16,14 @@
 
 #include "base_types.h"
 
+#ifdef _UNICODE
+#	define	TO_TCHAR( s )	string_utils::to_unicode(s).c_str()
+#	define	FROM_TCHAR( s )	string_utils::from_unicode(s)
+#else
+#	define	TO_TCHAR( s )	s
+#	define	FROM_TCHAR( s )	s
+#endif
+
 namespace string_utils
 {
 	WideString		to_unicode			(const AnsiString &str_);

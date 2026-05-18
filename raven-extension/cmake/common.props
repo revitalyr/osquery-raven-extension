@@ -58,6 +58,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
       <SubSystem>Console</SubSystem>
+      <DelayLoadDLLs>$(DELAY_LOAD_DLLS)</DelayLoadDLLs>
     </Link>
     <ResourceCompile>
       <PreprocessorDefinitions>$(DEFINES);CMAKE_INTDIR=\"$(Configuration)\";%(PreprocessorDefinitions)</PreprocessorDefinitions>

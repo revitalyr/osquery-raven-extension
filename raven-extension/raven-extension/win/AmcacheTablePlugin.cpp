@@ -1,59 +1,20 @@
 //AmcacheTablePlugin.cpp
 #include "stdafx.h"
 #include "AmcacheTablePlugin.h"
-#include "helpers.h"
 
-#include <winternl.h>
-
-#include <boost/dll/import.hpp>
 #include <boost/process.hpp>
 #include <boost/algorithm/string.hpp>
 
 #include <osquery/sql/dynamic_table_row.h>
-#include <osquery/registry_factory.h>
 #include <glog/logging.h>
 
+#include "TypedValue.h"
+#include "win_utils.h"
+#include "helpers.h"
+
+using namespace raven_ns;
+
 namespace {
-    // https://github.com/processhacker/processhacker/blob/master/phnt/include/ntregapi.h
-    NTSYSCALLAPI
-    NTSTATUS(NTAPI NtLoadKeyEx) (
-        _In_ POBJECT_ATTRIBUTES TargetKey,
-        _In_ POBJECT_ATTRIBUTES SourceFile,
-        /*_In_*/ ULONG          Flags,
-        _In_opt_ HANDLE         TrustClassKey,
-        _In_opt_ HANDLE         Event,
-        _In_opt_ ACCESS_MASK    DesiredAccess,
-        _Out_opt_ PHANDLE       RootHandle,
-        _Out_opt_ PIO_STATUS_BLOCK IoStatus
-    );
-
-    #define init_unicode_string(us_ptr, wide_str) { (us_ptr)->Length = \
-                                                    (us_ptr)->MaximumLength = USHORT(wide_str.length() * sizeof(wchar_t));  \
-                                                    (us_ptr)->Buffer = PWSTR(wide_str.c_str()); }
-    struct ObjectAttributes {
-        OBJECT_ATTRIBUTES   _oa;
-        UNICODE_STRING      _us;
-        WideString          _data;
-
-        ObjectAttributes(WideString const& data)
-            : _data{ data }
-        {
-            init_unicode_string(&_us, _data);
-            InitializeObjectAttributes(&_oa, &_us, OBJ_CASE_INSENSITIVE, 0, 0);
-        }
-    };
-
-    enum class LoadKeyFlags
-    {
-        None            = 0,
-        AppKey          = 0x10,
-        Exclusive       = 0x20,
-        Unknown800      = 0x800,
-        ReadOnly        = 0x2000,
-    };
-
-    using       NtLoadKeyEx_t = decltype(NtLoadKeyEx);
-    using       boost::dll::load_mode::search_system_folders;
     using       string_utils::to_unicode;
     using       string_utils::from_unicode;
 
@@ -67,70 +28,34 @@ namespace {
         return def_val;
     }
 
-    inline AnsiString   get_value(winreg::RegKey const& key, std::pair<std::wstring, DWORD> const & val_def) {
-        switch (val_def.second) {
-            case REG_SZ: [[fallthrough]];
-            case REG_EXPAND_SZ:             return from_unicode(key.GetStringValue(val_def.first));
-            case REG_DWORD_LITTLE_ENDIAN:   return std::to_string(key.GetDwordValue(val_def.first));
-            case REG_QWORD:                 return std::to_string(key.GetQwordValue(val_def.first));
+    inline AnsiString   get_value(CRegKey const & ckey, std::pair<std::wstring, DWORD> const & val_def) {
+        CRegKey       & key{ const_cast<CRegKey&>(ckey) };
+        ULONG           size{ 0 };
+
+        if (auto err = key.QueryValue(val_def.first.c_str(), nullptr, nullptr, &size) == ERROR_SUCCESS) {
+            TypedValue  tv{ val_def.second, size + 1 };
+
+            if (auto err = key.QueryValue(val_def.first.c_str(), nullptr, tv._value.data(), &size) == ERROR_SUCCESS) {
+                WideString  value{ tv._type == REG_BINARY ? tv.decode_16LE() : tv.str_value() };
+
+                return from_unicode(value);
+            }
+            else
+                throw std::runtime_error(error_2_string("QueryValue get value", err));
         }
-
-        return "???Type=" + std::to_string(val_def.second);
+        else
+            throw std::runtime_error(error_2_string("QueryValue get size", err));
     }
 
-    template <typename A>
-    inline typename std::enable_if <std::is_array<A>::value, DWORD>::type
-        array_size(const A&) {
-        return std::extent<A>::value;
+    CRegKey   open_key(CRegKey const &parent, WideString const& key_name, AnsiString const& err_title) {
+        HKEY    hKey = NULL;
+
+      if(auto err = RegOpenKeyExW(parent, key_name.c_str(), 0, KEY_READ, &hKey);
+              err != ERROR_SUCCESS)
+            throw std::runtime_error(error_2_string(err_title + from_unicode(key_name), err));
+
+      return CRegKey(hKey);
     }
-
-    AnsiString  status_2_string(AnsiString const& title, long err) {
-        AnsiString  result;
-        DWORD       dwLangId{ MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL) };
-        LPSTR       szMessage = NULL;
-        char        buf[1024] = { 0 };
-
-        snprintf(buf, array_size(buf) - 1, "error 0x%08X (%ld): ", err, err);
-        result = title + ": " + buf;
-
-        if ( FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_FROM_HMODULE,
-                            LoadLibrary("NTDLL.DLL"), err, dwLangId, (LPSTR)&szMessage, 0, nullptr) > 0) {
-            AnsiString  s = szMessage;
-            LocalFree(szMessage);
-            result += s;
-        }
-
-        return result;
-    }
-
-    NTSTATUS    RegLoadKeyEx(HKEY               * h_key,
-                             AnsiString const   & key,
-                             FilePath const     & path) {
-        auto                NtLoadKeyEx = boost::dll::import<NtLoadKeyEx_t>("ntdll.dll", "NtLoadKeyEx", search_system_folders);
-        HANDLE              keyHandle;
-        IO_STATUS_BLOCK     iosb;
-        ObjectAttributes    target_key(LR"(\Registry\A\)" + to_unicode(key));
-        ObjectAttributes    source_file(LR"(\??\)" + path.wstring());
-        ULONG               flags =   static_cast<ULONG>(LoadKeyFlags::AppKey)
-                                    | static_cast<ULONG>(LoadKeyFlags::ReadOnly);
-        ACCESS_MASK         desired_access =  FILE_READ_DATA
-                                            | GENERIC_READ
-                                            | KEY_QUERY_VALUE
-                                            | KEY_ENUMERATE_SUB_KEYS
-                                            | KEY_READ;
-        auto                status = NtLoadKeyEx(   &target_key._oa,    //TargetKey
-                                                    &source_file._oa,   //SourceFile
-                                                    flags,              //Flags
-                                                    nullptr,            //TrustClassKey
-                                                    nullptr,            //Event
-                                                    desired_access,     //DesiredAccess
-                                                    &keyHandle,         //RootHandle
-                                                    &iosb);             //IoStatus
-        *h_key = static_cast<HKEY>(keyHandle);
-
-        return status;
-    }
-
 }
 
 namespace osquery {
@@ -165,6 +90,66 @@ namespace osquery {
     }
 
     namespace tables {
+        void enum_values(CRegKey const& key, WideString const & key_name, 
+                        std::function<void (WideString const & valueName, DWORD valueType)> functor) {
+            DWORD       valueCount = 0;
+            DWORD       maxValueNameLen = 0;
+
+            if (auto err = ::RegQueryInfoKeyW(key, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 
+                                                &valueCount, &maxValueNameLen,
+                                                nullptr, nullptr, nullptr);
+                     err != ERROR_SUCCESS)
+                throw std::runtime_error(status_2_string("RegQueryInfoKeyW " + from_unicode(key_name), err));
+
+                if (valueCount > 0) {
+                    auto nameBuffer = std::make_unique<wchar_t[]>(++maxValueNameLen);
+
+                    for (DWORD index = 0; index < valueCount; index++) {
+                        DWORD   valueNameLen = maxValueNameLen;
+                        DWORD   valueType = 0;
+
+                        if(auto err = ::RegEnumValueW(key, index, nameBuffer.get(), &valueNameLen, nullptr, &valueType, nullptr, nullptr); 
+                                err != ERROR_SUCCESS)
+                            throw std::runtime_error(status_2_string(
+                                                            StreamFormat() << "RegEnumValueW " << from_unicode(key_name) << " at " << index, err));
+
+                        functor(WideString(nameBuffer.get(), valueNameLen), valueType);
+                    }
+                }
+        }
+
+        enum class ESubKeys {All, First};
+        void enum_sub_keys(CRegKey const& key, WideString const & key_name, ESubKeys mode,
+                            std::function<void (CRegKey const& subkey, WideString const & subkey_name)> functor) {
+            DWORD       subKeyCount{ 0 };
+            DWORD       maxSubKeyNameLen{ 0 };
+
+            if(auto err = RegQueryInfoKeyW(key, nullptr, nullptr, nullptr,
+                                              &subKeyCount, &maxSubKeyNameLen,
+                                              nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+                    err != ERROR_SUCCESS)
+                throw std::runtime_error(status_2_string("RegQueryInfoKeyW " + from_unicode(key_name), err));
+
+            if (subKeyCount > 0) {
+                auto    nameBuffer = std::make_unique<wchar_t[]>(++maxSubKeyNameLen);
+
+                for (DWORD index = 0; index < subKeyCount; index++) {
+                    DWORD       subKeyNameLen = maxSubKeyNameLen;
+
+                    if(auto err = RegEnumKeyExW(key, index, nameBuffer.get(), &subKeyNameLen, nullptr, nullptr, nullptr, nullptr);
+                            err != ERROR_SUCCESS)
+                        throw std::runtime_error(status_2_string("RegEnumKeyExW " + from_unicode(key_name), err));
+
+                    WideString  subkey_name{ nameBuffer.get(), subKeyNameLen };
+                    CRegKey     subkey(open_key(key, subkey_name, "enum_sub_keys: Open "));
+
+                    functor(subkey, subkey_name);
+
+                    if (mode == ESubKeys::First)
+                        break;
+                }
+            }
+        }
 
         AmcacheTablePlugin::AmcacheTablePlugin(AnsiString const& table_name, AnsiString const& hive) 
             : _hive{ hive }
@@ -175,65 +160,36 @@ namespace osquery {
 
         Status AmcacheTablePlugin::setUp() {
             DLOG(INFO) << "AmcacheTablePlugin::setUp: " << getName() << ", " << _hive;
-            FilePath    path { get_env("WINDIR", "C:\\WINDOWS") / R"(appcompat\Programs\Amcache.hve)" };
+            FilePath        path { get_env("WINDIR", "C:\\WINDOWS") / R"(appcompat\Programs\Amcache.hve)" };
+            AnsiString      key{ R"(\Registry\A\)" };
+
+            if (!_columns.empty())
+                return Status::success();
 
             try {
-                HKEY        h_key;
+                _reg_key.Attach(load_hive(path, key).Detach());
 
-                if (auto status = RegLoadKeyEx(&h_key, "", path)) {
-                    throw std::runtime_error(status_2_string("RegLoadKeyEx", status));
-                }
+                WideString  key_name{ L"Root\\" + to_unicode(_hive) };
+                CRegKey     key{ open_key(_reg_key, key_name, "setUp: Open ") };
 
-                _reg_key = winreg::RegKey(h_key);
+                enum_values(key, key_name, [this](WideString const& valueName, DWORD valueType) { 
+                                                    add_column(valueName, valueType); 
+                                                  });
+                enum_sub_keys(key, key_name, ESubKeys::First,
+                                    [this](CRegKey const& subkey, WideString const& subkey_name) {
+                                            enum_values(subkey, subkey_name, [this](WideString const& valueName, DWORD valueType) { 
+                                                add_column(valueName, valueType); 
+                                            });
+                                     });
 
-                WideString      key_name{ L"Root\\" + to_unicode(_hive) };
-                winreg::RegKey  key{ _reg_key.Get(), key_name };
-                DWORD           subKeyCount = 0;
-                DWORD           maxSubKeyNameLen = 0;
-                LONG            retCode = ::RegQueryInfoKeyW(key.Get(),
-                                                             nullptr,    // no user-defined class
-                                                             nullptr,    // no user-defined class size
-                                                             nullptr,    // reserved
-                                                             &subKeyCount,
-                                                             &maxSubKeyNameLen,
-                                                             nullptr,    // no subkey class length
-                                                             nullptr,    // no value count
-                                                             nullptr,    // no value name max length
-                                                             nullptr,    // no max value length
-                                                             nullptr,    // no security descriptor
-                                                             nullptr     // no last write time
-                );
-
-                if (retCode != ERROR_SUCCESS)
-                    throw winreg::RegException(retCode, "RegQueryInfoKeyW failed");
-
-                for (auto val : key.EnumValues())
-                    add_column(val.first, val.second);
-
-                if (subKeyCount > 0) {
-                    auto            nameBuffer = std::make_unique<wchar_t[]>(++maxSubKeyNameLen);
-                    DWORD           subKeyNameLen = maxSubKeyNameLen;
-
-                    retCode = ::RegEnumKeyExW(key.Get(), 0, nameBuffer.get(), &subKeyNameLen, nullptr, nullptr, nullptr, nullptr);
-                    if (retCode != ERROR_SUCCESS)
-                        throw winreg::RegException(retCode, "Cannot enumerate subkeys: RegEnumKeyExW failed.");
-
-                    WideString      subkey_name{ nameBuffer.get(), subKeyNameLen };
-                    winreg::RegKey  subkey(key.Get(), subkey_name);
-
-                    for (auto const& val : subkey.EnumValues())
-                        add_column(val.first, val.second);
-                }
-
-                if (!_columns.empty())
+                if (!_columns.empty()) {
                     add_column(L"KeyName", REG_SZ);
+                    if(_hive == "InventoryApplicationFile")
+                        add_column(L"IsOsComponent", REG_DWORD);
+                }
             }
             catch (std::exception const& ex) {
-                std::ostringstream  msg;
-
-                msg << typeid(ex).name() << ": " << ex.what() << " (path=" << path.string() << ")";
-                Status      result{ kStatusException, msg.str() };
-
+                Status      result{ kStatusException, StreamFormat() << typeid(ex).name() << ": " << ex.what() << " (path=" << path.string() << ")" };
                 LOG(ERROR) << "AmcacheTablePlugin::setUp: " << result.toString();
                 return result;
             }
@@ -262,29 +218,34 @@ namespace osquery {
         }
 
         TableRows AmcacheTablePlugin::generate(QueryContext& request) {
-            WideString      key_name{ L"Root\\" + to_unicode(_hive) };
-            winreg::RegKey  key{ _reg_key.Get(), key_name };
-            TableRows       results;
+            WideString    key_name{ L"Root\\" + to_unicode(_hive) };
+            CRegKey       key{ open_key(_reg_key, key_name, "generate: Open ") };
+            TableRows     results;
 
             //DLOG(INFO) << "AmcacheTablePlugin::generate: " << to_string(request);
 
             try {
-                for (auto const& subkey_name : key.EnumSubKeys()) {
-                    winreg::RegKey  subkey(key.Get(), subkey_name);
-                    auto            r = make_table_row();
+                enum_sub_keys(key, key_name, ESubKeys::All, 
+                                [this, &key, &key_name, &results]
+                                (CRegKey const& subkey, WideString const& subkey_name) {
+                    auto    row = make_table_row();
 
-                    for (auto const& val : key.EnumValues()) {
-                        r[from_unicode(val.first)] = get_value(key, val);
-                    }
+                    row["KeyName"] = from_unicode(subkey_name);
 
-                    r["KeyName"] = from_unicode(subkey_name);
+                    enum_values(key, key_name, 
+                                [this, &row, &key]
+                                (WideString const& valueName, DWORD valueType) { 
+                                    row[from_unicode(valueName)] = get_value(key, {valueName, valueType});
+                                });
 
-                    for (auto const& val : subkey.EnumValues()) {
-                        r[from_unicode(val.first)] = get_value(subkey, val);
-                    }
+                    enum_values(subkey, subkey_name, 
+                                [this, &row, &subkey]
+                                (WideString const& valueName, DWORD valueType) { 
+                                    row[from_unicode(valueName)] = get_value(subkey, {valueName, valueType});
+                                });
 
-                    results.push_back(std::move(r));
-                }
+                    results.push_back(std::move(row));
+               });
             }
             catch (std::exception const& ex) {
                 AnsiString  msg{ typeid(ex).name() };

@@ -3,17 +3,17 @@
 #include "SyscacheTablePlugin.h"
 
 #include <boost/locale.hpp>
-#include <boost/dll/import.hpp>
 
 #include <osquery/sql/dynamic_table_row.h>
 #include <osquery/registry_factory.h>
 #include <glog/logging.h>
 
+#define GetMessage(x,y,z,w) 1   //due ATL's RunMessageLoop()
 #include "win_utils.h"
+#include "res_extract.h"
 
 namespace {
     using namespace osquery;
-    using namespace raven;
     using Name = AnsiString;
     using Value = AnsiString;
     using Row = std::map<Name, Value>;
@@ -37,20 +37,38 @@ namespace {
         if (path.empty()) {
             path = get_field(request, FLD_DRIVE);
 
-            if (path.length() > 1)
-                path = path.substr(0, 1);
-            else
+            if (path.empty())
                 path = "C";
+            else if (path.length() > 1)
+                path = path.substr(0, 1);
 
             path = path + ":\\System Volume Information\\Syscache.hve";
         }
 
         return path;
     }
+
+    void load_offreg_dll() {
+        AnsiString const mod_name = "offreg.dll";
+		AnsiString const res_name = "offreg_dll";
+
+		if (!GetModuleHandleA(mod_name.c_str())) {
+            TempDir::Ptr    temp_dir = TempDir::create("", TempDir::Clean::No);
+			FilePath        oreg_bin_path = temp_dir->path() / mod_name;
+
+            if (!extract_lib(oreg_bin_path.string(), res_name))
+				throw std::runtime_error("cannot extract " + res_name + " from resource (not loaded)");
+
+			if (!LoadLibraryA(oreg_bin_path.string().c_str())) {
+				throw std::runtime_error("cannot load " + oreg_bin_path.string());
+			}
+            // lost handle, later delayimp will use this dll
+		}
+    }
 }
 
 namespace osquery {
-    using namespace raven;
+    using namespace raven_ns;
 
     inline AnsiString to_string(QueryContext const& request) {
         AnsiString      result;
@@ -116,20 +134,38 @@ namespace osquery {
             DLOG(INFO) << "SyscacheTablePlugin::generate: " << to_string(context);
 
             try {
-                prepare(context);
+				AnsiString              path = extract_syscache_path(context);
+                AnsiString              drive(1, path[0]);
+				AnsiString              row_count = get_field(context, FLD_ROW_COUNT);
 
-                RowGenerator::pull_type     generator(std::bind(&SyscacheTablePlugin::generator,
-                                                      this,
-                                                      std::placeholders::_1,
-                                                      std::move(context)));
-                if (!generator) {
-                    return results;
-                }
+                TempDir::Ptr            temp_dir = TempDir::create("syscache_temp");
+				TempFile::Ptr           syscache_temp = temp_dir->get_file("Syscache", "hve");
+				ORegTable::Ptr          or_table;
 
-                while (generator) {
-                    results.push_back(generator.get());
-                    generator();
-                }
+                load_offreg_dll();
+
+				FilePath target = make_syscache_temp(path, syscache_temp->path());
+				or_table = std::make_shared<ORegTable>("ObjectTable", std::make_shared<ORegKey>(target));
+
+				size_t      N{ row_count.empty() ? or_table->row_count() : std::atol(row_count.c_str()) };
+
+				for (size_t row_no{ 0 }; row_no < N; ++row_no) {
+					Row         or_row;
+					auto        r = make_table_row();
+
+					or_table->get_row(row_no, or_row);
+
+					for (auto nv : or_row) {
+						r[nv.first] = nv.second;
+					}
+
+					r[FLD_DRIVE] = drive;
+					r[FLD_PATH] = path;
+					r[FLD_ROW_COUNT] = row_count;
+
+					results.push_back(std::move(r));
+				}
+
             }
             catch (std::exception const& ex) {
                 AnsiString  msg{ typeid(ex).name() };
@@ -140,61 +176,8 @@ namespace osquery {
             return results;
         }
 
-        void SyscacheTablePlugin::generator(RowYield& yield, QueryContext& context) {
-            if (!_or_table)
-                prepare(context);
-
-            size_t      N{ _row_count.empty() ? _or_table->row_count() : std::atol(_row_count.c_str()) };
-
-            for (size_t row_no{ 0 }; row_no < N; ++row_no) {
-                Row         or_row;
-                auto        r = make_table_row();
-
-                _or_table->get_row(row_no, or_row);
-
-                for (auto nv : or_row) {
-                    r[nv.first] = nv.second;
-                }
-
-                r[FLD_DRIVE] = _drive;
-                r[FLD_PATH] = _path;
-                r[FLD_ROW_COUNT] = _row_count;
-
-                yield(std::move(r));
-            }
-        }
-
-        bool SyscacheTablePlugin::usesGenerator() const {
-            return false;
-        }
-
-        void SyscacheTablePlugin::prepare(QueryContext& context) {
-            _path = extract_syscache_path(context);
-            _drive = _path[0];
-            _row_count = get_field(context, FLD_ROW_COUNT);
-
-#ifndef DEVELOPMENT
-            _temp_dir = TempDir::create("syscache_temp");
-            _syscache_temp = _temp_dir->get_file("Syscache", "hve");
-
-            FilePath    target{ make_syscache_temp(_path, _syscache_temp->path()) };
-#else
-            FilePath    target{ "C:\\TEMP\\Syscache.hve" };
-#endif // !DEVELOPMENT
-
-            _or_table = std::make_shared<ORegTable>("ObjectTable", std::make_shared<ORegKey>(target));
-        }
-
         FilePath SyscacheTablePlugin::make_syscache_temp(FilePath const& syscache_path, FilePath const& target) {
-            auto        copy{ [&syscache_path, &target](AnsiString const& ext) {
-                                    FilePath    source{syscache_path.string() + ext};
-                                    copy_protected_file(R"(\\?\)" / source, target.string() + ext);
-                                } };
-            copy("");
-            copy(".LOG1");
-            copy(".LOG2");
-
-            return target;
+            return make_hive_temp_copy(syscache_path, target);
         }
     }
 }

@@ -8,23 +8,25 @@
 #include <osquery/registry_factory.h>
 #include <osquery/database.h>
 #include <osquery/sql.h>
-#include <osquery/sdk.h>
+#include <osquery/sdk/sdk.h>
 
+#include <gtest/gtest.h>
 #include <gflags/gflags.h>
 
 #include "SyscacheTablePlugin.h"
 #include "TypedValue.h"
 #include "TempFiles.h"
+#include "OsQueryClient.h"
+#include "bin_obj.h"
+#include "helpers.h"
 
 #define GetMessage(x,y,z,w) 1   //due ATL's RunMessageLoop()
 #include "win_utils.h"
 
-using namespace raven;
+using namespace raven_ns;
 using namespace osquery;
 using namespace osquery::tables;
 namespace bp = boost::process;
-
-REGISTER_EXTERNAL(SyscacheTablePlugin, "table", SyscacheTablePlugin::NAME);
 
 namespace osquery {
     DECLARE_bool(disable_database);
@@ -38,18 +40,12 @@ namespace raven {
 }
 
 namespace {
-    inline AnsiString get_select_cmd(AnsiString const& drive, size_t max_row_cnt = 5) {
-        return AnsiString("select * from ") + SyscacheTablePlugin::NAME 
-                        + " where (drive='" + drive 
-                        + "' and row_count=" + std::to_string(max_row_cnt) + ";";
-    }
+    char const      TEMP_REG_MOUNT[]{ "TempHive" };
 
-    void setUpEnvironment() {
-        FLAGS_planner = true;
-        registryAndPluginInit();
-        FLAGS_disable_database = true;
-        DatabasePlugin::setAllowOpen(true);
-        DatabasePlugin::initPlugin();
+    inline AnsiString get_select_cmd(AnsiString const& path, size_t max_row_cnt = 5) {
+        return AnsiString("select * from ") + SyscacheTablePlugin::NAME 
+                        + " where (path='" + path
+                        + "' and row_count=" + std::to_string(max_row_cnt) + ");";
     }
 
     void check_success(LSTATUS res, AnsiString const &err_msg) {
@@ -74,8 +70,8 @@ namespace {
 
     struct RegCmd : public Cmd {
         RegCmd(AnsiString const& reg_mount, FilePath const& path)
-            : Cmd("reg.exe load HKLM\\" + reg_mount + " " + path.string(),
-                "reg.exe unload HKLM\\" + reg_mount)
+            : Cmd(  "reg.exe load HKLM\\" + reg_mount + " " + path.string(),
+                    "reg.exe unload HKLM\\" + reg_mount)
         {}
     };
 
@@ -114,7 +110,7 @@ namespace {
                     continue;
 
                 AnsiString  col_name{ std::get<0>(col_def) };
-                LPCTSTR     val_name = col_name.c_str();
+                LPCTSTR     val_name = TO_TCHAR(col_name.c_str());
                 AnsiString  err_msg{ " failed for '" + _reg_mount + "\\" + name + "' @" + col_name + " on " + std::to_string(row_no) + " row" };
                 DWORD       type, size;
 
@@ -154,37 +150,67 @@ namespace {
 
 }
 
-TEST(SyscacheTablePluginTest, CompareWithTempHive) {
+struct SyscacheTablePluginTest
+    : public OsQueryClient
+    , public ::testing::Test
+{
+    void SetUp() override {
+		OsQueryClient::SetUp();
 
+		CRegKey         tmp_key;
+		AnsiString      reg_mount{ TEMP_REG_MOUNT };
+
+		while (ERROR_SUCCESS == tmp_key.Open(HKEY_LOCAL_MACHINE, LPCTSTR(reg_mount.c_str()))) {
+			if (bp::system("reg.exe unload HKLM\\" + reg_mount) != 0)
+				break;
+		}
+		//FLAGS_planner = true;
+	}
+
+	TempFile::Ptr extract_syscache(TempDir::Ptr& test_dir) {
+		TempFile::Ptr parser_path{ test_dir->get_file("Syscache", "hve") };
+
+		res_to_file("syscache_hve", [&parser_path](void* buf, size_t size) -> bool {
+			std::ofstream   file(parser_path->path().string(), std::ios::binary);
+			if (!file.write(static_cast<char const*>(buf), size)) {
+				AnsiString  msg{ "Could not extract resource " };
+				throw std::runtime_error(msg + "'syscache_hve' to '" + parser_path->path().string() + "'");
+			}
+			return true;
+		});
+
+		return parser_path;
+	}
+};
+
+TEST_F(SyscacheTablePluginTest, CompareWithTempHive) {
     try {
-        setUpEnvironment();
-
-#ifndef DEVELOPMENT
-        FilePath            syscache_path   { "C:\\System Volume Information\\Syscache.hve" };
         TempDir::Ptr        temp_dir        { TempDir::create("SyscacheTablePluginTest") };
-        TempFile::Ptr       syscache_temp   { temp_dir->get_file("Syscache", "hve") };
-        FilePath            target          { SyscacheTablePlugin::make_syscache_temp(syscache_path, syscache_temp->path()) };
-#else
-        FilePath            target{ "C:\\TEMP\\Syscache.hve" };
-#endif // !DEVELOPMENT
+        TempFile::Ptr       syscache_temp   { extract_syscache(temp_dir) };
+        FilePath            target          { syscache_temp->path() };
 
         using namespace std::literals::string_literals;
         SyscacheTablePlugin plugin;
-        SQL                 sql             { get_select_cmd("D", 10) };
-        size_t              row_no          { 0 };
-        TestRegTable        test_table      { "TempHive", target, plugin.columns() };
+        AnsiString          sql         { get_select_cmd(target.string(), 10) };
+        Rows                or_rows;
+        Status              st          { osq_client().query(sql, or_rows) };
+
+        ASSERT_TRUE(st.ok()) << st.getMessage() << " (sql: '" << sql << "')";
+
+        size_t              row_no      { 0 };
+        TestRegTable        test_table  { TEMP_REG_MOUNT, target, plugin.columns() };
         raven::Row          test_row;
 
-        if (!sql.ok())
-            throw std::runtime_error(sql.getMessageString());
-
-        for (auto const& or_row_ptr : sql.rows()) {
+        for (auto const& or_row_ptr : or_rows) {
             osquery::Row    or_row(or_row_ptr);
 
             test_table.get_row(row_no++, test_row);
+            EXPECT_EQ(or_row.size(), test_row.size());
+
             for (auto nv : test_row) {
-                EXPECT_EQ(std::strcmp(or_row.at(nv.first).c_str(), nv.second.c_str()), 0) 
-                            << nv.first << "=" << or_row.at(nv.first) << " mismatch to " << nv.second;
+                int         cmp_res = std::strcmp(or_row.at(nv.first).c_str(), nv.second.c_str());
+
+                EXPECT_EQ(cmp_res, 0) << nv.first << "=" << or_row.at(nv.first) << " mismatch to " << nv.second;
             }
         }
     }

@@ -1,6 +1,0 @@
-FROM osquery
-USER dev
-WORKDIR /home/dev/osquery
-ADD osquery.tar osquery
-RUN sudo chown -R dev:sudo . 
-RUN bash -c "cd osquery && ./build.sh"

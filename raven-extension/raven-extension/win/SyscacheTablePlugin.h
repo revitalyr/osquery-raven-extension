@@ -8,6 +8,9 @@
 
 #include <string>
 #include <vector>
+
+#include <boost/dll.hpp>
+
 #include <osquery/tables.h>
 
 #include "ORegKey.h"
@@ -18,7 +21,9 @@ namespace osquery::tables {
         : public osquery::TablePlugin
     {
     private:
-        struct ORegTable {
+        using   DllHost = boost::dll::shared_library;
+
+        struct  ORegTable {
             using               Ptr = std::shared_ptr<ORegTable>;
 
             ORegKey::Ptr        _root;
@@ -28,19 +33,6 @@ namespace osquery::tables {
             Row               & get_row(size_t row_no, Row& row);
             size_t              row_count() const;
         };
-
-    private:
-        TempDir::Ptr            _temp_dir;
-        TempFile::Ptr           _syscache_temp;
-        ORegTable::Ptr          _or_table;
-        AnsiString              _drive;
-        AnsiString              _path;
-        AnsiString              _row_count;
-    protected:
-        void                    prepare(QueryContext& context);
-
-        void                    generator(RowYield& yield, QueryContext& context) override;
-        bool                    usesGenerator() const override;
 
     public:
                                 SyscacheTablePlugin();

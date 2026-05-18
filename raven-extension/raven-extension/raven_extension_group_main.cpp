@@ -3,9 +3,7 @@
 #include <stdlib.h>
 #include <boost/thread.hpp>
 
-#include <osquery/sql/sqlite_util.h>
 #include <osquery/system.h>
-#include <osquery/distributed.h>
 
 #include <cstdlib>
 
@@ -27,9 +25,12 @@ REGISTER_EXTERNAL(QuickHash, "table", "quick_hash");
 #ifdef _WIN32
   #include "windows_events_history.h"
   #include "AmcacheTablePlugin.h"
+  #include "SyscacheTablePlugin.h"
 
+  using namespace osquery::tables;
   REGISTER_EXTERNAL(WindowsEventsHistory, "table", "windows_events_history");
-  
+  REGISTER_EXTERNAL(SyscacheTablePlugin, "table", SyscacheTablePlugin::NAME);
+
   #define PluginClass( table_name )   amcache_##table_name
   #define AMCACHE_TABLE( inventory, table_name )                                    \
             struct  PluginClass(table_name)                                         \
@@ -67,10 +68,8 @@ namespace {
 }
 #endif
 
-#ifdef DUMP_PROCESS
 #include "Notifier.h"
 raven_ipc_ns::Notifier gNotifier(raven_ipc_ns::Notifier::Conduct::StopOnFailure);
-#endif
 
 int main(int argc, char* argv[]) {
   try {
@@ -97,7 +96,7 @@ int main(int argc, char* argv[]) {
     }
 #endif // _DEBUG
 
-    Distributed::getCurrentRequestId(); //force link
+    //Distributed::getCurrentRequestId(); //force link
 
     auto status = startExtension("lightgrep_mem_extension", "1.0");
     if (!status.ok()) {
@@ -106,9 +105,7 @@ int main(int argc, char* argv[]) {
     }
 
     LOG(INFO) << "lightgrep_mem_extension started";
-#ifdef DUMP_PROCESS
-	gNotifier.notify("lightgrep_mem_extension started");
-#endif
+    gNotifier.notify("lightgrep_mem_extension started");
 
     runner.waitForShutdown();
     runner.shutdown(0);
